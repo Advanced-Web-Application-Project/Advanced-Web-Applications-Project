@@ -5,7 +5,8 @@ import { registerStaffAuthRoutes } from "./features/staff/staffAuthRoutes.js";
 
 export function createApp({ pool, frontendUrl, staff = null }) {
   const app = express();
-  if (staff?.trustProxyHops) app.set("trust proxy", staff.trustProxyHops);
+  if (staff?.trustProxyCidrs) app.set("trust proxy", staff.trustProxyCidrs);
+  else if (staff?.trustProxyHops) app.set("trust proxy", staff.trustProxyHops);
   const origins = new Set([frontendUrl, staff?.origin].filter(Boolean));
   app.use(
     cors({

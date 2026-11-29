@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-frontend
+  annotations:
+    image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"adminfrontend:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"admin-frontend\")].image","paused":true}]'
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: admin-frontend
+  template:
+    metadata:
+      labels:
+        app: admin-frontend
+    spec:
+      containers:
+        - name: admin-frontend
+          image: image-registry.openshift-image-registry.svc:5000/awap-rio/adminfrontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080

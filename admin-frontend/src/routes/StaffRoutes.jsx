@@ -12,6 +12,7 @@ import StatusPanel from "../shared/components/StatusPanel.jsx";
 import StaffLayout from "../layouts/StaffLayout.jsx";
 import ScreeningsPage from "../pages/ScreeningsPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
+import PricesPage from "../pages/PricesPage.jsx";
 import { safeReturnPath } from "./returnPath.js";
 
 export default function StaffRoutes() {
@@ -94,6 +95,7 @@ export default function StaffRoutes() {
           path="screenings/:screeningId"
           element={<ScreeningDetailPage />}
         />
+        <Route path="prices" element={<PricesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

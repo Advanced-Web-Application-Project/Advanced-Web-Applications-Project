@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 function readHttpOrigin(value, name = "FRONTEND_URL") {
   try {
     const url = new URL(value);
@@ -89,5 +91,41 @@ export function readStaffEnvironment(environment = process.env) {
     throw new Error(
       "STAFF_TRUST_PROXY_HOPS must be 0 or 1; configure the verified deployment proxy boundary",
     );
-  return { origin, secret, secureCookies, trustProxyHops: Number(proxy) };
+  let trustProxyCidrs;
+  const configuredCidrs = environment.STAFF_TRUST_PROXY_CIDRS;
+  if (configuredCidrs !== undefined) {
+    if (
+      typeof configuredCidrs !== "string" ||
+      !configuredCidrs.trim() ||
+      String(proxy) !== "0"
+    )
+      throw new Error(
+        "STAFF_TRUST_PROXY_CIDRS requires a nonempty explicit IP/CIDR list and STAFF_TRUST_PROXY_HOPS=0 or unset",
+      );
+    trustProxyCidrs = configuredCidrs.split(",").map((value) => value.trim());
+    if (
+      trustProxyCidrs.length > 32 ||
+      trustProxyCidrs.some((value) => {
+        const [address, prefix, ...extra] = value.split("/");
+        const family = isIP(address);
+        return (
+          !family ||
+          extra.length > 0 ||
+          (prefix !== undefined &&
+            (!/^[1-9][0-9]*$/.test(prefix) ||
+              Number(prefix) > (family === 4 ? 32 : 128)))
+        );
+      })
+    )
+      throw new Error(
+        "STAFF_TRUST_PROXY_CIDRS must contain at most 32 explicit IPs/CIDRs; aliases and /0 ranges are forbidden",
+      );
+  }
+  return {
+    origin,
+    secret,
+    secureCookies,
+    trustProxyHops: Number(proxy),
+    ...(trustProxyCidrs ? { trustProxyCidrs } : {}),
+  };
 }

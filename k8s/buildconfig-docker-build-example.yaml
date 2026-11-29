@@ -1,4 +1,4 @@
-﻿apiVersion: build.openshift.io/v1
+apiVersion: build.openshift.io/v1
 kind: BuildConfig
 metadata:
   name: frontend-build
@@ -6,27 +6,25 @@ metadata:
     app: frontend
 spec:
   triggers:
-  - type: GitHub
-    github:
-      secret: secret101
-  - type: ImageChange
-    imageChange: {}
-  - type: ConfigChange
+    - type: GitHub
+      github:
+        secretReference:
+          name: frontend-build-webhook
+    - type: ConfigChange
   source:
     type: Git
     git:
-      uri: https://github.com/Santsu4/Advanced-Web-Applications-Project
-      contextDir: frontend/
+      uri: https://github.com/Advanced-Web-Application-Project/Advanced-Web-Applications-Project.git
+      ref: main
+    contextDir: frontend
   strategy:
     type: Docker
-    dockerStrategy: {} 
+    dockerStrategy: {}
   output:
     to:
       kind: ImageStreamTag
       name: frontend:latest
-
 ---
-
 apiVersion: build.openshift.io/v1
 kind: BuildConfig
 metadata:
@@ -35,21 +33,52 @@ metadata:
     app: backend
 spec:
   triggers:
-  - type: GitHub
-    github:
-      secret: secret101
-  - type: ImageChange
-    imageChange: {}
-  - type: ConfigChange
+    - type: GitHub
+      github:
+        secretReference:
+          name: backend-build-webhook
+    - type: ConfigChange
   source:
     type: Git
     git:
-      uri: https://github.com/Santsu4/Advanced-Web-Applications-Project
-      contextDir: backend/
+      uri: https://github.com/Advanced-Web-Application-Project/Advanced-Web-Applications-Project.git
+      ref: main
+    contextDir: backend
   strategy:
     type: Docker
-    dockerStrategy: {} 
+    dockerStrategy: {}
   output:
     to:
       kind: ImageStreamTag
       name: backend:latest
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: admin-frontend-build
+  labels:
+    app: admin-frontend
+spec:
+  triggers:
+    - type: GitHub
+      github:
+        secretReference:
+          name: admin-frontend-build-webhook
+    - type: ConfigChange
+  source:
+    type: Git
+    git:
+      uri: https://github.com/Advanced-Web-Application-Project/Advanced-Web-Applications-Project.git
+      ref: main
+    contextDir: admin-frontend
+  strategy:
+    type: Docker
+    dockerStrategy:
+      noCache: true
+      buildArgs:
+        - name: VITE_API_BASE_URL
+          value: /api
+  output:
+    to:
+      kind: ImageStreamTag
+      name: adminfrontend:latest

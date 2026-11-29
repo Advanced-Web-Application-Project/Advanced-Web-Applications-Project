@@ -1,3 +1,4 @@
+import { calculateChildAmountCents } from "../prices/pricesService.js";
 import { requireStaffPermission } from "../staff/staffAccess.js";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
@@ -157,21 +158,13 @@ function quoteTickets(prices, items) {
       "PRICE_NOT_CONFIGURED",
       "Exactly one positive adult base price must be configured",
     );
-  if (
-    items.some((item) => item.category === "child") &&
-    adult[0].amount_cents % 2
-  )
-    throw new BookingError(
-      503,
-      "PRICE_NOT_CONFIGURED",
-      "Child pricing needs an even adult amount in cents until a rounding policy is agreed",
-    );
+
   return items.map((item) => ({
     ...item,
     priceId: adult[0].id,
     amountCharged:
       item.category === "child"
-        ? adult[0].amount_cents / 2
+        ? calculateChildAmountCents(adult[0].amount_cents)
         : adult[0].amount_cents,
   }));
 }

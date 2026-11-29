@@ -739,7 +739,8 @@ test(
               ...config.staff,
               origin: secureOrigin,
               secureCookies: true,
-              trustProxyHops: 1,
+              trustProxyHops: 0,
+              trustProxyCidrs: ["127.0.0.1/32", "10.20.0.10/32"],
             },
           };
         secureRuntime = await startServer({
@@ -749,7 +750,11 @@ test(
         untrustedRuntime = await startServer({
           config: {
             ...secureConfig,
-            staff: { ...secureConfig.staff, trustProxyHops: 0 },
+            staff: {
+              ...secureConfig.staff,
+              trustProxyCidrs: ["10.20.0.10/32"],
+              trustProxyHops: 0,
+            },
           },
           host: "127.0.0.1",
         });
@@ -762,7 +767,11 @@ test(
             password: accounts.admin.password,
           },
           origin: secureOrigin,
-          headers: { "X-RIO-Staff": "1", "X-Forwarded-Proto": "https" },
+          headers: {
+            "X-RIO-Staff": "1",
+            "X-Forwarded-Proto": "https",
+            "X-Forwarded-For": "198.51.100.10, 10.20.0.10",
+          },
         };
         assert.equal(
           (
@@ -778,6 +787,55 @@ test(
           server: secureBase,
         });
         assert.equal(signed.status, 200);
+        const otherClient = await request("/api/staff/login", {
+          ...options,
+          headers: {
+            ...options.headers,
+            "X-Forwarded-For": "198.51.100.11, 10.20.0.10",
+          },
+          server: secureBase,
+        });
+        assert.equal(otherClient.status, 200);
+        const ipAttempts = (
+          await c.query(
+            "SELECT attempts FROM staff_login_attempts WHERE bucket LIKE 'ip:%' ORDER BY attempts",
+          )
+        ).rows;
+        assert.deepEqual(
+          ipAttempts.map((row) => row.attempts),
+          [1, 1],
+          "distinct clients retain independent durable IP attempt buckets",
+        );
+        const restored = await request("/api/staff/session", {
+          server: secureBase,
+          origin: secureOrigin,
+          cookie: signed.cookie,
+          headers: options.headers,
+        });
+        assert.equal(restored.status, 200);
+        assert.equal(restored.body.data.user.role, "administrator");
+        const ended = await request("/api/staff/logout", {
+          server: secureBase,
+          origin: secureOrigin,
+          cookie: signed.cookie,
+          method: "POST",
+          headers: {
+            ...options.headers,
+            "X-CSRF-Token": restored.body.data.csrfToken,
+          },
+        });
+        assert.equal(ended.status, 200);
+        assert.equal(
+          (
+            await request("/api/staff/session", {
+              server: secureBase,
+              origin: secureOrigin,
+              cookie: signed.cookie,
+              headers: options.headers,
+            })
+          ).status,
+          401,
+        );
         const header = signed.headers.get("set-cookie");
         assert.ok(
           header.startsWith("__Host-rio.staff=") &&

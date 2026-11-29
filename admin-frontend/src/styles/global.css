@@ -370,20 +370,29 @@ label {
   min-width: 0;
   height: 3rem;
   min-height: 3rem;
-  line-height: 1.5;
+  /* Native controls center their text; vertical padding squeezes its line box. */
+  padding-block: 0;
+  line-height: normal;
   font-size: var(--font-body);
 }
 .screening-filters input[type="date"] {
-  padding: 0.75rem 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 0.875rem;
   border: 1px solid #7b6142;
   border-radius: 4px;
   background: #1c1819;
 }
 .screening-filters input[type="date"]::-webkit-date-and-time-value {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  min-height: 0;
   text-align: left;
-  min-height: 1.5em;
 }
 .screening-filters input[type="date"]::-webkit-datetime-edit {
+  display: inline-flex;
+  align-items: center;
   padding: 0;
 }
 .screening-filters input[type="date"]::-webkit-calendar-picker-indicator {
@@ -462,40 +471,36 @@ label {
   margin-top: 2rem;
 }
 .occupancy-map .seat-place {
-  height: 2.875rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: default;
 }
-.occupancy-map .seat-legend .legend-place {
-  font-size: 0.55rem;
-}
 .occupancy-map .occupancy-hold {
-  color: #ffe1a5;
-  background: #302619;
-  border-color: #c99d4b;
+  color: #21170a;
+  background: #efbd58;
+  border-color: #ffda89;
 }
 .occupancy-map .occupancy-reserved {
-  color: #f6c2a6;
-  background: #321f1a;
-  border-color: #cc886b;
+  color: #2c150c;
+  background: #f2a06e;
+  border-color: #ffd0b5;
 }
 .occupancy-map .occupancy-paid {
-  color: #bfe3ff;
-  background: #172a36;
-  border-color: #74a6c8;
+  color: #102633;
+  background: #7ac5ec;
+  border-color: #b9e6ff;
 }
 .occupancy-map .occupancy-company_secured {
-  color: #e0ceff;
-  background: #2b2238;
-  border-color: #b095cd;
+  color: #241238;
+  background: #c2a0ea;
+  border-color: #e4c8ff;
 }
 .occupancy-map .occupancy-ceo {
-  color: #ffccca;
-  background: #32191e;
-  border-color: #ce7a82;
+  color: #350f19;
+  background: #f16b7d;
+  border-color: #ffc0ca;
 }
 .button-link {
   border-radius: 4px;
@@ -516,37 +521,75 @@ label {
   }
 }
 
-@media (max-width: 37.5em) {
-  .occupancy-map .seat-place {
-    height: 2.75rem;
-  }
-}
-
-.occupancy-map .seat-state-symbol {
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 0.9375rem;
-  letter-spacing: 0.02em;
-}
-
-/* Approved readability refinement: about 2px larger, scaled in rem. */
-.occupancy-map .seat-place {
-  font-size: clamp(0.75rem, 0.6rem + 0.45vw, 0.9375rem);
-}
-.occupancy-map .seat-row-label {
-  font-size: clamp(0.75rem, 0.64rem + 0.3vw, 0.875rem);
-}
-.occupancy-map .seat-legend {
-  font-size: calc(var(--font-small) + 0.125rem);
-}
-.occupancy-map .seat-legend .legend-place {
-  width: clamp(2.25rem, 2rem + 0.6vw, 2.5rem);
-  height: clamp(2.25rem, 2rem + 0.6vw, 2.5rem);
+/* Preserve customer seat/row sizing; legend codes need extra room for CEO. */
+.occupancy-map .legend-place {
+  width: 2.25rem;
+  height: 2.25rem;
   flex-shrink: 0;
-  font-size: clamp(0.75rem, 0.7rem + 0.2vw, 0.875rem);
+  padding: 0.25rem;
+  font-size: 0.75rem;
 }
 
 .occupancy-map .seat-state-symbol,
 .occupancy-map .legend-place {
+  font-weight: 700;
   text-transform: uppercase;
+}
+/* Local customer UI patterns: responsive panels, gold actions and readable forms. */
+.price-admin {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+}
+.price-summary,
+.price-form {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #b49a63;
+  border-radius: 0.75rem;
+  background: #211e1e;
+}
+.price-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.price-meta {
+  display: grid;
+  gap: 1rem;
+}
+.price-meta div {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr);
+  gap: 1rem;
+}
+.price-meta dt {
+  font-weight: 600;
+}
+.price-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.price-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: #0d0d0d;
+  border: 1px solid #b49a63;
+  border-radius: 0.5rem;
+}
+.price-form .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.price-form .form-actions button {
+  flex: 1 1 10rem;
+}
+@media (max-width: 48rem) {
+  .price-admin {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

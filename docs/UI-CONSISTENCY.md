@@ -25,12 +25,12 @@ verify desktop and narrow screens, and contain necessary map overflow.
 
 ## Current copies and ownership
 
-| Customer source | Staff local copy/adaptation |
-| --- | --- |
+| Customer source                                                                   | Staff local copy/adaptation                                                                                                                       |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `frontend/src/styles/global.css` typography, wordmark, fields, seat map and icons | `admin-frontend/src/styles/customerUi.css` copies relevant declarations; `global.css` owns staff layout and documented staff-only state variants. |
-| `frontend/src/shared/components/Icon.jsx` | Same local component in `admin-frontend/src/shared/components/Icon.jsx`. |
-| Customer masked-icon presentation | Existing staff calendar/logout/lock paths use the same local mask component/styles under `admin-frontend/src/assets/icons/`. |
-| Customer seat-row/seat-place/wheelchair/screen markup | Local adaptation in `OccupancyMap.jsx`, retaining read-only grid semantics, physical keyboard movement and staff state letters. |
+| `frontend/src/shared/components/Icon.jsx`                                         | Same local component in `admin-frontend/src/shared/components/Icon.jsx`.                                                                          |
+| Customer masked-icon presentation                                                 | Existing staff calendar/logout/lock paths use the same local mask component/styles under `admin-frontend/src/assets/icons/`.                      |
+| Customer seat-row/seat-place/wheelchair/screen markup                             | Local adaptation in `OccupancyMap.jsx`, retaining read-only grid semantics, physical keyboard movement and staff state letters.                   |
 
 The copied customer rules include Avenir Next/Avenir/Segoe UI, the bold 900-weight
 RIO wordmark, red primary actions, gold focus/borders, rounded seat backs with a
@@ -81,9 +81,13 @@ presentation follow-up. Customer data hashes matched before/after; both Vite
 servers, the disposable backend/database and generated private credentials were
 removed. No retained data, customer source or deployment was changed.
 
-## Occupancy label readability refinement
+## Historical occupancy label readability refinement
 
-The user requested labels about 2px larger. Staff seat numbers now scale smoothly
+The sizing in this historical section was superseded by the 29 November
+customer-size parity decision below. Bold uppercase codes and title-case
+descriptions remain approved.
+
+The user requested labels about 2px larger. Staff seat numbers then scaled smoothly
 from 12px on narrow screens to 15px on desktop; state codes use 0.75rem (12px at
 the default root size). Row labels scale from 12–14px, legend badge letters grow
 by about 2px, and legend descriptions use the responsive small-text scale plus
@@ -103,3 +107,91 @@ On 26 November 2026 the user additionally confirmed uppercase text inside the
 legend and seat boxes. State codes are explicitly styled uppercase (A/H/R/P/C/CEO);
 the descriptive legend labels remain in title case. Responsive legend box sizes
 remain 36–40px.
+
+## Integration with pricing and deployment main — 29 November 2026
+
+The UI branch was combined with remote main `d735bd7` without creating a commit.
+Conflict resolution retains both `/prices` and `/screenings/:screeningId`, the
+pricing panel rules and all approved occupancy/customer-copy styles. Pricing uses
+the same inherited Avenir typography, wordmark, action and focus rules as the
+rest of the staff app; both applications still build independently.
+
+`safeReturnPath` accepts exact `/prices`, supported screening details and the
+allowlisted list/detail filter parameters. Pricing query/hash variants, unknown
+parameters, duplicate parameters and external redirect destinations are rejected.
+Role enforcement still belongs to the backend and protected pricing page; a safe
+return URL does not grant permission. New mocked component checks cover sign-in
+recovery to both delivered routes, and existing detail/keyboard/race and pricing
+focus/version/recovery checks pass together.
+
+Verification: 180 backend tests passed against disposable PostgreSQL 18, zero
+failures/skips; 28 Node and 46 React staff tests passed, together with staff lint,
+format check and production build. The real browser used a separate synthetic
+PostgreSQL/Express fixture: `/prices` sign-in recovery → save adult €12.01 and child
+€6.01 → filtered occupancy detail → sign-out/sign-in to the same detail → same-filter
+list return → 200-seat detail → pricing navigation and sign-out. Both maps showed
+100/200 seated plus ten wheelchair places; arrow navigation and uppercase state
+labels remained intact. A 390px viewport had no document overflow on detail or
+pricing screens; map overflow remains scoped to its scroll region.
+
+A real customer quote after the browser edit returned 1802 cents; a pre-existing
+synthetic hold retained its original stored 1800 cents. These local workflows do
+not establish nginx, container, external-provider or Rahti behavior. Fixture
+credentials, databases and the temporary PostgreSQL cluster were removed after
+verification. No retained application data or external issue/project fields were
+changed. #65 still needs the booking/contact read slice described in
+[the detail contract](STAFF-SCREENING-DETAIL.md); manual reservation creation is
+#66. Use Refs #65 and #15 rather than closing the full staff work from this merge.
+
+### Filter text alignment refinement
+
+Fixed-height staff filter dropdown/date controls use zero block padding and native
+line height. This prevents the copied customer select padding from squeezing text
+below the control center. Date fields additionally center their native internal
+value/edit wrappers with flex alignment; removing outer padding alone left the
+staff browser's date values at the top. The user confirmed the corrected staff
+screenings rendering. Values remain left-aligned and controls retain their height.
+A native-control preview with the actual app styles verified equal 48px heights,
+selection, and no page overflow at 390px; lint, format check and staff build passed.
+This cosmetic check used isolated markup, not another database/account workflow.
+
+Legend box codes (A/H/R/P/C/CEO) use weight 700 to match the seat state letters,
+following the user’s confirmed bold-label refinement. Legend descriptions keep
+their existing weight and title casing. The later size-parity decision below
+replaces the previously enlarged boxes.
+
+Active Hold uses a filled amber background with dark lettering in both legend
+and map, distinguishing it from the dark available places. A/H codes remain as
+non-colour identifiers; this is a presentation refinement only.
+
+All other occupied staff states follow the same filled-colour treatment: coral
+for unpaid reservations, blue for paid, purple for company secured, and rose for
+CEO reserved, with dark text. Available remains dark, and A/H/R/P/C/CEO codes
+continue to distinguish states independently of colour. The shared state rules
+apply to both legend boxes and map places, including wheelchair places.
+
+## Customer-size parity — 29 November 2026
+
+The latest user decision requires identical customer/staff seat-map sizes, with
+staff text state codes replacing the customer icons. This supersedes the earlier
+staff-only number, row-label, legend-text and 36–40px badge enlargements.
+The customer application remains unchanged; the staff copy inherits its existing
+responsive rules. Bold uppercase state codes and filled occupancy colours remain.
+
+A temporary comparison rendered both actual React map components with identical
+synthetic places and equal frame widths. Desktop measurements matched: 13px seat
+numbers, 12px row labels, 46px seat height, 7px grid gaps and 8/8/3/3px radii.
+At 390px frame widths, both used 10px seat numbers/row labels, 44px seat height
+and 5/5/2/2px radii. Text-range measurements confirmed identical number positions
+within each seat on desktop and mobile. Wheelchair places/frame and screen bar
+also matched at desktop. Staff legend badges initially returned to the customer
+25px square; the subsequent user review requested extra room for CEO. All staff
+legend badges now use a 2.25rem (36px at the default root size) square, do not
+shrink, and include 0.25rem padding. This approved legend-only exception leaves
+seat sizing unchanged. The 12px bold text codes replace the glyphs. Legend descriptions inherit the copied
+customer small-text scale. Read-only grid semantics and customer selection remain
+application-specific.
+
+All 74 staff tests (28 Node, 46 React), lint, formatting and production build
+passed. This is real browser rendering of actual components with synthetic input,
+not another database, external-provider or deployed workflow verification.
