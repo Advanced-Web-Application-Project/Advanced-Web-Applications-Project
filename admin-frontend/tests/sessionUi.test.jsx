@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
+import { occupancyData } from "./fixtures/occupancyData.js";
 import App from "../src/App.jsx";
 import { createSessionModel } from "../src/features/session/services/sessionModel.js";
 import { identity, response, deferred } from "./fixtures/sessionData.js";
@@ -21,6 +22,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 function install({
+  extraRead,
   initial = null,
   current,
   login,
@@ -48,6 +50,10 @@ function install({
       if (logout) return logout();
       session = null;
       return response({ signedOut: true });
+    }
+    if (extraRead) {
+      const result = await extraRead(url, options);
+      if (result) return result;
     }
     if (url.startsWith("/api/staff/screenings"))
       return response({
@@ -364,4 +370,38 @@ test("disabled staff service explains setup and can recheck without rendering pr
   expect(api.calls.length).toBe(1);
   await user.click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByRole("heading", { name: "Sign in to RIO" });
+});
+
+test.each([
+  ["/prices", "Prices"],
+  ["/screenings/1?dateFrom=2030-01-15&cityId=7", "Screening details"],
+])("sign-in recovery keeps the delivered route %s", async (path, heading) => {
+  const user = userEvent.setup();
+  install({
+    path,
+    extraRead: async (url) => {
+      if (url === "/api/staff/prices")
+        return response([
+          { id: 1, category: "adult", amount_cents: 1201, version: 3 },
+        ]);
+      if (url === "/api/staff/screenings/1") return response(occupancyData());
+    },
+  });
+  await signIn(user);
+  await screen.findByRole("heading", { name: heading, exact: true });
+  expect(
+    screen.getByRole("link", { name: "Prices", exact: true }),
+  ).toBeTruthy();
+  if (path.startsWith("/screenings/")) {
+    await screen.findByRole("heading", { name: "Film 1" });
+    expect(
+      screen
+        .getByRole("link", { name: "Back to screenings" })
+        .getAttribute("href"),
+    ).toBe("/screenings?dateFrom=2030-01-15&cityId=7");
+  } else {
+    expect((await screen.findByLabelText(/adult ticket price/i)).value).toBe(
+      "12.01",
+    );
+  }
 });
