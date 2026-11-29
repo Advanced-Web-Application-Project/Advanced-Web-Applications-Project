@@ -192,3 +192,10 @@ on refresh/focus/every 30 seconds. A successful check does not reserve places.
 
 See [TMDB import setup, retained field meanings and verification](docs/TMDB-IMPORT.md)
 for the backend-only explicit movie-ID command.
+
+## Staff deployment handoff
+
+For the #67/#47 manifest corrections, required external runtime/webhook objects,
+proxy trust, explicit image promotion and remaining Rahti checks, follow the
+[operator handoff](docs/STAFF-DEPLOYMENT-HANDOFF.md). Local checks do not establish
+a deployed release. Do not apply all of `k8s/` or modify shared databases by assumption.
