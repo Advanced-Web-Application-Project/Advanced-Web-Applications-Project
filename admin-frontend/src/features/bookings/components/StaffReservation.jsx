@@ -68,10 +68,12 @@ export default function StaffReservation({ data, origin, onRefresh }) {
           Inventory is incomplete. Availability cannot be confirmed; reservation
           selection is unavailable.
         </p>
-        <button onClick={onRefresh}>Refresh availability</button>
-        <button className="secondary" onClick={() => reservation.close()}>
-          Cancel selection
-        </button>
+        <div className="reservation-actions">
+          <button onClick={onRefresh}>Refresh availability</button>
+          <button className="secondary" onClick={() => reservation.close()}>
+            Cancel selection
+          </button>
+        </div>
       </section>
     );
   const locked = Boolean(current.attempt),
@@ -175,7 +177,7 @@ export default function StaffReservation({ data, origin, onRefresh }) {
               </p>
               <ul className="checkout-tickets">
                 {selected.map((place) => (
-                  <li key={place.id}>
+                  <li key={place.id} className="selection-field">
                     <label htmlFor={`${id}-${place.id}`}>
                       Ticket for {placeName(place)}
                     </label>
@@ -216,9 +218,19 @@ export default function StaffReservation({ data, origin, onRefresh }) {
                 Customer login is not required for a staff-assisted reservation.
               </p>
             </fieldset>
-            <button type="submit" disabled={busy || !selected.length}>
-              {busy ? "Reviewing…" : "Review reservation"}
-            </button>
+            <div className="reservation-actions">
+              <button type="submit" disabled={busy || !selected.length}>
+                {busy ? "Reviewing…" : "Review reservation"}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => reservation.close()}
+              >
+                Cancel selection
+              </button>
+            </div>
           </form>
         </>
       )}
@@ -273,36 +285,30 @@ export default function StaffReservation({ data, origin, onRefresh }) {
         <p role="status">Confirming reservation… Keep this tab open.</p>
       )}
       {current.phase === "review" && (
-        <div className="list-toolbar">
+        <div className="reservation-actions">
           <button onClick={() => reservation.confirm()}>
             Confirm unpaid reservation
           </button>
           <button className="secondary" onClick={() => reservation.update({})}>
             Edit selection
           </button>
+          <button className="secondary" onClick={() => reservation.close()}>
+            Cancel selection
+          </button>
         </div>
       )}
       {current.phase === "uncertain" && (
-        <button onClick={() => reservation.confirm()}>
-          Retry same reservation request
-        </button>
-      )}
-      {current.phase === "uncertain" && (
-        <button
-          className="secondary"
-          onClick={() => reservation.checkSession()}
-        >
-          Check session
-        </button>
-      )}
-      {!locked && (
-        <button
-          className="secondary"
-          disabled={busy}
-          onClick={() => reservation.close()}
-        >
-          Cancel selection
-        </button>
+        <div className="reservation-actions">
+          <button onClick={() => reservation.confirm()}>
+            Retry same reservation request
+          </button>
+          <button
+            className="secondary"
+            onClick={() => reservation.checkSession()}
+          >
+            Check session
+          </button>
+        </div>
       )}
       {current.result && (
         <button

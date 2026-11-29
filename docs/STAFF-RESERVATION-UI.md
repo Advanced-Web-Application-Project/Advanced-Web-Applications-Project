@@ -52,6 +52,11 @@ button hover excludes seat buttons; available-seat hover uses the customer rule.
 Native buttons retain Tab/arrows/Home/End and Space/Enter semantics, explicit
 state names, pressed/disabled accessibility states and visible focus.
 
+Ticket rows retain the customer's `selection-field` class so dropdowns receive
+its dark fill, gold arrow and focus treatment. Their 3rem height, zero block
+padding and native line height match the staff filter alignment fix.
+Reservation actions use a wrapping flex row with a 0.75rem gap and 1rem block
+margins, including selection, review, recovery and incomplete-inventory actions.
 Form/review sizes and spacing use rem/scalable typography, with customer narrow
 breakpoints and internal map scrolling. Long contact emails wrap. Incomplete
 inventory withholds selection and offers refresh/cancel; a known pending request
