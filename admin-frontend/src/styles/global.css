@@ -593,3 +593,35 @@ label {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.staff-bookings {
+  margin-top: 1.5rem;
+}
+.booking-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.booking-list > li {
+  border-top: 1px solid var(--gold);
+  padding-top: 1rem;
+  min-width: 0;
+}
+.booking-detail {
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.booking-detail dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.5rem 1rem;
+}
+.booking-detail dd {
+  margin: 0;
+}
+@media (max-width: 37.5em) {
+  .booking-detail dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

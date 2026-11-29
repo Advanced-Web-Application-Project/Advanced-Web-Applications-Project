@@ -139,8 +139,9 @@ synthetic hold retained its original stored 1800 cents. These local workflows do
 not establish nginx, container, external-provider or Rahti behavior. Fixture
 credentials, databases and the temporary PostgreSQL cluster were removed after
 verification. No retained application data or external issue/project fields were
-changed. #65 still needs the booking/contact read slice described in
-[the detail contract](STAFF-SCREENING-DETAIL.md); manual reservation creation is
+changed. At this integration point #65 still needed booking/contact reads;
+the subsequent [booking-read milestone](STAFF-BOOKINGS.md) delivers that slice.
+Manual reservation creation is
 #66. Use Refs #65 and #15 rather than closing the full staff work from this merge.
 
 ### Filter text alignment refinement

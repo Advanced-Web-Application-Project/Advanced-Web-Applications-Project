@@ -1,5 +1,50 @@
 export function createBookingsRepository(pool) {
   return {
+    async readStaffBookings(screeningId, cityId, bookingId, after) {
+      const result = await pool.query(
+        `
+        WITH permitted AS (
+          SELECT sc.id FROM screenings sc JOIN screens s ON s.id=sc.screen_id
+          WHERE sc.id=$1 AND ($2::integer IS NULL OR s.city_id=$2)
+        ), clock AS (SELECT statement_timestamp() AS as_of), selected AS (
+          SELECT b.id AS reference,b.booking_type,b.status,
+            b.expiry_time AT TIME ZONE 'Europe/Helsinki' AS expires_at,
+            public.booking_blocks_place(b.booking_type,b.status,b.expiry_time,
+              clock.as_of AT TIME ZONE 'Europe/Helsinki') AS blocks_places,
+            (b.status IN ('hold','reserved') AND b.booking_type <> 'ceo'
+              AND b.expiry_time IS NOT NULL AND b.expiry_time <= clock.as_of AT TIME ZONE 'Europe/Helsinki') AS deadline_elapsed,
+            (SELECT sum(t.amount_charged) FROM tickets t WHERE t.booking_id=b.id) AS total_cents,
+            (SELECT count(*)::integer FROM tickets t WHERE t.booking_id=b.id) AS place_count,
+            CASE WHEN $3::integer IS NOT NULL THEN
+              jsonb_build_object('contact_email', CASE WHEN b.booking_type='ceo' THEN NULL ELSE
+                COALESCE(NULLIF(b.guest_email,''),(SELECT u.email FROM users u WHERE u.id=b.user_id)) END,
+                'tickets', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                  'seat_id',t.seat_id,'display_label',s.display_label,
+                  'is_wheelchair',s.is_wheelchair,'category',t.ticket_category,
+                  'amount_charged',t.amount_charged) ORDER BY s.is_wheelchair,s.physical_row,s.physical_column,t.id)
+                  FROM tickets t JOIN seats s ON s.id=t.seat_id WHERE t.booking_id=b.id),'[]'::jsonb))
+              ELSE '{}'::jsonb END AS detail
+          FROM bookings b JOIN permitted p ON p.id=b.screening_id CROSS JOIN clock
+          WHERE ($3::integer IS NULL OR b.id=$3) AND ($4::integer IS NULL OR b.id>$4)
+          ORDER BY b.id LIMIT 101
+        ) SELECT $1::integer AS screening_id, clock.as_of,
+          EXISTS(SELECT 1 FROM permitted) AS permitted,
+          COALESCE((SELECT jsonb_agg((to_jsonb(x)-'detail') || x.detail ORDER BY x.reference) FROM selected x),'[]'::jsonb) AS bookings
+          FROM clock`,
+        [screeningId, cityId, bookingId, after],
+      );
+      const row = result.rows[0];
+      if (!row?.permitted) return null;
+      const more = row.bookings.length > 100;
+      const bookings = row.bookings.slice(0, 100);
+      return {
+        screening_id: row.screening_id,
+        as_of: row.as_of,
+        currency: "EUR",
+        bookings,
+        next_after: more ? bookings.at(-1).reference : null,
+      };
+    },
     async findScreeningCity(id) {
       return (
         (

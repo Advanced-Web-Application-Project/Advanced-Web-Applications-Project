@@ -9,9 +9,8 @@ Both capacities and the ten wheelchair places use authoritative existing IDs,
 labels and geometry. Available, active hold, unpaid reservation, paid,
 company-secured and protected CEO states are distinct in text and color.
 
-This continues #13 → #32 → #65 and the staff integration under #15. It is partial
-progress: use **Refs #65**, not Closes. Booking/contact list/detail is still the
-next #65 slice. Manual reservations remain #66. No seat-selection, allocation,
+This continues #13 → #32 → #65 and the staff integration under #15. The original map milestone was partial progress. The subsequent
+[booking/contact read slice](STAFF-BOOKINGS.md) completes the remaining #65 scope. Manual reservations remain #66. No seat-selection, allocation,
 release, pricing, account-management or CEO override control is introduced.
 
 ## Shared backend contract
@@ -66,7 +65,8 @@ amounts, IDs and deadlines are never rewritten by this read.
 `features/screenings/` owns the detail component, map, layout/response validation
 and shared request hook. `ScreeningDetailPage`/routes compose the feature; the
 existing session-aware shared transport owns credentialed requests. The shared
-`useScreeningRead` hook now serves both list and detail: path changes cancel old
+`useStaffRead` hook in the session feature now serves list, detail and booking
+reads (replacing the original `useScreeningRead` file): path changes cancel old
 reads, immediately hide previous results and reject late replies; manual and
 visible-page 30-second refresh update the snapshot. The list's obsolete private
 request effect was removed rather than copied into another page.
@@ -176,7 +176,7 @@ See [sanitized evidence](../admin-frontend/verification/staff-screening-detail.j
 | Freshness, stale replies and safe refresh | Shared cancellation hook; component route/race/refresh checks, existing focus/session gate. |
 | Keyboard/mobile and documentation | Physical navigation, scoped mobile scrolling and actual screenshots verified. |
 
-The remaining #65 acceptance gap is narrowly scoped booking/contact reads and UI,
-with stored reference/categories/charged totals/status/deadline and list/detail
-context. #66 creation remains separate. No GitHub fields, branches, commits,
+At the original map milestone, the remaining #65 gap was booking/contact reads.
+The subsequent [booking-read milestone](STAFF-BOOKINGS.md) implements that scope;
+#66 creation remains separate. No GitHub fields, branches, commits,
 pushes or deployments were changed by this implementation agent.

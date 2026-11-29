@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useSession } from "../../session/hooks/useSession.js";
-export function useScreeningRead(path, validate, pauseSelector) {
+import { useSession } from "./useSession.js";
+export function useStaffRead(path, validate, pauseSelector) {
   const { model } = useSession();
   const [attempt, setAttempt] = useState(0),
     [result, setResult] = useState(null);

@@ -55,6 +55,14 @@ function install({
       const result = await extraRead(url, options);
       if (result) return result;
     }
+    if (url.includes("/bookings"))
+      return response({
+        screening_id: 1,
+        as_of: "2030-01-15T10:00:00Z",
+        currency: "EUR",
+        bookings: [],
+        next_after: null,
+      });
     if (url.startsWith("/api/staff/screenings"))
       return response({
         as_of: new Date().toISOString(),

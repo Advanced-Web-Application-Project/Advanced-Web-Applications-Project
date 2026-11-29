@@ -32,6 +32,14 @@ async function install(
   const model = createSessionModel({
     fetchImpl: async (url, options) => {
       if (url.endsWith("/staff/session")) return response(identity());
+      if (url.includes("/bookings"))
+        return response({
+          screening_id: Number(url.match(/screenings\/(\d+)/)[1]),
+          as_of: "2030-01-15T10:00:00Z",
+          currency: "EUR",
+          bookings: [],
+          next_after: null,
+        });
       calls.push({ url, options });
       return read(url, options);
     },
@@ -188,4 +196,17 @@ test("periodic refresh pauses while a map cell is being inspected", async () => 
   screen.getAllByRole("gridcell")[0].focus();
   await act(async () => vi.advanceTimersByTimeAsync(30000));
   expect(api.calls.length).toBe(1);
+});
+
+test("screening refresh preserves focus while booking controls are inspected", async () => {
+  vi.useFakeTimers();
+  let api;
+  await act(async () => {
+    api = await install();
+  });
+  const control = screen.getByRole("button", { name: "Refresh bookings" });
+  control.focus();
+  await act(async () => vi.advanceTimersByTimeAsync(30000));
+  expect(api.calls.length).toBe(1);
+  expect(document.activeElement).toBe(control);
 });
