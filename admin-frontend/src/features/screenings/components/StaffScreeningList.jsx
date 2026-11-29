@@ -1,4 +1,4 @@
-import { useScreeningRead } from "../hooks/useScreeningRead.js";
+import { useStaffRead } from "../../session/hooks/useStaffRead.js";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useSession } from "../../session/hooks/useSession.js";
@@ -104,7 +104,7 @@ export default function StaffScreeningList() {
   const { session } = useSession();
   const [params, setParams] = useSearchParams();
   const query = params.toString();
-  const { data, error, loading, refresh } = useScreeningRead(
+  const { data, error, loading, refresh } = useStaffRead(
     `/staff/screenings${query ? `?${query}` : ""}`,
     validateScreeningList,
     ".screening-filters",

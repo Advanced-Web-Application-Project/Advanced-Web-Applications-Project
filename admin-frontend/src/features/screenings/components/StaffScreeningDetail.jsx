@@ -1,9 +1,10 @@
+import StaffBookings from "../../bookings/components/StaffBookings.jsx";
 import { useCallback } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { safeReturnPath } from "../../../routes/returnPath.js";
 import { formatScreeningTime } from "../services/screeningList.js";
 import { validateScreeningDetail } from "../services/occupancyLayout.js";
-import { useScreeningRead } from "../hooks/useScreeningRead.js";
+import { useStaffRead } from "../../session/hooks/useStaffRead.js";
 import OccupancyMap from "./OccupancyMap.jsx";
 export default function StaffScreeningDetail() {
   const { screeningId } = useParams(),
@@ -12,10 +13,10 @@ export default function StaffScreeningDetail() {
     (data) => validateScreeningDetail(data, Number(screeningId)),
     [screeningId],
   );
-  const { data, error, loading, refresh } = useScreeningRead(
+  const { data, error, loading, refresh } = useStaffRead(
     `/staff/screenings/${encodeURIComponent(screeningId)}`,
     validate,
-    ".occupancy-map",
+    ".occupancy-map, .staff-bookings",
   );
   return (
     <section aria-label="Screening occupancy">
@@ -69,6 +70,7 @@ export default function StaffScreeningDetail() {
               time
             </p>
           </section>
+          <StaffBookings key={screeningId} screeningId={Number(screeningId)} />
           {data.availability.inventory_complete ? (
             <OccupancyMap places={data.places} />
           ) : (

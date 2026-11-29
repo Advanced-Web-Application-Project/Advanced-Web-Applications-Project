@@ -280,6 +280,129 @@ test(
             [b, seats.find((s) => s.is_wheelchair && s.seat_label === 1).id],
           );
       }
+      const readSnapshot = async () =>
+        (
+          await c.query(
+            "SELECT md5(string_agg(row_data,'|' ORDER BY row_data)) AS hash FROM (SELECT row_to_json(b)::text AS row_data FROM bookings b WHERE b.screening_id=$1 UNION ALL SELECT row_to_json(t)::text FROM tickets t JOIN bookings b ON b.id=t.booking_id WHERE b.screening_id=$1) rows",
+            [show.id],
+          )
+        ).rows[0].hash;
+      const beforeReads = await readSnapshot();
+      const bookingPath = `/api/staff/screenings/${show.id}/bookings`;
+      assert.equal((await get(bookingPath)).status, 401);
+      const listing = await get(bookingPath, cookies.admin);
+      assert.equal(listing.status, 200);
+      assert.equal(listing.cache, "no-store");
+      assert.equal(listing.body.data.bookings.length, 8);
+      const rows = listing.body.data.bookings;
+      const activeHold = rows.find(
+        (b) => b.status === "hold" && !b.deadline_elapsed,
+      );
+      assert.equal(activeHold.total_cents, 1800);
+      assert.equal(activeHold.blocks_places, true);
+      assert.ok(
+        rows.some(
+          (b) => b.status === "hold" && b.deadline_elapsed && !b.blocks_places,
+        ),
+      );
+      assert.ok(
+        rows.some(
+          (b) =>
+            b.status === "reserved" && b.deadline_elapsed && !b.blocks_places,
+        ),
+      );
+      const bookingDetail = await get(
+        bookingPath + `/${activeHold.reference}`,
+        cookies.admin,
+      );
+      assert.equal(bookingDetail.status, 200);
+      assert.equal(
+        bookingDetail.body.data.bookings[0].contact_email,
+        "fixture@example.invalid",
+      );
+      assert.equal(bookingDetail.body.data.bookings[0].tickets.length, 2);
+      assert.ok(
+        bookingDetail.body.data.bookings[0].tickets.some(
+          (t) => t.display_label === "W1",
+        ),
+      );
+      assert.ok(
+        bookingDetail.body.data.bookings[0].tickets.every(
+          (t) => t.category === null,
+        ),
+      );
+      const ceo = rows.find((b) => b.booking_type === "ceo");
+      assert.equal(
+        (await get(bookingPath + `/${ceo.reference}`, cookies.admin)).body.data
+          .bookings[0].contact_email,
+        null,
+      );
+      for (const label of ["oulu", "tampere"]) {
+        const own = show.city_name.toLowerCase() === label;
+        assert.equal(
+          (await get(bookingPath, cookies[label])).status,
+          own ? 200 : 404,
+        );
+        assert.equal(
+          (await get(bookingPath + `/${activeHold.reference}`, cookies[label]))
+            .status,
+          own ? 200 : 404,
+        );
+      }
+      const otherShow = all.body.data.screenings.find((x) => x.id !== show.id);
+      assert.equal(
+        (
+          await get(
+            `/api/staff/screenings/${otherShow.id}/bookings/${activeHold.reference}`,
+            cookies.admin,
+          )
+        ).status,
+        404,
+      );
+      for (const suffix of [
+        "?cityId=1",
+        "?after[]=1",
+        "?after=1&after=2",
+        "/0",
+        "/2147483648",
+      ])
+        assert.equal(
+          (await get(bookingPath + suffix, cookies.admin)).status,
+          400,
+        );
+      for (const forbidden of [
+        "password_hash",
+        "hold_token_hash",
+        "hold_request_fingerprint",
+        "csrfToken",
+        "session_version",
+      ])
+        assert.ok(!JSON.stringify(bookingDetail.body).includes(forbidden));
+      assert.ok(!JSON.stringify(listing.body).includes("contact_email"));
+      assert.equal(await readSnapshot(), beforeReads);
+      // A legacy account-linked contact is read, never replaced with the staff actor.
+      const account = (
+        await c.query(
+          "INSERT INTO users(email,password_hash) VALUES($1,'fixture-no-login') RETURNING id",
+          [`legacy-${capacity}@example.invalid`],
+        )
+      ).rows[0].id;
+      const linked = (
+        await c.query(
+          "INSERT INTO bookings(user_id,screening_id,status) VALUES($1,$2,'expired') RETURNING id",
+          [account, show.id],
+        )
+      ).rows[0].id;
+      const linkedDetail = (
+        await get(bookingPath + `/${linked}`, cookies.admin)
+      ).body.data.bookings[0];
+      assert.equal(
+        linkedDetail.contact_email,
+        `legacy-${capacity}@example.invalid`,
+      );
+      assert.equal(linkedDetail.total_cents, null);
+      assert.deepEqual(linkedDetail.tickets, []);
+
       const staff = (
         await get(path + `&screenId=${show.screen_id}`, cookies.admin)
       ).body.data.screenings.find((x) => x.id === show.id);
@@ -403,6 +526,27 @@ test(
     ).body.data;
     assert.equal(capped.truncated, true);
     assert.equal(capped.screenings.length, 500);
+    const historyShow = all.body.data.screenings[0];
+    await c.query(
+      "INSERT INTO bookings(screening_id,status,guest_email) SELECT $1,'expired','history@example.invalid' FROM generate_series(1,105)",
+      [historyShow.id],
+    );
+    const historyPath = `/api/staff/screenings/${historyShow.id}/bookings`;
+    const page1 = (await get(historyPath, cookies.admin)).body.data;
+    assert.equal(page1.bookings.length, 100);
+    assert.ok(page1.next_after);
+    const page2 = (
+      await get(historyPath + `?after=${page1.next_after}`, cookies.admin)
+    ).body.data;
+    assert.equal(page2.next_after, null);
+    assert.ok(page2.bookings.length >= 6);
+    assert.ok(
+      page2.bookings.every(
+        (b) => !page1.bookings.some((a) => a.reference === b.reference),
+      ),
+    );
+    const noTickets = page2.bookings.find((b) => b.place_count === 0);
+    assert.equal(noTickets.total_cents, null);
     // Missing inventory is unknown, never falsely advertised as available.
     await c.query(
       "DELETE FROM seats WHERE screen_id=$1 AND is_wheelchair AND seat_label=10",

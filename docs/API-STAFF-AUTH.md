@@ -179,6 +179,9 @@ The maintained packages are pinned with a lockfile: `express-session` 1.19.0 and
 
 ## Booking reads and shared actor contract
 
+The staff UI now uses [screening-scoped booking list/detail reads](STAFF-BOOKINGS.md).
+The minimal legacy endpoint below remains protected for existing callers.
+
 `GET /api/bookings[?screeningId=…]` intentionally replaces its former anonymous
 behavior. The existing successful list envelope/fields remain compatible, but
 callers need a current staff session and allowed origin/referrer.

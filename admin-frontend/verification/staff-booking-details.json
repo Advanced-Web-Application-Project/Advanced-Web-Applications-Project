@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-29",
+  "base_commit": "d91f8dc",
+  "branch": "feature/65-staff-booking-details",
+  "backend": {
+    "postgresql_major": 18,
+    "passed": 181,
+    "skipped": 0,
+    "isolation": "disposable PostgreSQL cluster, no retained data"
+  },
+  "staff_tests": {
+    "node_passed": 28,
+    "mocked_react_passed": 53,
+    "lint": "pass",
+    "format": "pass",
+    "build": "pass"
+  },
+  "real_browser": {
+    "layers": ["React/Vite", "Express", "PostgreSQL 18"],
+    "capacities": [100, 200],
+    "guest_hold": {
+      "adult_seated_places": 2,
+      "child_wheelchair_places": 1,
+      "stored_total_cents": 3000,
+      "currency": "EUR"
+    },
+    "verified": [
+      "administrator sign-in recovery to filtered screening",
+      "scoped cashier contact read",
+      "foreign-city denial with zero booking panels",
+      "keyboard disclosure",
+      "filter-preserving list return",
+      "real deadline elapsed; stored hold status and total retained; places stop blocking"
+    ],
+    "mobile": {
+      "viewport_width": 390,
+      "document_client_width": 375,
+      "document_scroll_width": 375
+    },
+    "booking_ticket_price_snapshot_unchanged": true
+  },
+  "cleanup": {
+    "temporary_servers_stopped": true,
+    "credentials_removed": true,
+    "temporary_cluster_removed": true
+  },
+  "limitations": [
+    "no deployed Rahti verification",
+    "no external-provider verification",
+    "paid/company read states are isolated fixtures",
+    "selected disclosure/page is local UI state; resets on reload"
+  ],
+  "remaining_required_milestone_work": []
+}

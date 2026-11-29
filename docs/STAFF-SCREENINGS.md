@@ -5,12 +5,13 @@
 The staff landing page now lists screenings with permitted city, inclusive
 Helsinki date/range and screen filters. It replaces the #58/#97 landing shell.
 Film/start/city/screen and separate seated/wheelchair availability are real backend
-reads. This is partial progress under #13 → #32 → #65; use **Refs #65**, not Closes.
+reads. This original list milestone was partial progress under #13 → #32 → #65.
+The later [booking-read milestone](STAFF-BOOKINGS.md) completes the #65 scope.
 
 [Read-only screening detail and occupancy maps](STAFF-SCREENING-DETAIL.md) now
 extend this list with six occupancy states and filter-preserving navigation.
-Booking/contact details and manual reservations remain later #65 work and #66
-respectively. There are no simulated operational data or unsupported write controls.
+[Booking/contact details](STAFF-BOOKINGS.md) complete the later #65 read slice;
+manual reservations remain #66. There are no simulated operational data or unsupported write controls.
 Films/Prices navigation stays with their delivered administrator features.
 
 No schema migration is needed: current migrations through 0010 provide the data,

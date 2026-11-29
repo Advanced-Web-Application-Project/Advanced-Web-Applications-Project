@@ -5,8 +5,8 @@
 The #58/#97 session foundation is now integrated. The [#65 screening-list milestone](STAFF-SCREENINGS.md)
 replaces its initial landing shell with real city/date/screen filters and
 seated/wheelchair availability. [Read-only occupancy detail](STAFF-SCREENING-DETAIL.md)
-now extends that list with map states and safe filter return. Booking/contact
-details remain later #65 work. The foundation verification below is historical evidence for
+now extends that list with map states and safe filter return.
+[Booking/contact details](STAFF-BOOKINGS.md) complete the later #65 read slice. The foundation verification below is historical evidence for
 that milestone; current list contracts and validation are in the linked guide.
 
 ## Original #58/#97 boundary
@@ -75,7 +75,9 @@ and backend enforcement remain authoritative. A restored page never authorizes
 from a stored role. Future editors must account for revalidation unmounting the
 workspace; no editor is delivered here.
 
-Only `/screenings` is accepted as a return destination. External, protocol-relative
+In the original session foundation only `/screenings` was accepted as a return
+destination. Current delivery also allows screening detail with supported filters
+and exact `/prices`; see the current `safeReturnPath` implementation. External, protocol-relative
 and undelivered paths fall back to it. Authenticated unknown URLs have a working
 not-found screen. Labels, alerts, heading focus, skip link, keyboard submission,
 visible focus styles and responsive navigation support keyboard/narrow screens.

@@ -3,7 +3,8 @@
 Independent React/JavaScript/Vite website for #58/#97. Customer `frontend/` stays
 separate; both websites use the same Express services and PostgreSQL records.
 The app delivers real staff sign-in/session recovery and a [city-scoped screening
-list](../docs/STAFF-SCREENINGS.md) and [read-only occupancy detail](../docs/STAFF-SCREENING-DETAIL.md).
+list](../docs/STAFF-SCREENINGS.md) and [read-only occupancy detail](../docs/STAFF-SCREENING-DETAIL.md), including
+[screening-scoped booking/contact details](../docs/STAFF-BOOKINGS.md).
 Booking/contact details remain #65. Film, schedule,
 price and manual reservation controls remain #59/#60/#61/#66.
 

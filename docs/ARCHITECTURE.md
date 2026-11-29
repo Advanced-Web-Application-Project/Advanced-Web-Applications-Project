@@ -71,6 +71,10 @@ Staff screening reads remain inside the screenings backend feature, using the
 existing session/actor interface and shared database occupancy predicate. The
 staff `features/screenings/` UI uses its session-aware transport; it never reads
 PostgreSQL or owns availability. See [the #65 list contract](STAFF-SCREENINGS.md) and [detail/map contract](STAFF-SCREENING-DETAIL.md).
+Screening-scoped booking list/detail reads live in the bookings feature, with
+city authorization inside the query and explicit operational-only projections.
+Staff `features/bookings/` uses the session feature’s `useStaffRead` hook, also
+used by screenings; see [booking read contracts](STAFF-BOOKINGS.md).
 The detail uses an internal staff-only extension of the common seat snapshot and
 the existing availability summarizer; public customer response fields are preserved.
 
@@ -169,7 +173,9 @@ Services may call another feature's service through a deliberate interface. Avoi
 
 `database/` contains schema migrations and seed data, not a running database or database credentials. The runtime PostgreSQL connection belongs in `backend/src/config/`; queries belong in feature repositories. Choose a migration tool when database work starts and document its commands in the README.
 
-Use database constraints and transactions alongside service validation to preserve consistency. For bookings, concurrent requests must not be able to allocate the same place twice; checking availability in React is insufficient. The exact seat-hold and expiry strategy remains a design task.
+Use database constraints and transactions alongside service validation to preserve consistency. For bookings, concurrent requests must not be able to allocate the same place twice; checking availability in React is insufficient. Five-minute guest checkout holds and stored-deadline availability are now
+implemented; see [guest checkout](GUEST-CHECKOUT.md). Future reservation creation
+remains a separate feature.
 
 Payment-provider calls and event handling belong in the backend payments feature. Provider secrets stay on the server. The backlog permits a temporary payment simulation while integration is pending; simulation must remain distinguishable from confirmed provider payment. Do not treat a browser redirect as proof of payment.
 
