@@ -33,7 +33,7 @@ export function createSeatsRepository(pool) {
           SELECT DISTINCT t.seat_id, b.booking_type, b.status
           FROM listing l JOIN public.bookings b ON b.screening_id = l.screening_id
           JOIN public.tickets t ON t.booking_id = b.id CROSS JOIN clock
-          WHERE public.booking_blocks_place(b.booking_type,b.status,b.expiry_time,clock.local_now)
+          WHERE public.booking_blocks_place(b,clock.as_of)
         )
         SELECT l.screen_id, l.screening_id, l.capacity, l.wheelchair_capacity, clock.as_of,
           ${includeOccupancy ? "l.city_id, l.city_name, l.film_id, l.film_title, l.screening_time," : ""}

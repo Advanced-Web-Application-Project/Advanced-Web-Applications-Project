@@ -208,8 +208,11 @@ checks must accompany every future cookie-authenticated write.
 inside their write transaction, and store actor user ID plus database action time
 separately from customer contact/booking ownership. These features are not
 implemented by the permission helper; no dummy write routes or audit actors were
-invented for them. Keep the established allocation lock order when those writers
-are implemented. Current authentication events demonstrate actor/time storage.
+invented by the helper. The subsequent [#66 reservation API](STAFF-RESERVATIONS.md)
+now rechecks/locks the live actor inside its transaction and stores actor/time
+separately from guest email, using the established allocation lock order. Its
+staff UI remains separate. Current authentication events also demonstrate
+actor/time storage.
 
 ## Verification and acceptance — 21 November 2026
 

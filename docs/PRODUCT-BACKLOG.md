@@ -56,11 +56,11 @@ With this interpretation, the 100-seat screen has labels through 101 and the 200
 
 - Authorised administrators set one global adult base ticket price in EUR (confirmed 20 November 2026). Child prices are server-derived; positive half cents round up.
 - A child ticket, for a customer aged 12 or under, is priced at 50% of the adult price. This is the normal child category price.
-- A proposed 15% first-time/premiere surcharge remains unconfirmed and must not be silently applied.
+- No premiere surcharge (confirmed 20 November 2026).
 - Confirming a seat selection creates a five-minute checkout hold with a stored expiry deadline; merely choosing seats creates no allocation. Revalidate and allocate atomically at confirmation (confirmed 16 November 2026).
 - Guest customers can buy without registration or login.
-- Reserving without immediate payment requires an account.
-- A booking of six or more requires immediate payment. Working interpretation: count all attendee places in that booking, including wheelchair places; confirm the threshold unit.
+- Online customer pay-later reservations require an account. Authenticated staff may assist an eligible customer using contact email without customer login (confirmed 20 November 2026).
+- A booking of six or more total attendee places, including wheelchair spaces, requires immediate payment (confirmed 20 November 2026). The staff unpaid flow accepts only 1–5.
 - Pay-later reservations are allowed at least three hours before the screening; bookings less than three hours before it require immediate payment (confirmed 16 November 2026).
 - Unpaid customer reservations expire two hours before the screening and release their places. Store the deadline in `expiry_time`; availability reads compare it with the current time rather than recalculating it. Paid bookings are unaffected (confirmed 16 November 2026).
 - Stripe handles online payments. Pay-at-cinema recording and the deadline/payment race require refinement.
@@ -254,7 +254,7 @@ local verification.
 - Manual and online actions share the same inventory and cannot double-book places.
 - The agreed rules define payment status and deadlines for staff-created reservations.
 
-**Dependencies:** RIO-02, RIO-08. **Open:** Cashier permissions and manual payment/deadline policy (O-03, O-09).
+**Dependencies:** RIO-02, RIO-08. **Confirmed 20 November 2026:** administrator both cities; cashier own city; staff-assisted email contact without customer login; 1–5 total places, creation at least three hours before showtime, stored expiry two hours before. [The #66 API milestone](STAFF-RESERVATIONS.md) implements this backend scope; staff selection/review UI remains. Settlement and general cancellation are deferred.
 
 ### RIO-12 — View a business dashboard
 
@@ -289,7 +289,7 @@ local verification.
 
 **Acceptance criteria**
 
-- Only signed-in customers can complete an unpaid reservation.
+- Only signed-in customers can complete an online unpaid reservation. The separate authenticated staff-assisted flow may use customer contact email without customer login.
 - Pay-later is available only at least three hours before the screening and below the six-place threshold.
 - Six or more places, or a booking at/within the two-hour cutoff, requires immediate payment.
 - A successful reservation holds the places and shows its exact payment deadline and unpaid status.
@@ -436,7 +436,7 @@ These are refinement tasks, not reasons to stop work on independent items. Custo
 | O-06 | Guest checkout uses EUR and re-review on price/context changes (confirmed 20 November 2026); local demo prices are adult €12/child €6. One global adult EUR price, administrator-only writes and positive half-cent rounding up are confirmed; child/company overrides are excluded from MVP. #106 corrects the original #61 implementation; no premiere surcharge.                                                                                                                                                       | RIO-05, 09                |
 | O-07 | Checkout hold duration is five minutes (confirmed 16 November 2026); active holds count as occupied and only newly created internal gaps fail (confirmed 18 November 2026). Payment after hold expiry remains open.                                                                      | RIO-07–09                 |
 | O-08 | Guest MVP collects email only (confirmed 20 November 2026). Confirmation delivery/retrieval, ticket admission validation and Stripe setup remain open.                                                                                                                                                                              | RIO-09–10                 |
-| O-09 | Confirm six-place threshold counting; agree online/cinema settlement, manual reservation deadlines, and payment at the two-hour cutoff.                                                                                                                                                  | RIO-11, 14–16             |
+| O-09 | Staff-assisted count/deadlines confirmed 20 November 2026: 1–5 total places including wheelchair, create at least three hours before, expiry two hours before. Online/cinema settlement and payment at the cutoff remain open.                                                                                                                                                  | RIO-11, 14–16             |
 | O-10 | Select dashboard metrics and define reporting calculations, period filters, and city visibility.                                                                                                                                                                                         | RIO-12                    |
 | O-11 | Choose account/contact fields, sign-in method, and recovery behaviour.                                                                                                                                                                                                                   | RIO-13                    |
 | O-12 | Clarify doors opening 30 minutes before show and advertising 12 minutes before show: exact meaning and where the app displays this.                                                                                                                                                      | RIO-06, 10                |

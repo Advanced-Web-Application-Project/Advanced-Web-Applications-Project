@@ -215,6 +215,15 @@ Middleware receives `req`, `res`, and `next`; it either completes the response o
 
 Hooks and middleware solve different problems and do not replace each other. Ordinary API helpers, SQL repositories, and business functions are neither React hooks nor Express middleware.
 
+## Staff-assisted reservation extension
+
+The bookings feature now owns protected staff quote/create methods through the
+same transaction, pricing/selection helpers and ticket writer as guest checkout.
+Migration 0013 adds staff provenance, immutable quote/retry identity and exact
+expiry. A row-aware shared occupancy predicate is used by all supported reads
+and allocation guards, preserving legacy semantics. See [the API boundary and
+rollout requirements](STAFF-RESERVATIONS.md). Staff UI creation remains #66 work.
+
 ## Price feature
 
 `features/prices/` owns administrator pricing writes and public/protected projections.

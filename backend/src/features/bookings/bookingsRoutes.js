@@ -18,6 +18,18 @@ export function registerBookingRoutes(app, pool, staffAuth) {
     ...staffAuth.requireSession,
     controller.staffDetail,
   );
+  app.post(
+    "/api/staff/reservations/quote",
+    ...staffAuth.requireSession,
+    staffAuth.requireCsrf,
+    controller.staffQuote,
+  );
+  app.post(
+    "/api/staff/reservations",
+    ...staffAuth.requireSession,
+    staffAuth.requireCsrf,
+    controller.staffReserve,
+  );
   app.get("/api/bookings", ...staffAuth.requireSession, controller.list);
   app.post("/api/bookings/quote", controller.quote);
   app.post("/api/bookings", controller.create);
