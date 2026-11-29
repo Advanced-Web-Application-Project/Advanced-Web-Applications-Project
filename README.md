@@ -159,7 +159,8 @@ The default staff URL is `http://127.0.0.1:5174/`; no default account is supplie
 Screening detail includes [read-only booking/contact inspection](docs/STAFF-BOOKINGS.md)
 with backend-enforced city scope and retained charged totals.
 The [staff-assisted reservation API](docs/STAFF-RESERVATIONS.md) is available after
-migration 0013; its selection/review UI remains the next #66 milestone.
+migration 0013; the [staff UI](docs/STAFF-RESERVATION-UI.md) now provides selection,
+server review, explicit unpaid confirmation and safe same-tab retries.
 
 ## CEO seat reservations
 

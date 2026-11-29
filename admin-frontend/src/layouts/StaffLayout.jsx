@@ -1,3 +1,4 @@
+import ReservationRecoveryNotice from "../features/bookings/components/ReservationRecoveryNotice.jsx";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useSession } from "../features/session/hooks/useSession.js";
@@ -83,6 +84,7 @@ export default function StaffLayout() {
           </button>
         </header>
         <main id="main" className="workspace-main">
+          <ReservationRecoveryNotice />
           <Outlet />
         </main>
         <footer>RIO cinema · Staff workspace</footer>

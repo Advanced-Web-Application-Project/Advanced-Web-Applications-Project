@@ -89,3 +89,11 @@ See [behavior, contracts and acceptance evidence](../docs/STAFF-APP.md).
 ## Price settings
 
 Administrators can edit the global adult EUR price at `/prices`; child prices are derived. Revision conflicts and unconfirmed saves require a fresh read and explicit review before another save. See [the API, setup and verification](../docs/PRICE-ADMINISTRATION.md). Keep this UI consistent with customer form styles using local copies and responsive layouts.
+
+## Staff-assisted reservations
+
+Screening detail now provides [staff reservation selection and review](../docs/STAFF-RESERVATION-UI.md).
+It requires backend migration 0013 and the real protected reservation API.
+Select 1–5 places/categories, supply customer email, review server amounts/deadline
+and explicitly confirm an unpaid reservation. Unknown outcomes retain the same
+private request in tab memory; sign-in never silently retries a mutation.

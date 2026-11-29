@@ -274,3 +274,73 @@ h2 {
   border-left: 4px solid #e8bc64;
   background: #32191e;
 }
+
+/* Local copies of customer checkout review and ticket-category presentation. */
+.selection-summary {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border: 1px solid #7b6142;
+  border-radius: 6px;
+  background: #1c1819;
+}
+.selection-summary .eyebrow {
+  margin-bottom: 0.5rem;
+}
+.selection-summary h3 {
+  color: #f2e8d3;
+}
+.selection-summary dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.125rem 1.5rem;
+  margin: 1.375rem 0;
+}
+.selection-summary dt {
+  font-size: var(--font-caption);
+  color: #c2b3a3;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.25rem;
+}
+.selection-summary dd {
+  margin: 0;
+  font-size: var(--font-body);
+}
+
+.checkout-fields {
+  border: 0;
+  margin: 1.5rem 0;
+  padding: 0;
+}
+.checkout-fields legend {
+  font-weight: 700;
+  color: #e8bc64;
+}
+.checkout-tickets {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1.5rem;
+  margin-block: 1.5rem;
+}
+.checkout-tickets li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.6fr) auto;
+  gap: 1rem;
+  align-items: center;
+}
+.checkout-tickets label {
+  margin: 0;
+}
+
+@media (max-width: 43.75em) {
+  .selection-summary dl {
+    grid-template-columns: 1fr;
+  }
+  .checkout-tickets li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .checkout-tickets label {
+    grid-column: 1 / -1;
+  }
+}
