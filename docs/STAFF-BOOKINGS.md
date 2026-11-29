@@ -61,7 +61,9 @@ from current prices. Totals never join/recalculate from current pricing. IDs,
 stored charged values, status and deadlines are not modified by reads.
 Passwords, user/account IDs, sessions, CSRF tokens, private hold/retry keys and
 fingerprints are excluded from this projection. No new migration is required;
-existing migrations through 0012 are inspected and unchanged.
+existing migrations through 0012 are inspected and unchanged by this read slice.
+The subsequent [reservation API migration 0013](STAFF-RESERVATIONS.md) adds exact
+staff expiry; these read projections now use that shared row-aware predicate.
 
 The legacy `GET /api/bookings[?screeningId=…]` remains protected by #35 for existing
 callers. Its minimal response and 403 foreign-filter behavior are unchanged; the

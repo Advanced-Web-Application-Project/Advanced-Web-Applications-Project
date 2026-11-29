@@ -31,7 +31,7 @@ export function createStaffScreeningsRepository(pool) {
             SELECT seat.is_wheelchair, EXISTS (
               SELECT 1 FROM tickets t JOIN bookings b ON b.id=t.booking_id
               WHERE t.seat_id=seat.id AND b.screening_id=sc.id
-                AND public.booking_blocks_place(b.booking_type,b.status,b.expiry_time,clock.local_now)
+                AND public.booking_blocks_place(b,clock.as_of)
             ) AS is_booked FROM seats seat WHERE seat.screen_id=sc.screen_id
           ) places
         ) inv

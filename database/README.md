@@ -390,3 +390,14 @@ See [guest checkout verification](../docs/GUEST-CHECKOUT.md).
 ## Price administration upgrade
 
 Runtime now requires migrations through 0012. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.
+
+## Staff-assisted reservations — migration 0013
+
+[The staff reservation API](../docs/STAFF-RESERVATIONS.md) requires additive
+0013 before running the new backend. It adds actor/provenance, private hashed
+retry identity, immutable quoted history and an exact staff expiry instant.
+All existing fields/IDs/charged values are retained; no backfill/repricing occurs.
+A row-aware `booking_blocks_place` overload preserves legacy wall-time semantics
+and handles exact staff deadlines, with existing allocation guards updated in
+the new migration. It is verified only on disposable PostgreSQL 18; retained
+local/CSC/shared databases are not silently upgraded.

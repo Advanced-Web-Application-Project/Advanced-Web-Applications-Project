@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-29",
+  "base_commit": "9dde5c1",
+  "branch": "feature/66-staff-reservation-api",
+  "backend_tests": {
+    "passed": 193,
+    "skipped": 0,
+    "postgresql_major": 18
+  },
+  "workflow": {
+    "layers": [
+      "HTTP",
+      "Express session/CSRF",
+      "shared booking service",
+      "PostgreSQL 18"
+    ],
+    "actor": "city-scoped cashier",
+    "adult_seated": 2,
+    "child_wheelchair": 1,
+    "total_cents": 3000,
+    "currency": "EUR",
+    "idempotent_same_reference": true,
+    "staff_contact_read_matches": true,
+    "customer_places_unavailable": true,
+    "expiry": {
+      "method": "explicit timestamps against shared database predicate; no wall-clock advancement",
+      "before_deadline_blocks": true,
+      "at_deadline_blocks": false,
+      "stored_status_and_total_unchanged": true
+    }
+  },
+  "not_verified": [
+    "new staff UI (not implemented in this milestone)",
+    "elapsed one-hour real-time staff expiry",
+    "external providers",
+    "deployed Rahti"
+  ],
+  "retained_databases_changed": true,
+  "cleanup": "temporary server and database removed; disposable cluster removed after checks",
+  "authorized_local_upgrade": {
+    "database": "rio_dev",
+    "applied": ["0013_staff_reservations.sql"],
+    "original_record_values_preserved": true,
+    "verified_reads": ["screening list", "occupancy", "booking list"],
+    "shared_or_csc_changed": false
+  }
+}

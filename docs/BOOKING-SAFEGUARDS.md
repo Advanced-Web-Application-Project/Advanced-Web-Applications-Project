@@ -209,3 +209,14 @@ The legacy timestamps are Helsinki local `timestamp without time zone`; this
 patch returns the derived hold deadline as an ISO instant but does not migrate
 all stored timestamps. Ambiguous clock-change hours need a separate timestamp
 migration. Shared/CSC databases and deployment remain unverified and untouched.
+
+## Staff-assisted reservation extension — #66
+
+The later [staff reservation API](STAFF-RESERVATIONS.md) reuses this service’s
+selection, pricing, screen locks and ticket writer. Its authenticated staff actor
+is distinct from customer email; no customer login is required for this assisted
+flow. This approved exception supersedes older blanket account wording above;
+online customer pay-later account requirements remain. Migration 0013 adds audit,
+private actor-bound retry identity, immutable quote snapshots and exact expiry.
+The shared row-aware occupancy predicate preserves legacy rules and handles new
+staff deadlines across DST; both SQL guards and all supported reads use it.

@@ -33,6 +33,18 @@ export function createBookingsController(service, staffService) {
     };
   }
   return {
+    staffQuote: handle((req) =>
+      service.quoteStaffReservation(req.body, req.staffActor),
+    ),
+    staffReserve: handle(
+      (req) =>
+        service.createStaffReservation(
+          req.body,
+          req.get("Idempotency-Key"),
+          req.staffActor,
+        ),
+      201,
+    ),
     staffList: handle((req) =>
       staffService.read(
         req.params.screeningId,

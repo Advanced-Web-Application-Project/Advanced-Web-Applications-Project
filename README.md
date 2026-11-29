@@ -158,6 +158,8 @@ Follow [the independent staff setup](admin-frontend/README.md). Run `npm ci` and
 The default staff URL is `http://127.0.0.1:5174/`; no default account is supplied.
 Screening detail includes [read-only booking/contact inspection](docs/STAFF-BOOKINGS.md)
 with backend-enforced city scope and retained charged totals.
+The [staff-assisted reservation API](docs/STAFF-RESERVATIONS.md) is available after
+migration 0013; its selection/review UI remains the next #66 milestone.
 
 ## CEO seat reservations
 
