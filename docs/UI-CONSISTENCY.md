@@ -196,3 +196,13 @@ application-specific.
 All 74 staff tests (28 Node, 46 React), lint, formatting and production build
 passed. This is real browser rendering of actual components with synthetic input,
 not another database, external-provider or deployed workflow verification.
+
+## Staff reservation selection/review — 29 November 2026
+
+[The #66 UI](STAFF-RESERVATION-UI.md) locally copies customer `SeatMap.jsx` into
+`features/bookings/components/ReservationSeatMap.jsx`, replacing icons with staff
+state codes plus S — Selected. It keeps the same number weight/sizes, geometry,
+keyboard behavior and available-seat hover; selected uses the customer red.
+Customer review/category styles are copied into `customerUi.css`. Both sites
+still build independently, without cross-app imports or copied allocation rules.
+The existing read-only map remains the default outside reservation mode.

@@ -53,6 +53,7 @@ export function createApiClient(
       ignoreUnauthorized = false,
       csrf = true,
       csrfToken,
+      idempotencyKey,
     } = {},
   ) {
     if (
@@ -61,6 +62,14 @@ export function createApiClient(
       path.startsWith("//")
     )
       throw new ApiError("Invalid staff request.");
+    if (
+      idempotencyKey !== undefined &&
+      (path !== "/staff/reservations" ||
+        method !== "POST" ||
+        typeof idempotencyKey !== "string" ||
+        !/^[A-Za-z0-9_-]{43}$/.test(idempotencyKey))
+    )
+      throw new ApiError("Invalid reservation request identity.");
     const controller = new AbortController();
     let timedOut = false;
     const abort = () => controller.abort();
@@ -80,6 +89,9 @@ export function createApiClient(
         signal: controller.signal,
         headers: {
           Accept: "application/json",
+          ...(idempotencyKey === undefined
+            ? {}
+            : { "Idempotency-Key": idempotencyKey }),
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
           ...(path === "/staff/login" ? { "X-RIO-Staff": "1" } : {}),
           ...(csrf && method !== "GET" && token

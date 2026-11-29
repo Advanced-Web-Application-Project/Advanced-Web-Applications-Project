@@ -254,7 +254,7 @@ local verification.
 - Manual and online actions share the same inventory and cannot double-book places.
 - The agreed rules define payment status and deadlines for staff-created reservations.
 
-**Dependencies:** RIO-02, RIO-08. **Confirmed 20 November 2026:** administrator both cities; cashier own city; staff-assisted email contact without customer login; 1–5 total places, creation at least three hours before showtime, stored expiry two hours before. [The #66 API milestone](STAFF-RESERVATIONS.md) implements this backend scope; staff selection/review UI remains. Settlement and general cancellation are deferred.
+**Dependencies:** RIO-02, RIO-08. **Confirmed 20 November 2026:** administrator both cities; cashier own city; staff-assisted email contact without customer login; 1–5 total places, creation at least three hours before showtime, stored expiry two hours before. [The #66 API milestone](STAFF-RESERVATIONS.md) implements the backend scope; the [staff reservation UI](STAFF-RESERVATION-UI.md) supplies selection, explicit review/confirmation and safe same-tab recovery. Settlement and general cancellation are deferred.
 
 ### RIO-12 — View a business dashboard
 

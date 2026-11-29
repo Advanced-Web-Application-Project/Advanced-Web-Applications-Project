@@ -6,7 +6,9 @@ The #58/#97 session foundation is now integrated. The [#65 screening-list milest
 replaces its initial landing shell with real city/date/screen filters and
 seated/wheelchair availability. [Read-only occupancy detail](STAFF-SCREENING-DETAIL.md)
 now extends that list with map states and safe filter return.
-[Booking/contact details](STAFF-BOOKINGS.md) complete the later #65 read slice. The foundation verification below is historical evidence for
+[Booking/contact details](STAFF-BOOKINGS.md) complete the later #65 read slice.
+[Staff-assisted reservations](STAFF-RESERVATION-UI.md) now add #66 selection,
+server review, explicit confirmation and same-identity session recovery. The foundation verification below is historical evidence for
 that milestone; current list contracts and validation are in the linked guide.
 
 ## Original #58/#97 boundary

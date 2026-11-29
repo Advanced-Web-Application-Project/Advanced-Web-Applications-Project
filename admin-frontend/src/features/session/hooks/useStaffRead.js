@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "./useSession.js";
-export function useStaffRead(path, validate, pauseSelector) {
+export function useStaffRead(path, validate, pauseSelector, paused = false) {
   const { model } = useSession();
   const [attempt, setAttempt] = useState(0),
     [result, setResult] = useState(null);
@@ -26,13 +26,14 @@ export function useStaffRead(path, validate, pauseSelector) {
   useEffect(() => {
     const timer = setInterval(() => {
       if (
+        !paused &&
         document.visibilityState !== "hidden" &&
         !document.activeElement?.closest(pauseSelector)
       )
         refresh();
     }, 30000);
     return () => clearInterval(timer);
-  }, [refresh, pauseSelector]);
+  }, [refresh, pauseSelector, paused]);
   const active = result?.key === key ? result : null;
   return {
     data: active?.data,

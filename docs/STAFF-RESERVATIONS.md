@@ -5,8 +5,9 @@
 This backend-first milestone adds real authenticated staff-assisted unpaid
 reservations through the existing booking service. It is partial progress under
 #13 → #32 → #66, coordinated by #15: use **Refs #66**, not Closes. Seat selection,
-review/confirmation and retry recovery in the staff UI remain the next milestone.
-No new UI, general cancellation, settlement, company allocation, CEO release,
+review/confirmation and retry recovery were deferred at that API milestone and
+are now delivered by the [staff reservation UI](STAFF-RESERVATION-UI.md).
+The original API scope did not include UI, general cancellation, settlement, company allocation, CEO release,
 customer-account integration or deployment is included.
 
 Administrator: either city. Cashier: assigned city only. Customer contact email
@@ -231,8 +232,9 @@ branch, commit, push or deployment was changed by the implementation agent.
 [Sanitized evidence](../backend/verification/staff-reservation-api.json) contains
 no passwords, session/CSRF values or private retry credentials.
 
-Deliberately deferred: staff UI selection/review/confirmation and session-expiry
-retry UX; applying 0013 to other environments; external-provider/deployed
+Deferred at the original API milestone (subsequently delivered by the UI guide):
+staff selection/review/confirmation and session-expiry retry UX. Remaining separate work: applying 0013 to other environments; external-provider/deployed
 verification; settlement, general cancellation, company and CEO operations.
-Keep #66 open and use **Refs #66, #15** for this milestone. The next concrete step
-is reviewed integration of this API, then a small customer-style staff UI slice.
+At this API milestone #66 remained open (**Refs #66, #15**). The subsequent
+[UI milestone](STAFF-RESERVATION-UI.md) supplies the selection/review/recovery
+scope and its own acceptance evidence.

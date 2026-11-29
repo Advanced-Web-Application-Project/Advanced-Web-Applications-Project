@@ -1,0 +1,133 @@
+{
+  "reservations": [
+    {
+      "id": 17,
+      "screening_id": 1,
+      "screen_id": 1,
+      "status": "reserved",
+      "total": 3000,
+      "role": "administrator",
+      "city": "Oulu"
+    },
+    {
+      "id": 18,
+      "screening_id": 3,
+      "screen_id": 2,
+      "status": "reserved",
+      "total": 3003,
+      "role": "administrator",
+      "city": "Oulu"
+    },
+    {
+      "id": 19,
+      "screening_id": 5,
+      "screen_id": 3,
+      "status": "reserved",
+      "total": 1802,
+      "role": "cashier",
+      "city": "Tampere"
+    }
+  ],
+  "customer": [
+    {
+      "reference": 17,
+      "all_places_unavailable": true
+    },
+    {
+      "reference": 18,
+      "all_places_unavailable": true
+    },
+    {
+      "reference": 19,
+      "all_places_unavailable": true
+    }
+  ],
+  "expiry": {
+    "method": "controlled timestamp predicate, not elapsed wall-clock wait",
+    "before": true,
+    "at_deadline": true
+  },
+  "proxy": [
+    {
+      "status": 201,
+      "bookingId": 17,
+      "dropped": false,
+      "sameKeyAsPrevious": false,
+      "sameBodyAsPrevious": false
+    },
+    {
+      "status": 409,
+      "bookingId": null,
+      "dropped": false,
+      "sameKeyAsPrevious": false,
+      "sameBodyAsPrevious": false
+    },
+    {
+      "status": 201,
+      "bookingId": 18,
+      "dropped": true,
+      "sameKeyAsPrevious": false,
+      "sameBodyAsPrevious": false
+    },
+    {
+      "status": 401,
+      "bookingId": null,
+      "dropped": false,
+      "sameKeyAsPrevious": true,
+      "sameBodyAsPrevious": true
+    },
+    {
+      "status": 201,
+      "bookingId": 18,
+      "dropped": false,
+      "sameKeyAsPrevious": true,
+      "sameBodyAsPrevious": true
+    },
+    {
+      "status": 201,
+      "bookingId": 19,
+      "dropped": false,
+      "sameKeyAsPrevious": false,
+      "sameBodyAsPrevious": false
+    }
+  ],
+  "date": "2026-11-29",
+  "base_commit": "5d21bd4",
+  "branch": "feature/66-staff-reservation-ui",
+  "staff_tests": {
+    "node_passed": 34,
+    "mocked_react_passed": 59,
+    "lint": "pass",
+    "format": "pass",
+    "build": "pass"
+  },
+  "real_browser": {
+    "capacities": [100, 200],
+    "mobile": {
+      "viewport_width": 390,
+      "document_client_width": 375,
+      "document_scroll_width": 375,
+      "seat_number_px": 10,
+      "seat_height_px": 44
+    },
+    "desktop": {
+      "seat_number_px": 13,
+      "seat_height_px": 46,
+      "number_weight": 400
+    },
+    "foreign_cashier_reserve_controls": 0,
+    "recovered_reference": 18,
+    "automatic_mutation_replay": false
+  },
+  "limitations": [
+    "draft/retry key is tab memory only; hard reload or closure discards it",
+    "expiry proof uses controlled timestamps, not elapsed wall-clock wait",
+    "no external-provider/deployed verification"
+  ],
+  "cleanup": {
+    "temporary_servers_stopped": true,
+    "fixture_credentials_removed": true,
+    "disposable_cluster_removed": true
+  },
+  "retained_data_changed": false
+}

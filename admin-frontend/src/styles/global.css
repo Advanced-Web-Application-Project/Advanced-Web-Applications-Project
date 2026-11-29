@@ -31,7 +31,7 @@ button {
   cursor: pointer;
   font-weight: 600;
 }
-button:hover:enabled {
+button:not(.seat-place):hover:enabled {
   background: #d52d45;
 }
 button:disabled {
@@ -50,7 +50,7 @@ button.text-button {
   padding: 0.3rem 0;
   min-height: 44px;
 }
-button:hover:enabled,
+button:not(.seat-place):hover:enabled,
 .button-link:hover {
   filter: brightness(1.12);
 }
@@ -624,4 +624,62 @@ label {
   .booking-detail dl {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Customer seat shapes and review fields, copied locally for staff assistance. */
+.reservation-start {
+  margin-block: 1.5rem;
+}
+.staff-reservation {
+  margin-block: 1.5rem;
+}
+.staff-reservation .seat-place {
+  cursor: pointer;
+  font-weight: 400;
+}
+.staff-reservation .seat-place[aria-disabled="true"] {
+  cursor: default;
+}
+.staff-reservation .occupancy-selected {
+  color: #fff8e9;
+  background: #a91930;
+  border-color: #efc56f;
+}
+.staff-reservation .checkout-fields {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 1.5rem 0;
+}
+.reservation-review {
+  overflow-wrap: anywhere;
+}
+.staff-reservation .checkout-total {
+  font-size: var(--font-body);
+  margin-block: 1rem;
+}
+
+/* Customer available-seat hover; generic action-button hover excludes seats. */
+.staff-reservation
+  .seat-place.place-available:hover:not([aria-disabled="true"]) {
+  background: #443327;
+  border-color: #efc56f;
+}
+
+/* Match staff filter control height/alignment while reusing customer field styling. */
+.staff-reservation .checkout-tickets select {
+  display: block;
+  min-width: 0;
+  height: 3rem;
+  min-height: 3rem;
+  padding-block: 0;
+  line-height: normal;
+}
+
+.staff-reservation .reservation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1rem;
 }

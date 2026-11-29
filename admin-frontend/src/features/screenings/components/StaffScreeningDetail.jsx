@@ -1,3 +1,5 @@
+import StaffReservation from "../../bookings/components/StaffReservation.jsx";
+import { useReservation } from "../../bookings/hooks/useReservation.js";
 import StaffBookings from "../../bookings/components/StaffBookings.jsx";
 import { useCallback } from "react";
 import { Link, useLocation, useParams } from "react-router";
@@ -9,6 +11,8 @@ import OccupancyMap from "./OccupancyMap.jsx";
 export default function StaffScreeningDetail() {
   const { screeningId } = useParams(),
     location = useLocation();
+  const { draft } = useReservation();
+  const reserving = draft?.screeningId === Number(screeningId);
   const validate = useCallback(
     (data) => validateScreeningDetail(data, Number(screeningId)),
     [screeningId],
@@ -16,7 +20,8 @@ export default function StaffScreeningDetail() {
   const { data, error, loading, refresh } = useStaffRead(
     `/staff/screenings/${encodeURIComponent(screeningId)}`,
     validate,
-    ".occupancy-map, .staff-bookings",
+    ".occupancy-map, .staff-bookings, .staff-reservation",
+    reserving,
   );
   return (
     <section aria-label="Screening occupancy">
@@ -27,7 +32,11 @@ export default function StaffScreeningDetail() {
         >
           Back to screenings
         </Link>
-        <button className="secondary" onClick={refresh} disabled={loading}>
+        <button
+          className="secondary"
+          onClick={refresh}
+          disabled={loading || Boolean(draft?.attempt && !draft.result)}
+        >
           Refresh
         </button>
       </div>
@@ -71,7 +80,12 @@ export default function StaffScreeningDetail() {
             </p>
           </section>
           <StaffBookings key={screeningId} screeningId={Number(screeningId)} />
-          {data.availability.inventory_complete ? (
+          <StaffReservation
+            data={data}
+            origin={safeReturnPath(location.pathname + location.search)}
+            onRefresh={refresh}
+          />
+          {reserving ? null : data.availability.inventory_complete ? (
             <OccupancyMap places={data.places} />
           ) : (
             <p role="alert" className="error">

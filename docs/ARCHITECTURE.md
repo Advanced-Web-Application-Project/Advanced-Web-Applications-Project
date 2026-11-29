@@ -222,7 +222,10 @@ same transaction, pricing/selection helpers and ticket writer as guest checkout.
 Migration 0013 adds staff provenance, immutable quote/retry identity and exact
 expiry. A row-aware shared occupancy predicate is used by all supported reads
 and allocation guards, preserving legacy semantics. See [the API boundary and
-rollout requirements](STAFF-RESERVATIONS.md). Staff UI creation remains #66 work.
+rollout requirements](STAFF-RESERVATIONS.md). Staff `features/bookings/` now
+composes the [reservation UI](STAFF-RESERVATION-UI.md), with a session/identity-
+scoped memory journal and local customer presentation copies. No customer source
+or backend booking logic is duplicated into the staff UI.
 
 ## Price feature
 
