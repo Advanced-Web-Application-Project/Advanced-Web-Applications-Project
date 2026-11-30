@@ -16,6 +16,8 @@ export function createApp({ pool, frontendUrl, staff = null }) {
       exposedHeaders: ["Retry-After"],
     }),
   );
+  // Film descriptions permit 20,000 characters, including multi-byte text.
+  app.use("/api/staff/films", express.json({ limit: "128kb" }));
   app.use("/api/staff", express.json({ limit: "4kb" }));
   app.use(express.json());
   const staffAuth = registerStaffAuthRoutes(app, pool, staff);

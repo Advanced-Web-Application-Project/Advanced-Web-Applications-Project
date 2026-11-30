@@ -121,27 +121,30 @@ test(
               "0011_price_administration.sql",
               "0012_preserve_price_history.sql",
               "0013_staff_reservations.sql",
+              "0014_film_administration.sql",
             ],
             previouslyApplied: 0,
           });
           const schema = await inspectDatabase(url);
           assert.deepEqual(schema.missingTables, []);
-          assert.equal(schema.tables.length, 15);
+          assert.equal(schema.tables.length, 16);
           assert.equal(
             schema.constraints.filter((row) => row.type === "f").length,
-            16,
+            19,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "c").length,
-            27,
+            29,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "p").length,
-            15,
+            16,
           );
           assert.deepEqual(
             schema.triggers.map((row) => [row.name, row.enabled]),
             [
+              ["films_guard_edit", "O"],
+              ["screenings_lock_film", "O"],
               ["trg_ensure_ceo_for_inventory", "O"],
               ["trg_ensure_ceo_for_screening", "O"],
               ["trg_guard_active_ticket_allocation", "O"],
@@ -168,9 +171,11 @@ test(
               "ensure_ceo_reservation",
               "guard_active_ticket_allocation",
               "guard_booking_allocation",
+              "guard_film_edit",
               "guard_inventory_place",
               "guard_screen_inventory_capacity",
               "guard_staff_identity",
+              "lock_screening_film",
               "prevent_ceo_screening_relocation",
               "prevent_ceo_seat_booking",
               "protect_ceo_booking",
@@ -197,7 +202,10 @@ test(
             screens: "id city_id capacity wheelchair_capacity",
             seats:
               "id screen_id physical_row row_label seat_label is_wheelchair is_ceo_reserved physical_column display_label",
-            films: "id title metadata_api_id description artwork_url",
+            films:
+              "id title metadata_api_id description artwork_url runtime_minutes version staff_managed_text updated_at updated_by_user_id",
+            film_change_events:
+              "id film_id actor_user_id film_version title description runtime_minutes occurred_at",
             screenings: "id film_id screen_id screening_time",
             prices:
               "id category amount_cents version updated_at updated_by_user_id updated_by_email is_current",
@@ -331,7 +339,7 @@ test(
           const records = await snapshot();
           assert.deepEqual(await migrate(url), {
             applied: [],
-            previouslyApplied: 13,
+            previouslyApplied: 14,
           });
           assert.deepEqual(await snapshot(), records);
           assert.equal(
@@ -358,7 +366,7 @@ test(
                 "SELECT count(*)::int AS count FROM rio_schema_migrations",
               )
             ).rows[0].count,
-            13,
+            14,
           );
           console.log(
             "Schema evidence: current migrations preserve linked IDs on rerun.",
@@ -374,9 +382,9 @@ test(
           const results = await Promise.all([migrate(url), migrate(url)]);
           assert.equal(
             results.reduce((count, result) => count + result.applied.length, 0),
-            13,
+            14,
           );
-          assert.equal((await inspectDatabase(url)).tables.length, 15);
+          assert.equal((await inspectDatabase(url)).tables.length, 16);
         });
       },
     );

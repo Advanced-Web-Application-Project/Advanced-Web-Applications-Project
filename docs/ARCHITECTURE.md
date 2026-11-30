@@ -232,3 +232,14 @@ or backend booking logic is duplicated into the staff UI.
 `features/prices/` owns administrator pricing writes and public/protected projections.
 Checkout reuses the authoritative current adult setting; React owns only a draft
 and preview. See [pricing contracts and history-safe migration](PRICE-ADMINISTRATION.md).
+
+## Retained film administration
+
+The existing backend `features/films/` now includes protected administration
+routes → controllers → service → repository alongside the unchanged public reads
+and importer. The staff app has its own `features/films/` presentation and uses the
+existing session transport. Migration 0014 adds runtime, edit revisions, text
+ownership and retained staff edit events. Imports share the film revision trigger
+and preserve staff-managed text. The temporary future-screening runtime guard is
+serialized with screening writes; it does not implement #60 interval scheduling.
+See [film contracts, verification and remaining media scope](FILM-ADMINISTRATION.md).

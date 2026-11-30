@@ -204,3 +204,11 @@ For the #67/#47 manifest corrections, required external runtime/webhook objects,
 proxy trust, explicit image promotion and remaining Rahti checks, follow the
 [operator handoff](docs/STAFF-DEPLOYMENT-HANDOFF.md). Local checks do not establish
 a deployed release. Do not apply all of `k8s/` or modify shared databases by assumption.
+
+## Film administration
+
+Administrators can now search, create and edit retained film text/runtime through
+[the staff film screens](docs/FILM-ADMINISTRATION.md). Migration 0014 is required
+for these endpoints and the updated importer. Staff edits survive TMDB refreshes;
+future screenings temporarily block runtime changes. This is partial #59 delivery:
+persistent downloaded posters, uploads and #60 scheduling safeguards remain open.

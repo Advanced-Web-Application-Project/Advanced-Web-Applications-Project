@@ -401,3 +401,12 @@ A row-aware `booking_blocks_place` overload preserves legacy wall-time semantics
 and handles exact staff deadlines, with existing allocation guards updated in
 the new migration. It is verified only on disposable PostgreSQL 18; retained
 local/CSC/shared databases are not silently upgraded.
+
+## Film administration — migration 0014
+
+The [film milestone](../docs/FILM-ADMINISTRATION.md) adds runtime/revision/text
+ownership and staff edit evidence without replacing film IDs or existing data.
+Unknown legacy runtime stays null. Runtime updates with future screenings are
+blocked until #60 supplies safe interval management. The guarded migration runner
+applies 0014 in order; use isolated fixtures for verification. No shared/CSC or
+retained development database upgrade was performed in this milestone.

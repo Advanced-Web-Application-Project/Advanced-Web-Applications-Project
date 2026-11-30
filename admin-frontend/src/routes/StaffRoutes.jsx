@@ -1,3 +1,4 @@
+import FilmsPage from "../pages/FilmsPage.jsx";
 import ScreeningDetailPage from "../pages/ScreeningDetailPage.jsx";
 import {
   Navigate,
@@ -96,6 +97,8 @@ export default function StaffRoutes() {
           element={<ScreeningDetailPage />}
         />
         <Route path="prices" element={<PricesPage />} />
+        <Route path="films" element={<FilmsPage />} />
+        <Route path="films/:filmId" element={<FilmsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

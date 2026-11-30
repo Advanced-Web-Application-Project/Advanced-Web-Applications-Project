@@ -206,3 +206,11 @@ keyboard behavior and available-seat hover; selected uses the customer red.
 Customer review/category styles are copied into `customerUi.css`. Both sites
 still build independently, without cross-app imports or copied allocation rules.
 The existing read-only map remains the default outside reservation mode.
+
+## Film administration — 30 November 2026
+
+The staff films feature extends the existing customer-derived RIO panels, wordmark,
+font, controls, focus and action styles rather than adding a UI package or cross-app
+imports. Description textarea styling follows the existing input treatment locally.
+List/editor actions wrap with scalable spacing; desktop and narrow-screen rendering
+and keyboard movement were checked with real local film data. See [scope/evidence](FILM-ADMINISTRATION.md).

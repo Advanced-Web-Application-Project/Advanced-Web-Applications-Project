@@ -32,7 +32,7 @@ Vite forwards `/api` to `http://127.0.0.1:3000`, preserving the browser origin.
 Use the same loopback hostname throughout; do not mix localhost and 127.0.0.1.
 
 The backend needs a deliberately selected isolated PostgreSQL database migrated
-through 0012 (see [pricing migration safety](../docs/PRICE-ADMINISTRATION.md)), real CLI-provisioned staff accounts, distinct customer/staff origins
+through 0014 (see [pricing migration safety](../docs/PRICE-ADMINISTRATION.md)), real CLI-provisioned staff accounts, distinct customer/staff origins
 and a private session secret. Follow the [database guide](../database/README.md),
 [provisioning guide](../docs/STAFF-PROVISIONING.md) and
 [session configuration](../docs/API-STAFF-AUTH.md#configuration-and-local-setup).
@@ -97,3 +97,11 @@ It requires backend migration 0013 and the real protected reservation API.
 Select 1–5 places/categories, supply customer email, review server amounts/deadline
 and explicitly confirm an unpaid reservation. Unknown outcomes retain the same
 private request in tab memory; sign-in never silently retries a mutation.
+
+## Film administration
+
+Administrator `/films`, `/films/new` and `/films/:id` provide retained text/runtime
+maintenance, search and explicit conflict recovery. Cashiers have no catalogue
+maintenance access. Apply migration 0014 first; see [contracts, runtime restrictions
+and verification](../docs/FILM-ADMINISTRATION.md). Persistent poster management is
+still required follow-up work under #59.

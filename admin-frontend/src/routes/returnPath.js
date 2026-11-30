@@ -1,7 +1,15 @@
 const validId = (value) =>
   /^\d+$/.test(value) && Number(value) > 0 && Number(value) <= 2147483647;
 export function safeReturnPath(value) {
-  if (value === "/prices") return value;
+  if (
+    value === "/prices" ||
+    value === "/films" ||
+    value === "/films/new" ||
+    (typeof value === "string" &&
+      /^\/films\/[1-9]\d*$/.test(value) &&
+      validId(value.split("/")[2]))
+  )
+    return value;
   if (
     typeof value !== "string" ||
     !value.startsWith("/") ||

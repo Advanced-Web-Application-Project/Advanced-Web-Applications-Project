@@ -47,8 +47,8 @@ and database before writes. It cannot import into shared/production targets.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `films.id`        | Local primary key. Existing screening/booking references retain it. Never replace it with a TMDB ID.                                                                     |
 | `metadata_api_id` | Provider identity `tmdb:<positive-integer>`. Reimports match this identity; `rio-demo` and other markers are untouched.                                                  |
-| `title`           | Importer-owned English title. Required, trimmed, at most 255 Unicode characters. Refreshed on every import.                                                              |
-| `description`     | Importer-owned overview. A usable incoming value replaces it; missing/null/blank values preserve retained text.                                                          |
+| `title`           | English title. Required, trimmed, at most 255 Unicode characters. Refreshed unless staff-managed text is set.                                                            |
+| `description`     | Overview. Staff-managed text is preserved (including intentional clearing); otherwise usable incoming text replaces it and missing text preserves retained text.         |
 | `artwork_url`     | Importer-owned poster URL from TMDB configuration plus size and poster path. Missing/null/blank values preserve retained artwork. New films without artwork retain null. |
 
 No duration, release date, genres, screenings, prices or other records are imported.
@@ -107,3 +107,12 @@ required notice in an About/Credits section: “This product uses the TMDB API b
 is not endorsed or certified by TMDB.” Keep TMDB branding less prominent than RIO
 and do not imply endorsement. Frontend credits/artwork presentation, commercial
 licensing review, staff editing, catalog sync and deployment are separate tasks.
+
+## Staff editing integration — migration 0014
+
+The updated importer requires 0014 and preserves staff-managed title/description
+and all runtime values. Every refresh advances the film revision, so stale staff
+forms cannot silently overwrite an import. Imported last-update actor is null;
+previous staff edit events are retained. See [film administration](FILM-ADMINISTRATION.md).
+This changes refresh ownership, not #87's completed database-only scope. No posters
+are downloaded yet; persistent media and retention-terms verification remain #59.

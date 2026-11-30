@@ -5,6 +5,7 @@ export const APPLICATION_TABLES = [
   "cities",
   "company_requests",
   "films",
+  "film_change_events",
   "invoices",
   "prices",
   "screenings",

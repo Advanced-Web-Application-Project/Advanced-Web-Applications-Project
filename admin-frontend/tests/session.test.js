@@ -15,11 +15,15 @@ test("only the delivered internal return destination is accepted", () => {
     "//attacker.invalid",
     "/\\attacker.invalid",
     "javascript:alert(1)",
-    "/films",
+    "/films?returnTo=https://attacker.invalid",
+    "/films/0",
+    "/films/2147483648",
     "/screenings?returnTo=https://attacker.invalid",
   ])
     assert.equal(safeReturnPath(path), "/screenings");
   assert.equal(safeReturnPath("/screenings"), "/screenings");
+  for (const path of ["/films", "/films/new", "/films/7"])
+    assert.equal(safeReturnPath(path), path);
 });
 test("identity validation accepts both staff roles and rejects inconsistent or malformed identities", () => {
   assert.equal(validateSession(identity()).user.role, "administrator");
