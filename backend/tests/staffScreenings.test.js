@@ -212,6 +212,34 @@ test(
         (await get("/api/staff/screenings?" + q, cookies.admin)).status,
         400,
       );
+    assert.equal((await get("/api/staff/screenings/1")).status, 401);
+    for (const malformed of ["0", "-1", "abc", "2147483648", "1.2"])
+      assert.equal(
+        (await get("/api/staff/screenings/" + malformed, cookies.admin)).status,
+        400,
+      );
+    assert.equal(
+      (await get("/api/staff/screenings/2147483647", cookies.admin)).status,
+      404,
+    );
+    for (const label of ["oulu", "tampere"]) {
+      const own = all.body.data.screenings.find(
+          (row) => row.city_name.toLowerCase() === label,
+        ),
+        foreign = all.body.data.screenings.find(
+          (row) => row.city_name.toLowerCase() !== label,
+        );
+      assert.equal(
+        (await get(`/api/staff/screenings/${own.id}`, cookies[label])).status,
+        200,
+      );
+      const denied = await get(
+        `/api/staff/screenings/${foreign.id}?cityId=${own.city_id}`,
+        cookies[label],
+      );
+      assert.equal(denied.status, 404);
+      assert.equal(denied.body.data, undefined);
+    }
     for (const capacity of [100, 200]) {
       const show = all.body.data.screenings.find(
         (x) => x.availability.seated.total === capacity,
@@ -252,9 +280,176 @@ test(
             [b, seats.find((s) => s.is_wheelchair && s.seat_label === 1).id],
           );
       }
+      const readSnapshot = async () =>
+        (
+          await c.query(
+            "SELECT md5(string_agg(row_data,'|' ORDER BY row_data)) AS hash FROM (SELECT row_to_json(b)::text AS row_data FROM bookings b WHERE b.screening_id=$1 UNION ALL SELECT row_to_json(t)::text FROM tickets t JOIN bookings b ON b.id=t.booking_id WHERE b.screening_id=$1) rows",
+            [show.id],
+          )
+        ).rows[0].hash;
+      const beforeReads = await readSnapshot();
+      const bookingPath = `/api/staff/screenings/${show.id}/bookings`;
+      assert.equal((await get(bookingPath)).status, 401);
+      const listing = await get(bookingPath, cookies.admin);
+      assert.equal(listing.status, 200);
+      assert.equal(listing.cache, "no-store");
+      assert.equal(listing.body.data.bookings.length, 8);
+      const rows = listing.body.data.bookings;
+      const activeHold = rows.find(
+        (b) => b.status === "hold" && !b.deadline_elapsed,
+      );
+      assert.equal(activeHold.total_cents, 1800);
+      assert.equal(activeHold.blocks_places, true);
+      assert.ok(
+        rows.some(
+          (b) => b.status === "hold" && b.deadline_elapsed && !b.blocks_places,
+        ),
+      );
+      assert.ok(
+        rows.some(
+          (b) =>
+            b.status === "reserved" && b.deadline_elapsed && !b.blocks_places,
+        ),
+      );
+      const bookingDetail = await get(
+        bookingPath + `/${activeHold.reference}`,
+        cookies.admin,
+      );
+      assert.equal(bookingDetail.status, 200);
+      assert.equal(
+        bookingDetail.body.data.bookings[0].contact_email,
+        "fixture@example.invalid",
+      );
+      assert.equal(bookingDetail.body.data.bookings[0].tickets.length, 2);
+      assert.ok(
+        bookingDetail.body.data.bookings[0].tickets.some(
+          (t) => t.display_label === "W1",
+        ),
+      );
+      assert.ok(
+        bookingDetail.body.data.bookings[0].tickets.every(
+          (t) => t.category === null,
+        ),
+      );
+      const ceo = rows.find((b) => b.booking_type === "ceo");
+      assert.equal(
+        (await get(bookingPath + `/${ceo.reference}`, cookies.admin)).body.data
+          .bookings[0].contact_email,
+        null,
+      );
+      for (const label of ["oulu", "tampere"]) {
+        const own = show.city_name.toLowerCase() === label;
+        assert.equal(
+          (await get(bookingPath, cookies[label])).status,
+          own ? 200 : 404,
+        );
+        assert.equal(
+          (await get(bookingPath + `/${activeHold.reference}`, cookies[label]))
+            .status,
+          own ? 200 : 404,
+        );
+      }
+      const otherShow = all.body.data.screenings.find((x) => x.id !== show.id);
+      assert.equal(
+        (
+          await get(
+            `/api/staff/screenings/${otherShow.id}/bookings/${activeHold.reference}`,
+            cookies.admin,
+          )
+        ).status,
+        404,
+      );
+      for (const suffix of [
+        "?cityId=1",
+        "?after[]=1",
+        "?after=1&after=2",
+        "/0",
+        "/2147483648",
+      ])
+        assert.equal(
+          (await get(bookingPath + suffix, cookies.admin)).status,
+          400,
+        );
+      for (const forbidden of [
+        "password_hash",
+        "hold_token_hash",
+        "hold_request_fingerprint",
+        "csrfToken",
+        "session_version",
+      ])
+        assert.ok(!JSON.stringify(bookingDetail.body).includes(forbidden));
+      assert.ok(!JSON.stringify(listing.body).includes("contact_email"));
+      assert.equal(await readSnapshot(), beforeReads);
+      // A legacy account-linked contact is read, never replaced with the staff actor.
+      const account = (
+        await c.query(
+          "INSERT INTO users(email,password_hash) VALUES($1,'fixture-no-login') RETURNING id",
+          [`legacy-${capacity}@example.invalid`],
+        )
+      ).rows[0].id;
+      const linked = (
+        await c.query(
+          "INSERT INTO bookings(user_id,screening_id,status) VALUES($1,$2,'expired') RETURNING id",
+          [account, show.id],
+        )
+      ).rows[0].id;
+      const linkedDetail = (
+        await get(bookingPath + `/${linked}`, cookies.admin)
+      ).body.data.bookings[0];
+      assert.equal(
+        linkedDetail.contact_email,
+        `legacy-${capacity}@example.invalid`,
+      );
+      assert.equal(linkedDetail.total_cents, null);
+      assert.deepEqual(linkedDetail.tickets, []);
+
       const staff = (
         await get(path + `&screenId=${show.screen_id}`, cookies.admin)
       ).body.data.screenings.find((x) => x.id === show.id);
+      const detailResponse = await get(
+        `/api/staff/screenings/${show.id}`,
+        cookies.admin,
+      );
+      assert.equal(detailResponse.status, 200);
+      assert.equal(detailResponse.cache, "no-store");
+      const detail = detailResponse.body.data;
+      assert.equal(detail.places.length, capacity + 10);
+      assert.equal(detail.screening.id, show.id);
+      assert.deepEqual(detail.availability.seated, staff.availability.seated);
+      const byLabel = (label) =>
+        detail.places.find((place) => place.display_label === label)
+          ?.occupancy_state;
+      for (const [label, state] of [
+        ["1", "ceo"],
+        ["2", "paid"],
+        ["3", "company_secured"],
+        ["4", "hold"],
+        ["5", "reserved"],
+        ["6", "available"],
+        ["7", "available"],
+        ["8", "available"],
+        ["W1", "hold"],
+        ["W10", "available"],
+      ])
+        assert.equal(byLabel(label), state, label);
+      const publicSeats = (
+        await get(
+          `/api/seats?screenId=${show.screen_id}&screeningId=${show.id}`,
+        )
+      ).body.data;
+      assert.ok(
+        publicSeats.every((place) => !Object.hasOwn(place, "occupancy_state")),
+        "Staff states are absent from customer seat responses",
+      );
+      for (const field of [
+        "guest_email",
+        "password",
+        "csrfToken",
+        "hold_token",
+        "request_key",
+        "booking_id",
+      ])
+        assert.ok(!JSON.stringify(detail).includes(field));
       const customer = (
         await get(
           `/api/seats/availability?screenId=${show.screen_id}&screeningId=${show.id}`,
@@ -278,6 +473,23 @@ test(
       ).body.data.screenings.find((x) => x.id === show.id);
       assert.equal(expired.availability.seated.available, capacity - 4);
       assert.equal(expired.availability.wheelchair.available, 10);
+      const expiredDetail = (
+        await get(`/api/staff/screenings/${show.id}`, cookies.admin)
+      ).body.data;
+      assert.equal(
+        expiredDetail.places.find((place) => place.display_label === "4")
+          .occupancy_state,
+        "available",
+      );
+      assert.equal(
+        expiredDetail.places.find((place) => place.display_label === "W1")
+          .occupancy_state,
+        "available",
+      );
+      assert.deepEqual(
+        expiredDetail.availability.seated,
+        expired.availability.seated,
+      );
     }
     const sample = all.body.data.screenings[0];
     assert.equal(
@@ -314,6 +526,27 @@ test(
     ).body.data;
     assert.equal(capped.truncated, true);
     assert.equal(capped.screenings.length, 500);
+    const historyShow = all.body.data.screenings[0];
+    await c.query(
+      "INSERT INTO bookings(screening_id,status,guest_email) SELECT $1,'expired','history@example.invalid' FROM generate_series(1,105)",
+      [historyShow.id],
+    );
+    const historyPath = `/api/staff/screenings/${historyShow.id}/bookings`;
+    const page1 = (await get(historyPath, cookies.admin)).body.data;
+    assert.equal(page1.bookings.length, 100);
+    assert.ok(page1.next_after);
+    const page2 = (
+      await get(historyPath + `?after=${page1.next_after}`, cookies.admin)
+    ).body.data;
+    assert.equal(page2.next_after, null);
+    assert.ok(page2.bookings.length >= 6);
+    assert.ok(
+      page2.bookings.every(
+        (b) => !page1.bookings.some((a) => a.reference === b.reference),
+      ),
+    );
+    const noTickets = page2.bookings.find((b) => b.place_count === 0);
+    assert.equal(noTickets.total_cents, null);
     // Missing inventory is unknown, never falsely advertised as available.
     await c.query(
       "DELETE FROM seats WHERE screen_id=$1 AND is_wheelchair AND seat_label=10",
@@ -325,6 +558,11 @@ test(
     assert.equal(incomplete.inventory_complete, false);
     assert.equal(incomplete.seated.available, null);
     assert.equal(incomplete.wheelchair.available, null);
+    const partial = (
+      await get(`/api/staff/screenings/${sample.id}`, cookies.admin)
+    ).body.data;
+    assert.equal(partial.availability.inventory_complete, false);
+    assert.equal(partial.availability.seated.available, null);
     const body = JSON.stringify((await get(path, cookies.admin)).body);
     for (const field of [
       "guest_email",

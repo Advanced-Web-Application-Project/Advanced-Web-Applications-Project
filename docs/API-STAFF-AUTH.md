@@ -17,7 +17,8 @@ do not close #19/#4 from this backend milestone alone.
 
 ## Configuration and local setup
 
-Apply current migrations through `0010_staff_sessions.sql` to an explicitly
+Staff session storage was introduced in `0010_staff_sessions.sql`; current runtime
+also requires pricing through 0012 (see [migration safety](PRICE-ADMINISTRATION.md)). Apply current migrations to an explicitly
 selected isolated database. Migration 0010 only adds session, attempt-counter and
 auth-event tables. It does not rewrite users, existing bookings or charged amounts.
 Runtime never creates its own session table or falls back to a memory store.
@@ -29,6 +30,7 @@ password entry. No account/password is hardcoded or self-registered via HTTP.
 | `FRONTEND_URL`           | Existing single public customer origin; still required.                                                                                         |
 | `STAFF_FRONTEND_URL`     | Separate exact staff origin, no path/list/wildcard. HTTP is permitted only for loopback development, never production.                          |
 | `STAFF_SESSION_SECRET`   | Private random 32-byte canonical base64url value, kept only in ignored environment/deployment secret configuration.                             |
+| `STAFF_TRUST_PROXY_CIDRS` | Optional explicit IP/CIDR list for verified proxy chains; no aliases, empty entries or trust-all `/0`. Keep HOPS zero/unset. See [deployment handoff](STAFF-DEPLOYMENT-HANDOFF.md). |
 | `STAFF_TRUST_PROXY_HOPS` | `0` by default. Set `1` only for a verified single trusted ingress hop with direct untrusted access prevented and forwarding headers sanitized. |
 
 If both staff origin and secret are absent/empty, staff endpoints return 503 and
@@ -177,6 +179,9 @@ The maintained packages are pinned with a lockfile: `express-session` 1.19.0 and
 
 ## Booking reads and shared actor contract
 
+The staff UI now uses [screening-scoped booking list/detail reads](STAFF-BOOKINGS.md).
+The minimal legacy endpoint below remains protected for existing callers.
+
 `GET /api/bookings[?screeningId=…]` intentionally replaces its former anonymous
 behavior. The existing successful list envelope/fields remain compatible, but
 callers need a current staff session and allowed origin/referrer.
@@ -203,8 +208,11 @@ checks must accompany every future cookie-authenticated write.
 inside their write transaction, and store actor user ID plus database action time
 separately from customer contact/booking ownership. These features are not
 implemented by the permission helper; no dummy write routes or audit actors were
-invented for them. Keep the established allocation lock order when those writers
-are implemented. Current authentication events demonstrate actor/time storage.
+invented by the helper. The subsequent [#66 reservation API](STAFF-RESERVATIONS.md)
+now rechecks/locks the live actor inside its transaction and stores actor/time
+separately from guest email, using the established allocation lock order. Its
+staff UI remains separate. Current authentication events also demonstrate
+actor/time storage.
 
 ## Verification and acceptance — 21 November 2026
 

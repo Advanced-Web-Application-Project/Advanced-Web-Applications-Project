@@ -1,0 +1,9 @@
+node_modules
+.env
+.env.*
+.local
+tests
+verification
+*.log
+*.http
+.DS_Store

@@ -1,5 +1,49 @@
 export function createBookingsRepository(pool) {
   return {
+    async readStaffBookings(screeningId, cityId, bookingId, after) {
+      const result = await pool.query(
+        `
+        WITH permitted AS (
+          SELECT sc.id FROM screenings sc JOIN screens s ON s.id=sc.screen_id
+          WHERE sc.id=$1 AND ($2::integer IS NULL OR s.city_id=$2)
+        ), clock AS (SELECT statement_timestamp() AS as_of), selected AS (
+          SELECT b.id AS reference,b.booking_type,b.status,
+            COALESCE(b.staff_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at,
+            public.booking_blocks_place(b,clock.as_of) AS blocks_places,
+            (b.status IN ('hold','reserved') AND b.booking_type <> 'ceo'
+              AND COALESCE(b.staff_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') IS NOT NULL AND NOT public.booking_blocks_place(b,clock.as_of)) AS deadline_elapsed,
+            (SELECT sum(t.amount_charged) FROM tickets t WHERE t.booking_id=b.id) AS total_cents,
+            (SELECT count(*)::integer FROM tickets t WHERE t.booking_id=b.id) AS place_count,
+            CASE WHEN $3::integer IS NOT NULL THEN
+              jsonb_build_object('contact_email', CASE WHEN b.booking_type='ceo' THEN NULL ELSE
+                COALESCE(NULLIF(b.guest_email,''),(SELECT u.email FROM users u WHERE u.id=b.user_id)) END,
+                'tickets', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                  'seat_id',t.seat_id,'display_label',s.display_label,
+                  'is_wheelchair',s.is_wheelchair,'category',t.ticket_category,
+                  'amount_charged',t.amount_charged) ORDER BY s.is_wheelchair,s.physical_row,s.physical_column,t.id)
+                  FROM tickets t JOIN seats s ON s.id=t.seat_id WHERE t.booking_id=b.id),'[]'::jsonb))
+              ELSE '{}'::jsonb END AS detail
+          FROM bookings b JOIN permitted p ON p.id=b.screening_id CROSS JOIN clock
+          WHERE ($3::integer IS NULL OR b.id=$3) AND ($4::integer IS NULL OR b.id>$4)
+          ORDER BY b.id LIMIT 101
+        ) SELECT $1::integer AS screening_id, clock.as_of,
+          EXISTS(SELECT 1 FROM permitted) AS permitted,
+          COALESCE((SELECT jsonb_agg((to_jsonb(x)-'detail') || x.detail ORDER BY x.reference) FROM selected x),'[]'::jsonb) AS bookings
+          FROM clock`,
+        [screeningId, cityId, bookingId, after],
+      );
+      const row = result.rows[0];
+      if (!row?.permitted) return null;
+      const more = row.bookings.length > 100;
+      const bookings = row.bookings.slice(0, 100);
+      return {
+        screening_id: row.screening_id,
+        as_of: row.as_of,
+        currency: "EUR",
+        bookings,
+        next_after: more ? bookings.at(-1).reference : null,
+      };
+    },
     async findScreeningCity(id) {
       return (
         (
@@ -40,6 +84,79 @@ export function createBookingsRepository(pool) {
         await client.query("SET LOCAL lock_timeout = '5s'");
         await client.query("SET LOCAL statement_timeout = '15s'");
         const transaction = {
+          async lockStaffActor(actor) {
+            return (
+              (
+                await client.query(
+                  `SELECT id FROM users WHERE id=$1 AND session_version=$2
+              AND role=$3 AND permitted_city_id IS NOT DISTINCT FROM $4::integer AND is_enabled FOR SHARE`,
+                  [
+                    actor.userId,
+                    actor.sessionVersion,
+                    actor.role,
+                    actor.cityId,
+                  ],
+                )
+              ).rows.length === 1
+            );
+          },
+          async findStaffReservation(hash) {
+            return (
+              (
+                await client.query(
+                  "SELECT id FROM bookings WHERE staff_request_key_hash=$1",
+                  [hash],
+                )
+              ).rows[0] ?? null
+            );
+          },
+          async reservationWindow(screeningId, permittedCity) {
+            return (
+              (
+                await client.query(
+                  `WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS as_of)
+              SELECT sc.screening_time AT TIME ZONE 'Europe/Helsinki' AS starts_at,
+                (sc.screening_time AT TIME ZONE 'Europe/Helsinki')-interval '2 hours' AS expires_at,
+                public.staff_reservation_eligible(sc.screening_time AT TIME ZONE 'Europe/Helsinki',clock.as_of) AS eligible,
+                clock.as_of,s.city_id,c.name AS city_name,f.title AS film_title
+              FROM screenings sc JOIN screens s ON s.id=sc.screen_id
+              JOIN cities c ON c.id=s.city_id JOIN films f ON f.id=sc.film_id CROSS JOIN clock
+              WHERE sc.id=$1 AND ($2::integer IS NULL OR s.city_id=$2)`,
+                  [screeningId, permittedCity],
+                )
+              ).rows[0] ?? null
+            );
+          },
+          async insertStaffReservation(
+            request,
+            actor,
+            hash,
+            fingerprint,
+            snapshot,
+          ) {
+            return (
+              (
+                await client.query(
+                  `WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS now)
+              INSERT INTO bookings(screening_id,guest_email,status,booking_time,expiry_time,
+                staff_actor_user_id,staff_created_at,staff_expires_at,staff_request_key_hash,staff_request_fingerprint,staff_quote_snapshot)
+              SELECT sc.id,$2,'reserved',clock.now AT TIME ZONE 'Europe/Helsinki',
+                ((sc.screening_time AT TIME ZONE 'Europe/Helsinki')-interval '2 hours') AT TIME ZONE 'Europe/Helsinki',
+                $3,clock.now,(sc.screening_time AT TIME ZONE 'Europe/Helsinki')-interval '2 hours',$4,$5,$6::jsonb
+              FROM screenings sc CROSS JOIN clock WHERE sc.id=$1 AND public.staff_reservation_eligible(sc.screening_time AT TIME ZONE 'Europe/Helsinki',clock.now)
+              RETURNING id,screening_id,staff_created_at,staff_expires_at,staff_quote_snapshot,status`,
+                  [
+                    request.screeningId,
+                    request.clientEmail,
+                    actor.userId,
+                    hash,
+                    fingerprint,
+                    JSON.stringify(snapshot),
+                  ],
+                )
+              ).rows[0] ?? null
+            );
+          },
           async lockRequestKey(hash) {
             await client.query(
               "SELECT pg_advisory_xact_lock(hashtextextended($1,62))",

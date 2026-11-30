@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
+  annotations:
+    image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"backend:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"backend\")].image","paused":true}]'
 spec:
   replicas: 1
   selector:
@@ -14,31 +16,39 @@ spec:
     spec:
       containers:
         - name: backend
-          image: ens10/backend:v2
+          image: image-registry.openshift-image-registry.svc:5000/awap-rio/backend:latest
           ports:
             - containerPort: 3000
           env:
-            - name: DB_HOST
-              valueFrom:
-                configMapKeyRef:
-                  name: app-config
-                  key: DB_HOST
-            - name: DB_USER
-              valueFrom:
-                configMapKeyRef:
-                  name: app-config
-                  key: DB_USER
-            - name: DB_NAME
-              valueFrom:
-                configMapKeyRef:
-                  name: app-config
-                  key: DB_NAME
-            - name: DB_PASSWORD
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3000"
+            - name: TZ
+              value: Europe/Helsinki
+            - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: postgres-secret
-                  key: DB_PASSWORD
-            - name: DATABASE_URL
-              value: "postgresql://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):5432/$(DB_NAME)"
+                  name: rio-backend-runtime
+                  key: DATABASE_URL
             - name: FRONTEND_URL
-              value: "https://frontend-awap-rio.2.rahtiapp.fi"
+              valueFrom:
+                configMapKeyRef:
+                  name: rio-runtime
+                  key: FRONTEND_URL
+            - name: STAFF_FRONTEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: rio-runtime
+                  key: STAFF_FRONTEND_URL
+            - name: STAFF_SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: rio-backend-runtime
+                  key: STAFF_SESSION_SECRET
+            - name: STAFF_TRUST_PROXY_CIDRS
+              valueFrom:
+                configMapKeyRef:
+                  name: rio-runtime
+                  key: STAFF_TRUST_PROXY_CIDRS
+          imagePullPolicy: Always

@@ -602,6 +602,17 @@ test(
       assert.deepEqual(
         adopted.map(({ hold_request_fingerprint, ...row }) => {
           assert.equal(hold_request_fingerprint, null);
+          for (const field of [
+            "staff_actor_user_id",
+            "staff_created_at",
+            "staff_expires_at",
+            "staff_request_key_hash",
+            "staff_request_fingerprint",
+            "staff_quote_snapshot",
+          ]) {
+            assert.equal(row[field], null);
+            delete row[field];
+          }
           return row;
         }),
         repaired,

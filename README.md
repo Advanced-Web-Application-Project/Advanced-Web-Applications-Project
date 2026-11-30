@@ -67,8 +67,8 @@ are repeatable without resetting credentials. The [staff session API](docs/API-S
 adds sign-in/current-session/logout, eight-hour absolute expiry and city-scoped
 booking reads through migration 0010. Staff authentication requires explicit
 staff origin/secret configuration. The separate [staff app](admin-frontend/README.md)
-now provides sign-in, recovery/logout and a [city-scoped screening list](docs/STAFF-SCREENINGS.md);
-screening details and occupancy maps remain #65. See [behavior and evidence](docs/STAFF-APP.md). Local
+now provides sign-in, recovery/logout, a [city-scoped screening list](docs/STAFF-SCREENINGS.md)
+and [screening details with read-only occupancy maps](docs/STAFF-SCREENING-DETAIL.md). Booking/contact details remain #65. See [behavior and evidence](docs/STAFF-APP.md). Local
 verification does not establish Rahti session/cookie behavior.
 
 ## Presentation movie data
@@ -156,6 +156,11 @@ API configuration, build/lint/test commands and verified scope.
 Follow [the independent staff setup](admin-frontend/README.md). Run `npm ci` and
 `npm run dev` from `admin-frontend/` after configuring real backend staff sessions.
 The default staff URL is `http://127.0.0.1:5174/`; no default account is supplied.
+Screening detail includes [read-only booking/contact inspection](docs/STAFF-BOOKINGS.md)
+with backend-enforced city scope and retained charged totals.
+The [staff-assisted reservation API](docs/STAFF-RESERVATIONS.md) is available after
+migration 0013; the [staff UI](docs/STAFF-RESERVATION-UI.md) now provides selection,
+server review, explicit unpaid confirmation and safe same-tab retries.
 
 ## CEO seat reservations
 
@@ -192,3 +197,10 @@ on refresh/focus/every 30 seconds. A successful check does not reserve places.
 
 See [TMDB import setup, retained field meanings and verification](docs/TMDB-IMPORT.md)
 for the backend-only explicit movie-ID command.
+
+## Staff deployment handoff
+
+For the #67/#47 manifest corrections, required external runtime/webhook objects,
+proxy trust, explicit image promotion and remaining Rahti checks, follow the
+[operator handoff](docs/STAFF-DEPLOYMENT-HANDOFF.md). Local checks do not establish
+a deployed release. Do not apply all of `k8s/` or modify shared databases by assumption.

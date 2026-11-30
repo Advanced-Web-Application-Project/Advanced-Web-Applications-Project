@@ -24,12 +24,18 @@ Customer and staff remain separate deployable websites with distinct addresses;
 a shared backend/database is compatible with that requirement. Rahti project/
 namespace, actual site/API addresses, intended database endpoint and release
 arrangements still require recording and live verification. The staff session
-shell now exists locally; operational features and separate deployment remain dependencies.
+list and occupancy detail now exist locally; remaining operational features and
+separate deployment remain dependencies.
 
 See [deployment status and verification](DEPLOYMENT.md) for the audited Docker/
 Rahti artifacts and the split between #47 CI/CD and #67 runtime/connectivity.
 The hosting decision is confirmed; the existence of manifests or merged PR #81
 is not evidence that the deployed workflow is complete.
+
+Customer UI is the visual reference for both sites. The user explicitly prefers
+local duplicated presentation code over a shared UI package: see
+[UI consistency and copy ownership](UI-CONSISTENCY.md). This does not duplicate
+backend business logic or merge the applications.
 
 One repository does not require one deployment or an npm workspace. Keep frontend and backend dependencies in their own `package.json` files initially. Introduce root-level tooling only when it solves a concrete need.
 
@@ -64,7 +70,13 @@ frontend owns authorization or directly accesses PostgreSQL. See the
 Staff screening reads remain inside the screenings backend feature, using the
 existing session/actor interface and shared database occupancy predicate. The
 staff `features/screenings/` UI uses its session-aware transport; it never reads
-PostgreSQL or owns availability. See [the #65 list contract](STAFF-SCREENINGS.md).
+PostgreSQL or owns availability. See [the #65 list contract](STAFF-SCREENINGS.md) and [detail/map contract](STAFF-SCREENING-DETAIL.md).
+Screening-scoped booking list/detail reads live in the bookings feature, with
+city authorization inside the query and explicit operational-only projections.
+Staff `features/bookings/` uses the session feature’s `useStaffRead` hook, also
+used by screenings; see [booking read contracts](STAFF-BOOKINGS.md).
+The detail uses an internal staff-only extension of the common seat snapshot and
+the existing availability summarizer; public customer response fields are preserved.
 
 ## 2. Proposed structure
 
@@ -118,7 +130,7 @@ RIO/
 └── docs/
 ```
 
-The product backlog requires separate customer and staff websites, deployed separately. `frontend/` and `admin-frontend/` express that boundary and use feature-based organization. The staff session shell exists; its operational features remain future work. Both applications may use the same backend, with authorization enforced by the backend. A hidden staff route or separate website is not an authorization mechanism.
+The product backlog requires separate customer and staff websites, deployed separately. `frontend/` and `admin-frontend/` express that boundary and use feature-based organization. The staff session, screening list and read-only occupancy map exist; remaining operational features are future work. Both applications may use the same backend, with authorization enforced by the backend. A hidden staff route or separate website is not an authorization mechanism.
 
 ## 3. Responsibilities and dependency boundaries
 
@@ -161,7 +173,9 @@ Services may call another feature's service through a deliberate interface. Avoi
 
 `database/` contains schema migrations and seed data, not a running database or database credentials. The runtime PostgreSQL connection belongs in `backend/src/config/`; queries belong in feature repositories. Choose a migration tool when database work starts and document its commands in the README.
 
-Use database constraints and transactions alongside service validation to preserve consistency. For bookings, concurrent requests must not be able to allocate the same place twice; checking availability in React is insufficient. The exact seat-hold and expiry strategy remains a design task.
+Use database constraints and transactions alongside service validation to preserve consistency. For bookings, concurrent requests must not be able to allocate the same place twice; checking availability in React is insufficient. Five-minute guest checkout holds and stored-deadline availability are now
+implemented; see [guest checkout](GUEST-CHECKOUT.md). Future reservation creation
+remains a separate feature.
 
 Payment-provider calls and event handling belong in the backend payments feature. Provider secrets stay on the server. The backlog permits a temporary payment simulation while integration is pending; simulation must remain distinguishable from confirmed provider payment. Do not treat a browser redirect as proof of payment.
 
@@ -200,6 +214,18 @@ Call hooks at the top level of React function components or custom hooks, not in
 Middleware receives `req`, `res`, and `next`; it either completes the response or passes control onward. Express error middleware has four parameters: `(err, req, res, next)` and is registered after routes. Preserve raw request data for payment-signature verification if the chosen provider requires it; account for this when ordering body parsers.
 
 Hooks and middleware solve different problems and do not replace each other. Ordinary API helpers, SQL repositories, and business functions are neither React hooks nor Express middleware.
+
+## Staff-assisted reservation extension
+
+The bookings feature now owns protected staff quote/create methods through the
+same transaction, pricing/selection helpers and ticket writer as guest checkout.
+Migration 0013 adds staff provenance, immutable quote/retry identity and exact
+expiry. A row-aware shared occupancy predicate is used by all supported reads
+and allocation guards, preserving legacy semantics. See [the API boundary and
+rollout requirements](STAFF-RESERVATIONS.md). Staff `features/bookings/` now
+composes the [reservation UI](STAFF-RESERVATION-UI.md), with a session/identity-
+scoped memory journal and local customer presentation copies. No customer source
+or backend booking logic is duplicated into the staff UI.
 
 ## Price feature
 

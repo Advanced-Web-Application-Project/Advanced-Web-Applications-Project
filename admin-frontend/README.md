@@ -3,8 +3,17 @@
 Independent React/JavaScript/Vite website for #58/#97. Customer `frontend/` stays
 separate; both websites use the same Express services and PostgreSQL records.
 The app delivers real staff sign-in/session recovery and a [city-scoped screening
-list](../docs/STAFF-SCREENINGS.md). Screening detail/occupancy maps remain #65. Film, schedule,
+list](../docs/STAFF-SCREENINGS.md) and [read-only occupancy detail](../docs/STAFF-SCREENING-DETAIL.md), including
+[screening-scoped booking/contact details](../docs/STAFF-BOOKINGS.md).
+Booking/contact details remain #65. Film, schedule,
 price and manual reservation controls remain #59/#60/#61/#66.
+
+## Visual consistency
+
+The customer frontend is the visual reference. Customer presentation rules,
+icons and seat markup are copied locally; staff layouts and occupancy semantics
+extend them. See [copy ownership and future UI guidance](../docs/UI-CONSISTENCY.md).
+No customer-source imports or shared UI package are needed.
 
 ## Local setup
 
@@ -80,3 +89,11 @@ See [behavior, contracts and acceptance evidence](../docs/STAFF-APP.md).
 ## Price settings
 
 Administrators can edit the global adult EUR price at `/prices`; child prices are derived. Revision conflicts and unconfirmed saves require a fresh read and explicit review before another save. See [the API, setup and verification](../docs/PRICE-ADMINISTRATION.md). Keep this UI consistent with customer form styles using local copies and responsive layouts.
+
+## Staff-assisted reservations
+
+Screening detail now provides [staff reservation selection and review](../docs/STAFF-RESERVATION-UI.md).
+It requires backend migration 0013 and the real protected reservation API.
+Select 1–5 places/categories, supply customer email, review server amounts/deadline
+and explicitly confirm an unpaid reservation. Unknown outcomes retain the same
+private request in tab memory; sign-in never silently retries a mutation.

@@ -1,7 +1,7 @@
 import { StaffAuthError } from "../staff/staffAuthError.js";
 import { BookingError } from "./bookingsService.js";
 
-export function createBookingsController(service) {
+export function createBookingsController(service, staffService) {
   function handle(action, status = 200) {
     return async (req, res) => {
       res.set("Cache-Control", "no-store");
@@ -33,6 +33,34 @@ export function createBookingsController(service) {
     };
   }
   return {
+    staffQuote: handle((req) =>
+      service.quoteStaffReservation(req.body, req.staffActor),
+    ),
+    staffReserve: handle(
+      (req) =>
+        service.createStaffReservation(
+          req.body,
+          req.get("Idempotency-Key"),
+          req.staffActor,
+        ),
+      201,
+    ),
+    staffList: handle((req) =>
+      staffService.read(
+        req.params.screeningId,
+        undefined,
+        req.query,
+        req.staffActor,
+      ),
+    ),
+    staffDetail: handle((req) =>
+      staffService.read(
+        req.params.screeningId,
+        req.params.bookingId,
+        req.query,
+        req.staffActor,
+      ),
+    ),
     list: handle((req) => service.listBookings(req.query, req.staffActor)),
     quote: handle((req) => service.quote(req.body)),
     create: handle(

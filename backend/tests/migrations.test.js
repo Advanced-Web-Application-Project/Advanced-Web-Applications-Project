@@ -120,6 +120,7 @@ test(
               "0010_staff_sessions.sql",
               "0011_price_administration.sql",
               "0012_preserve_price_history.sql",
+              "0013_staff_reservations.sql",
             ],
             previouslyApplied: 0,
           });
@@ -128,11 +129,11 @@ test(
           assert.equal(schema.tables.length, 15);
           assert.equal(
             schema.constraints.filter((row) => row.type === "f").length,
-            15,
+            16,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "c").length,
-            26,
+            27,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "p").length,
@@ -152,6 +153,8 @@ test(
               ["trg_protect_ceo_booking", "O"],
               ["trg_protect_ceo_screening", "O"],
               ["trg_protect_ceo_seat_config", "O"],
+              ["trg_protect_staff_reservation_history", "O"],
+              ["trg_protect_staff_ticket_history", "O"],
               ["trg_require_booking_isolation", "O"],
               ["trg_require_ticket_isolation", "O"],
             ],
@@ -159,6 +162,7 @@ test(
           assert.deepEqual(
             schema.functions.map((row) => row.name),
             [
+              "booking_blocks_place",
               "booking_blocks_place",
               "ensure_ceo_after_inventory_or_screening",
               "ensure_ceo_reservation",
@@ -171,7 +175,10 @@ test(
               "prevent_ceo_seat_booking",
               "protect_ceo_booking",
               "protect_ceo_seat_config",
+              "protect_staff_reservation_history",
+              "protect_staff_ticket_history",
               "require_allocation_isolation",
+              "staff_reservation_eligible",
             ],
           );
           assert.ok(
@@ -200,7 +207,7 @@ test(
             users:
               "id role permitted_city_id email password_hash loyalty_progress login_email is_enabled session_version provisioned_at credentials_changed_at disabled_at",
             bookings:
-              "id user_id guest_email screening_id status booking_time expiry_time booking_type hold_token_hash hold_request_fingerprint",
+              "id user_id guest_email screening_id status booking_time expiry_time booking_type hold_token_hash hold_request_fingerprint staff_actor_user_id staff_created_at staff_expires_at staff_request_key_hash staff_request_fingerprint staff_quote_snapshot",
             tickets:
               "id booking_id seat_id price_id is_loyalty_rewarded amount_charged ticket_category",
             company_requests:
@@ -324,7 +331,7 @@ test(
           const records = await snapshot();
           assert.deepEqual(await migrate(url), {
             applied: [],
-            previouslyApplied: 12,
+            previouslyApplied: 13,
           });
           assert.deepEqual(await snapshot(), records);
           assert.equal(
@@ -351,7 +358,7 @@ test(
                 "SELECT count(*)::int AS count FROM rio_schema_migrations",
               )
             ).rows[0].count,
-            12,
+            13,
           );
           console.log(
             "Schema evidence: current migrations preserve linked IDs on rerun.",
@@ -367,7 +374,7 @@ test(
           const results = await Promise.all([migrate(url), migrate(url)]);
           assert.equal(
             results.reduce((count, result) => count + result.applied.length, 0),
-            12,
+            13,
           );
           assert.equal((await inspectDatabase(url)).tables.length, 15);
         });

@@ -1,5 +1,9 @@
 # Rahti deployment direction and current status
 
+## Current corrective handoff — 29 November 2026
+
+Follow [the staff deployment contract and operator handoff](STAFF-DEPLOYMENT-HANDOFF.md) for the current #67/#47 source fixes: matching staff/backend image tags, paused promotion triggers, external webhook/runtime values and verified proxy-address trust. Live apply/build/smoke/rollback work remains open. Historical evidence below retains its original dates.
+
 ## Confirmed decision
 
 On 18 November 2026 the user confirmed Rahti as the application hosting target,
@@ -47,7 +51,7 @@ operational features and hosted staff delivery remain work under #15 and #67.
 | Frontend `VITE_API_BASE_URL` | Public build-time configuration consumed by the API client; never a secret. Use the actual HTTPS backend origin with `/api`, or `/api` only when a verified production proxy handles it.                                                 |
 | Frontend development proxy   | `frontend/vite.config.js` proxies `/api` to local port 3000 during development. It is absent from the production nginx image. Changing environment variables after building static assets does not rebuild their embedded configuration. |
 | Current backend/startup      | `backend/Dockerfile` uses Node.js 22 and runs `node server.js`, listening on 3000 by default. Startup validates the configuration and connectivity.                                                                                      |
-| Current frontend/runtime     | `frontend/Dockerfile` builds the Vite app, then serves `dist` through unprivileged nginx on 8080. No application API reverse-proxy configuration is supplied in this repository.                                                         |
+| Current frontend/runtime     | `frontend/Dockerfile` builds the Vite app, then serves `dist` through unprivileged nginx on 8080. The staff nginx image supplies `/api` proxying; customer production proxy configuration remains separate.                                                         |
 | Database setup commands      | `db:migrate:dev`, browsing/inventory seeds and PostgreSQL tests require an isolated loopback development target. They are not shared/production deployment commands.                                                                     |
 
 Existing `DB_HOST`, `DB_USER`, `DB_NAME`, `DB_PASSWORD` and historical `CLIENT_URL`
@@ -64,11 +68,11 @@ work still tracked in #47/#67; no entry claims that a configuration was deployed
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `backend/Dockerfile`                                                         | Retain and verify on Rahti. Entry point and Node version were corrected by #81. Check the image's build context, permissions and secret exclusion.                                                                                                                                                                                                   |
 | `frontend/Dockerfile`                                                        | Retain and revise production API build configuration/routing; verify serving on 8080.                                                                                                                                                                                                                                                                |
-| `k8s/backend_deployment.yaml`                                                | Revise: currently exports separate `DB_*` variables rather than the required backend connection/origin settings. Verify exact image identity and service mapping.                                                                                                                                                                                    |
+| `k8s/backend_deployment.yaml`                                                | Revised for required `rio-runtime` ConfigMap and `rio-backend-runtime` Secret keys, explicit TZ/PORT, backend:latest and a paused image trigger. Operator setup and reviewed digest promotion remain required.                                                                                                                                                                                    |
 | `k8s/frontend_deployment.yaml`                                               | Retain/revise: prove the image contains the intended API origin and works with its actual service/route.                                                                                                                                                                                                                                             |
 | `k8s/backend_service.yaml`, `frontend_service.yaml`                          | Retain and verify selectors, listener/target ports and routes against the running images. Source presence alone proves no connectivity.                                                                                                                                                                                                              |
 | `k8s/backend_route.yaml`, `frontend_route.yaml`                              | Retain and verify the actual HTTPS hostnames/TLS and service-port mappings; record resulting addresses.                                                                                                                                                                                                                                              |
-| `k8s/buildconfig-docker-build-example.yaml`                                  | Example requiring revision: canonical organization Git source, reviewed branch/build trigger, secret references and verified artifact identity. Do not copy embedded webhook values into live configuration.                                                                                                                                         |
+| `k8s/buildconfig-docker-build-example.yaml`                                  | Revised to canonical organization main and top-level contextDir, per-build webhook Secret references and matching staff/backend output tags. Build success is not promotion; follow the explicit digest release procedure.                                                                                                                                         |
 | `k8s/configmap.yaml`                                                         | `DB_*` keys supply the PostgreSQL 18 image mappings, but do not configure the current Express runtime. Reconcile consumers with the intended database; do not blindly reuse these keys for Express.                                                                                                                                                  |
 | `k8s/postgres_deployment.yaml`, `postgres_service.yaml`, `postgres_pvc.yaml` | Updated PostgreSQL 18 examples (`postgres:18-alpine`, official `POSTGRES_*` names, versioned PGDATA and distinct `postgres18-data` PVC), still unverified on Rahti. Confirm endpoint, image/UID policy, persistence, backups and tested upgrade/restore before application. Preserve existing PostgreSQL data/PVCs; this is not an in-place upgrade. |
 | `k8s/secret.yaml`, local `.env` and real build configuration                 | Local/ignored secret-bearing configuration is not committed evidence. Review references without printing values. Verify Docker build contexts exclude local secrets; `.gitignore` alone does not define a Docker build context.                                                                                                                      |
@@ -81,10 +85,10 @@ application examples, old variable names and build placeholders.
 
 The local #35 backend adds real PostgreSQL sessions and protected booking reads.
 Rahti must supply a distinct HTTPS `STAFF_FRONTEND_URL` and a private
-`STAFF_SESSION_SECRET` through secret configuration, apply migration 0010 via an
-explicit reviewed target, and verify the actual ingress topology before enabling
-`STAFF_TRUST_PROXY_HOPS=1`. Existing manifests do not configure these values and
-staff endpoints remain disabled without them. Do not invent a staff address.
+`STAFF_SESSION_SECRET` through secret configuration, review/apply current schema through 0012 via an
+explicit reviewed target (including [0011 history safety](PRICE-ADMINISTRATION.md)), and verify the actual ingress topology before setting
+`STAFF_TRUST_PROXY_CIDRS`. Legacy `STAFF_TRUST_PROXY_HOPS=1` covers only a verified single hop. The current backend manifest requires external keys for these values and verified
+proxy CIDRs. Missing keys prevent startup; follow the new handoff instead of applying placeholders. Do not invent a staff address.
 Verify Secure/HttpOnly/host-only cookies, actual browser cookie acceptance across
 staff/API addresses, CSRF/CORS and session recovery/logout on the real deployment.
 SameSite=None does not override browser third-party-cookie policies; the actual
