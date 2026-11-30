@@ -4,7 +4,32 @@ const FILM_FIELDS =   `
   poster_media_key, poster_source_url
 `;
 
+async function resolveActorAudit(queryable, actor){
+  const actorId = actor?.userId ?? actor?.id ?? null;
+  let email = 
+      typeof actor?.email === "string" && actor.email.trim()
+      ? actor.email.trim()
+      : null
 
+      if(!actorId) {
+      return{ userId: null, email}
+      }
+
+      try{
+        const {rows} = await queryable.query(
+          "SELECT email FROM users WHERE id = $1 LIMIT 1",
+          [actorId],
+        )
+        if (rows[0]?.email){
+          email = rows[0].email
+        }
+      }catch{
+
+      }
+      return {userId: actorId, email}
+    }
+  
+  
 export function createFilmsRepository(pool) {
   return {
     async findFilms() {
@@ -18,6 +43,9 @@ export function createFilmsRepository(pool) {
     },
 
     async createFilm({ title, runtimeMinutes, description, artworkUrl, actor}) {
+
+      const audit = await resolveActorAudit(pool, actor);
+
       const { rows } = await pool.query(`
         INSERT INTO films (
         title, runtime_minutes, description, artwork_url, version, updated_at, updated_by_user_id, updated_by_email)
@@ -28,8 +56,8 @@ export function createFilmsRepository(pool) {
           runtimeMinutes, 
           description ?? null, 
           artworkUrl ?? null, 
-          actor?.id ?? null, 
-          actor?.email ?? null 
+          audit.userId, 
+          audit.email,
         ]
       )
         return rows[0]
@@ -77,6 +105,8 @@ export function createFilmsRepository(pool) {
           }
         }
         
+        const audit = await resolveActorAudit(client, actor);
+
         const updated = await client.query(`
           UPDATE films
           SET
@@ -97,8 +127,8 @@ export function createFilmsRepository(pool) {
           runtimeMinutes,
           description ?? null,
           artworkUrl ?? null,
-          actor?.id ?? null,
-          actor?.email ?? null,
+          audit.userId,
+          audit.email,
           expectedVersion,
           ]
         );
@@ -112,7 +142,11 @@ export function createFilmsRepository(pool) {
         return { status: "ok", film: updated.rows[0] };
 
       }catch(error){
+        try{
       await client.query("ROLLBACK")
+        }catch{
+
+        }
       throw error;
     }finally{
       client.release();

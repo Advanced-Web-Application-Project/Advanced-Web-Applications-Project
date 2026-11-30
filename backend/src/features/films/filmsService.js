@@ -7,13 +7,61 @@ function assertAdministrator(actor) {
     throw error;
   }
 
-  if(actor.is_enabled === false || actor.role !== "administrator"){
+  const isDisabled = actor.isEnabled === false || actor.is_enabled === false;
+  if(isDisabled || actor.role !== "administrator"){
     const error = new Error("Administrator permission required")
     error.status = 403;
     throw error;
   }
 }
 
+function parseStrictPositiveInteger(value, message){
+  if(
+    value === undefined ||
+    value === null ||
+    typeof value === "boolean" ||
+    (typeof value === "string" && value.trim() === "")
+  ){
+    const error = new Error(message);
+    error.status = 400;
+    throw error
+  }
+
+  const parsed = Number(value);
+  if(!Number.isInteger(parsed) || parsed <= 0){
+    const error = new Error(message);
+    error.status = 400;
+    throw error;
+  }
+  return parsed
+}
+
+function formatFilm(film, {includeAudit = false} = {}) {
+if(!film || typeof film !== "object") return film;
+
+const hasRuntimeField = 
+Object.prototype.hasOwnProperty.call(film, "runtime_minutes")||
+Object.prototype.hasOwnProperty.call(film, "runtimeMinutes")
+
+const formatted = {
+  ...film,}
+
+  if(hasRuntimeField){
+    const runtime = film.runtime_minutes ?? film.runtimeMinutes ?? null;
+    formatted.has_missing_runtime = runtime === null || runtime === undefined;
+  }
+
+if (!includeAudit){
+  delete formatted.version;
+  delete formatted.updated_at;
+  delete formatted.updated_by_user_id;
+  delete formatted.updated_by_email;
+  delete formatted.poster_source_url;
+  delete formatted.poster_media_key;
+}
+
+return formatted;
+}
 
 function validateFilmInput(payload, {requireExpectedVersion = false}={}){
   if(!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -29,12 +77,10 @@ function validateFilmInput(payload, {requireExpectedVersion = false}={}){
     throw error;
   }
 
-  const runtimeMinutes = Number(payload.runtimeMinutes ?? payload.runtime_minutes)
-    if(runtimeMinutes <= 0 || !Number.isInteger(runtimeMinutes)){
-      const error = new Error("Film runtime must be a positive integer in minutes ")
-      error.status = 400;
-      throw error;
-    }
+  const runtimeMinutes = parseStrictPositiveInteger(
+    payload.runtimeMinutes ?? payload.runtime_minutes,
+    "film runtime must be a  positive integer",
+  )
   
 
   let description = null;
@@ -59,37 +105,76 @@ function validateFilmInput(payload, {requireExpectedVersion = false}={}){
   
   const trimmed = rawArtwork.trim();
   if(trimmed.length > 0) {
-    const isSafeUrl = trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://");
+    let isSafeUrl = trimmed.startsWith("/");
   if(!isSafeUrl) {
+    try{
+      const parsed = new URL(trimmed);
+      isSafeUrl = (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      Boolean(parsed.hostname);
+    }catch{
+      isSafeUrl = false;
+    }
+  }
+    if(!isSafeUrl) {
     const error = new Error("invalid artwork URL");
     error.status = 400;
     throw error;
+    }
+    artworkUrl = trimmed;
+    
   }
-  artworkUrl = trimmed;
+  
   }
-  }
+  
 
   let expectedVersion = null;
   if(requireExpectedVersion){
-    expectedVersion = Number(payload.expectedVersion ?? payload.expected_version);
-    if(!Number.isInteger(expectedVersion) || expectedVersion <= 0) {
-      const error = new Error("Valid expected version is required");
-      error.status = 400;
-      throw error;
-    }
+    expectedVersion = parseStrictPositiveInteger(
+      payload.expectedVersion ?? payload.expected_version,
+      "valid expected version is required"
+    )
   }
   return {title, runtimeMinutes, description, artworkUrl, expectedVersion}
 }
 
  export function createFilmsService(repository) {
   return {
-    listFilms: () => repository.findFilms(),
-    getFilm: (id) => repository.findFilm(parseDatabaseId(id)),
+   async listFilms({includeAudit = false} = {}){
+    const films = await repository.findFilms({includeAudit});
+    return Array.isArray(films)
+    ?films.map((film) => formatFilm(film, {includeAudit}))
+    : films;
+   },
 
-    async createFilm(payload, actor){
+
+   async getFilm(id, {includeAudit = false } ={}) {
+    const filmId = parseDatabaseId(id);
+    const film = await repository.findFilm(filmId, { includeAudit });
+    if (film === undefined) return undefined;
+    return formatFilm(film, {includeAudit})
+   },
+
+   async listStaffFilms(actor){
+    assertAdministrator(actor);
+    const films = await repository.findFilms({includeAudit: true});
+    return Array.isArray(films)
+    ? films.map((film) => formatFilm(film, {includeAudit: true}))
+    :films;
+   },
+
+   async getStaffFilm(id, actor){
+    assertAdministrator(actor);
+    const filmId = parseDatabaseId(id)
+    const film = await repository.findFilm(filmId, {includeAudit: true});
+    if (film === undefined) return undefined;
+    return formatFilm(film, {includeAudit: true})
+   },
+
+  async createFilm(payload, actor){
   assertAdministrator(actor);
   const input = validateFilmInput(payload, {requireExpectedVersion: false});
-  return repository.createFilm({...input, actor });
+  const created = await repository.createFilm({...input, actor});
+  return formatFilm(created, { includeAudit: true})
 },
 
  async updateFilm(id, payload, actor){
@@ -112,14 +197,13 @@ function validateFilmInput(payload, {requireExpectedVersion = false}={}){
   }
 
   if (result.status === "screening_conflict"){
-    const error = new Error("Updated runtime conflict woth scheduled screenings");
+    const error = new Error("Updated runtime conflict with scheduled screenings");
     error.code = "SCREENING_RUNTIME_CONFLICT";
     error.status = 409;
     throw error;
   }
 
-  return result.film;
+  return formatFilm(result.film,{includeAudit:true});
  },
-
  }
 }
