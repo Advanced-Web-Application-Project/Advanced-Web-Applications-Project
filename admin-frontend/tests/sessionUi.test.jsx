@@ -170,7 +170,10 @@ test.each([
     expect(
       screen.getByRole("navigation", { name: "Staff navigation" }).textContent,
     ).toContain("Screenings");
-    expect(screen.queryByRole("link", { name: "Films" })).toBe(null);
+    // FIX: Films navigation link is shown for administrators only.
+    expect(Boolean(screen.queryByRole("link", { name: "Films" }))).toBe(
+      role === "administrator",
+    );
     expect(Boolean(screen.queryByRole("link", { name: "Prices" }))).toBe(
       role === "administrator",
     );

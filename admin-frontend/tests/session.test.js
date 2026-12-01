@@ -15,7 +15,6 @@ test("only the delivered internal return destination is accepted", () => {
     "//attacker.invalid",
     "/\\attacker.invalid",
     "javascript:alert(1)",
-    "/films",
     "/screenings?returnTo=https://attacker.invalid",
   ])
     assert.equal(safeReturnPath(path), "/screenings");
@@ -177,6 +176,7 @@ test("failed logout can be reconciled with server-owned session state", async ()
 test("safe return destinations retain delivered detail/list filters and reject redirect injection", () => {
   for (const path of [
     "/prices",
+    "/films",
     "/screenings?dateFrom=2030-01-15&dateTo=2030-01-16&cityId=1&screenId=2",
     "/screenings/123?dateFrom=2030-01-15&cityId=1",
   ])
@@ -185,6 +185,8 @@ test("safe return destinations retain delivered detail/list filters and reject r
     "/prices?returnTo=https://invalid",
     "/prices?cityId=1",
     "/prices#fragment",
+    "/films?returnTo=https://invalid",
+    "/films#fragment",
     "/screenings/0",
     "/screenings/2147483648",
     "/screenings/123/other",

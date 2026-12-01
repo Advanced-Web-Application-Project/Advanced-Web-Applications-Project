@@ -48,6 +48,7 @@ export default function StaffLayout() {
             Screenings
           </NavLink>
           {isAdmin && <NavLink to="/prices">Prices</NavLink>}
+          {isAdmin && <NavLink to="/films">Films</NavLink>}
         </nav>
         <div className="scope">
           <p className="nav-label">Your access</p>

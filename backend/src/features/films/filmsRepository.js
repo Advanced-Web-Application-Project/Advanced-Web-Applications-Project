@@ -89,12 +89,12 @@ export function createFilmsRepository(pool) {
               SELECT 1
               FROM screenings s1
               JOIN screenings s2
-              ON s2.hall_id = s1.hall_id
+              ON s2.screen_id = s1.screen_id
               AND s2.id <> s1.id
-              AND s2.starts_at > s1.starts_at
-              AND s2.starts_at  < (s1.starts_at + ($2::integer * INTERVAL '1 minute'))
+              AND s2.screening_time > s1.screening_time
+              AND s2.screening_time  < (s1.screening_time + ($2::integer * INTERVAL '1 minute'))
               WHERE s1.film_id = $1
-              AND s1.starts_at > NOW()
+              AND s1.screening_time > NOW()
               LIMIT 1
             `,[id, runtimeMinutes]
 
