@@ -85,6 +85,7 @@ test("the maintained Node crypto library salts and verifies bounded scrypt passw
   for (const value of [
     "",
     randomBytes(3).toString("hex"),
+    "A1!bcdef",
     "x".repeat(129),
     null,
   ])
@@ -387,7 +388,7 @@ test(
           );
           assert.deepEqual(await migrateDatabase(target), {
             applied: [],
-            previouslyApplied: 13,
+            previouslyApplied: 16,
           });
           await assert.rejects(
             manage(url, provision("legacy@example.invalid")),

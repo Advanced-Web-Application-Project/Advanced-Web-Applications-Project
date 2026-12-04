@@ -1,3 +1,4 @@
+import { readCustomerMailEnvironment } from "./customerMailConfig.js";
 import { isIP } from "node:net";
 
 function readHttpOrigin(value, name = "FRONTEND_URL") {
@@ -54,6 +55,7 @@ export function readEnvironment(environment = process.env) {
     databaseUrl,
     frontendUrl: readHttpOrigin(environment.FRONTEND_URL),
     staff: readStaffEnvironment(environment),
+    customer: readCustomerEnvironment(environment),
     port,
   };
 }
@@ -86,13 +88,22 @@ export function readStaffEnvironment(environment = process.env) {
     throw new Error(
       "HTTP staff origins are allowed only for loopback development; production requires HTTPS",
     );
-  const proxy = environment.STAFF_TRUST_PROXY_HOPS ?? "0";
+  return {
+    origin,
+    secret,
+    secureCookies,
+    ...readProxyEnvironment(environment, "STAFF"),
+  };
+}
+
+function readProxyEnvironment(environment, prefix) {
+  const proxy = environment[`${prefix}_TRUST_PROXY_HOPS`] ?? "0";
   if (!["0", "1"].includes(String(proxy)))
     throw new Error(
-      "STAFF_TRUST_PROXY_HOPS must be 0 or 1; configure the verified deployment proxy boundary",
+      `${prefix}_TRUST_PROXY_HOPS must be 0 or 1; configure the verified deployment proxy boundary`,
     );
   let trustProxyCidrs;
-  const configuredCidrs = environment.STAFF_TRUST_PROXY_CIDRS;
+  const configuredCidrs = environment[`${prefix}_TRUST_PROXY_CIDRS`];
   if (configuredCidrs !== undefined) {
     if (
       typeof configuredCidrs !== "string" ||
@@ -100,7 +111,7 @@ export function readStaffEnvironment(environment = process.env) {
       String(proxy) !== "0"
     )
       throw new Error(
-        "STAFF_TRUST_PROXY_CIDRS requires a nonempty explicit IP/CIDR list and STAFF_TRUST_PROXY_HOPS=0 or unset",
+        `${prefix}_TRUST_PROXY_CIDRS requires a nonempty explicit IP/CIDR list and ${prefix}_TRUST_PROXY_HOPS=0 or unset`,
       );
     trustProxyCidrs = configuredCidrs.split(",").map((value) => value.trim());
     if (
@@ -118,14 +129,54 @@ export function readStaffEnvironment(environment = process.env) {
       })
     )
       throw new Error(
-        "STAFF_TRUST_PROXY_CIDRS must contain at most 32 explicit IPs/CIDRs; aliases and /0 ranges are forbidden",
+        `${prefix}_TRUST_PROXY_CIDRS must contain at most 32 explicit IPs/CIDRs; aliases and /0 ranges are forbidden`,
       );
   }
+  return {
+    trustProxyHops: Number(proxy),
+    ...(trustProxyCidrs ? { trustProxyCidrs } : {}),
+  };
+}
+
+export function readCustomerEnvironment(environment = process.env) {
+  const secret = environment.CUSTOMER_SESSION_SECRET;
+  if (!secret) return null;
+  if (
+    typeof secret !== "string" ||
+    !/^[A-Za-z0-9_-]{43}$/.test(secret) ||
+    Buffer.from(secret, "base64url").toString("base64url") !== secret
+  )
+    throw new Error(
+      "CUSTOMER_SESSION_SECRET must be a private random 32-byte canonical base64url value",
+    );
+  const origin = readHttpOrigin(environment.FRONTEND_URL),
+    url = new URL(origin),
+    secureCookies = url.protocol === "https:";
+  if (
+    !secureCookies &&
+    (environment.NODE_ENV === "production" ||
+      !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+  )
+    throw new Error(
+      "HTTP customer origins are allowed only for loopback development; production requires HTTPS",
+    );
+  const proxy = readProxyEnvironment(
+    {
+      ...environment,
+      CUSTOMER_TRUST_PROXY_HOPS:
+        environment.CUSTOMER_TRUST_PROXY_HOPS ??
+        environment.STAFF_TRUST_PROXY_HOPS,
+      CUSTOMER_TRUST_PROXY_CIDRS:
+        environment.CUSTOMER_TRUST_PROXY_CIDRS ??
+        environment.STAFF_TRUST_PROXY_CIDRS,
+    },
+    "CUSTOMER",
+  );
   return {
     origin,
     secret,
     secureCookies,
-    trustProxyHops: Number(proxy),
-    ...(trustProxyCidrs ? { trustProxyCidrs } : {}),
+    ...proxy,
+    mail: readCustomerMailEnvironment(environment),
   };
 }

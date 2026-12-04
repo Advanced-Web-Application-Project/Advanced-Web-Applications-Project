@@ -112,8 +112,8 @@ request hook, screening service, and pure selection/reset rules. All services us
 `src/styles/global.css`.
 
 The old standalone `CinemaLocations.jsx` list and its unused styles were removed
-because the selectors replace it. No checkout/account/staff pages or empty
-feature scaffolding were added. Request state is local; abandoned requests are
+because the selectors replace it. That earlier screening-only milestone added no account/staff pages or empty
+feature scaffolding; current customer accounts are documented below. Request state is local; abandoned requests are
 aborted and their results ignored. Data from a previous request identity is
 hidden immediately when a parent choice changes. Loading, empty and error
 feedback plus retry are present as needed for these controls. #25 adds controlled
@@ -184,3 +184,32 @@ Verified commands: `npm ci`, `npm test`, `npm run lint`,
 coverage, seat availability and booking are separate work. The DOM test tools
 are configured through [Vitest](https://vitest.dev/guide/) and
 [Testing Library](https://testing-library.com/docs/react-testing-library/setup/).
+
+## Customer accounts — #119
+
+The header now supports email/password registration and sign-in/out. Registration
+requires activation through email. Forgotten-password and activation-resend forms
+request a single-use email link. The link proof stays in memory after its fragment
+is removed; reload by reopening the email. No password or proof is saved in
+browser storage. Signing out or an uncertain account state hides the identity
+until it is checked again. Guest selection, authoritative quotes and owned holds
+remain independent of the account session.
+
+Backend accounts require `CUSTOMER_SESSION_SECRET` and migration 0016. Registration
+and recovery also require SMTP; absent configuration offers guest browsing and
+clear account-unavailable feedback. Use exactly the same loopback hostname in
+`FRONTEND_URL` and Vite. Setup, API contracts and verification limits are in
+[customer authentication](../docs/API-CUSTOMER-AUTH.md).
+
+The old statement above that no account feature was added describes the earlier
+screening-only milestone; it is historical, not current scope. The older audit
+result is also historical: the Day1 audit reports a pre-existing development
+`cross-spawn` advisory; see current verification evidence. It is not included in
+the served production bundle.
+
+On 4 December 2026 the account trigger was shortened to **Sign in**, including
+activation/recovery guidance. Tests distinguish the header trigger from the
+submit button by scoping to the account panel. The retained local database is
+now reconciled through 0016 and its private customer secret is configured; the
+actual local page shows the account form. SMTP is still unconfigured: registration,
+activation email and password recovery remain unavailable until it is supplied.

@@ -281,7 +281,19 @@ local verification.
 - Customers cannot access another customer's account or reservations.
 - Required account/contact fields and account-recovery behaviour are agreed before implementation.
 
-**Open:** O-11.
+**Confirmed 4 December 2026:** Customer passwords require at least 8 characters,
+one uppercase letter, one number and one symbol; no additional composition rule.
+Registration and reset share this policy, while existing credentials remain valid.
+Password reset must reject the current password without consuming the reset link;
+a different password can be submitted using the same still-valid link.
+
+**Confirmed 3 December 2026:** Email/password, email verification before activation,
+server-managed customer sessions, and emailed single-use password reset. No mail
+provider is configured; implement SMTP and verify locally, then verify actual
+provider delivery separately. #117 → #118 → #119 records the approved hierarchy.
+The [account contract](API-CUSTOMER-AUTH.md) supersedes historical immediate
+activation. Online reservations and account-owned booking history remain the
+following items. Provider/sender configuration remains open.
 
 ### RIO-14 — Reserve now and pay later
 
@@ -438,7 +450,7 @@ These are refinement tasks, not reasons to stop work on independent items. Custo
 | O-08 | Guest MVP collects email only (confirmed 20 November 2026). Confirmation delivery/retrieval, ticket admission validation and Stripe setup remain open.                                                                                                                                                                              | RIO-09–10                 |
 | O-09 | Staff-assisted count/deadlines confirmed 20 November 2026: 1–5 total places including wheelchair, create at least three hours before, expiry two hours before. Online/cinema settlement and payment at the cutoff remain open.                                                                                                                                                  | RIO-11, 14–16             |
 | O-10 | Select dashboard metrics and define reporting calculations, period filters, and city visibility.                                                                                                                                                                                         | RIO-12                    |
-| O-11 | Choose account/contact fields, sign-in method, and recovery behaviour.                                                                                                                                                                                                                   | RIO-13                    |
+| O-11 | Confirmed 3 December: email/password, verification before activation and emailed single-use reset; SMTP/local tests approved. Configure provider/sender and verify external delivery.                                                                                                                                                                                                                   | RIO-13                    |
 | O-12 | Clarify doors opening 30 minutes before show and advertising 12 minutes before show: exact meaning and where the app displays this.                                                                                                                                                      | RIO-06, 10                |
 | O-13 | Define company request fields, screening selection, pricing, notifications, invoice terms/delivery/settlement, and external handoffs.                                                                                                                                                    | RIO-17–19                 |
 | O-14 | Decide whether customer cancellation/refund flows are in scope; if added, specify seat release, money handling, and loyalty adjustments.                                                                                                                                                 | Future backlog refinement |

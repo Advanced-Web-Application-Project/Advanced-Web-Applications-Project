@@ -19,7 +19,8 @@
     "db:seed:presentation": "node scripts/db-seed-presentation.js",
     "verify:presentation": "node scripts/verify-presentation.js",
     "db:seed:demo-prices": "node scripts/db-seed-demo-prices.js",
-    "staff:manage": "node scripts/staff-manage.js"
+    "staff:manage": "node scripts/staff-manage.js",
+    "db:reconcile:film:dev": "node scripts/db-reconcile-film.js"
   },
   "keywords": [],
   "author": "",
@@ -31,6 +32,7 @@
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
     "express-session": "1.19.0",
+    "nodemailer": "10.6.3",
     "pg": "^8.23.1"
   },
   "devDependencies": {

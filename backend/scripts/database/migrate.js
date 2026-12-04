@@ -1,3 +1,8 @@
+import {
+  canonicalFilmHistory,
+  assertLegacyFilmSchema,
+  assertArchivedFilmHistory,
+} from "./film-migration-history.js";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import {
@@ -41,6 +46,7 @@ export async function migrateDatabase({
   databaseUrl,
   mode,
   directory = DEFAULT_MIGRATIONS,
+  reconcileFilmMigration = false,
 }) {
   const database = assertIsolatedDevelopment(databaseUrl, mode);
   const migrations = await readMigrations(directory);
@@ -88,11 +94,15 @@ export async function migrateDatabase({
         )
       `);
     }
-    const applied = (
+    const recorded = (
       await client.query(
         "SELECT name, checksum FROM public.rio_schema_migrations ORDER BY name",
       )
     ).rows;
+    const { applied, legacy, needsReconciliation } = canonicalFilmHistory(
+      recorded,
+      { reconcileFilmMigration },
+    );
     for (let index = 0; index < applied.length; index += 1) {
       if (
         applied[index].name !== migrations[index]?.name ||
@@ -103,7 +113,18 @@ export async function migrateDatabase({
         );
       }
     }
+    if (legacy) await assertArchivedFilmHistory();
+    if (needsReconciliation) await assertLegacyFilmSchema(client);
     const pending = migrations.slice(applied.length);
+    if (
+      needsReconciliation &&
+      !pending.some(
+        (item) => item.name === "0015_reconcile_film_administration.sql",
+      )
+    )
+      throw new DatabaseCommandError(
+        "Canonical film reconciliation migration is required; no partial history adoption is allowed.",
+      );
     for (const migration of pending) {
       if (migration.name === "0011_price_administration.sql") {
         // Prevent 0011's category deduplication from destroying retained IDs.
@@ -136,7 +157,7 @@ export async function migrateDatabase({
     await client.query("COMMIT");
     return {
       applied: pending.map((migration) => migration.name),
-      previouslyApplied: applied.length,
+      previouslyApplied: recorded.length,
     };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});

@@ -232,3 +232,22 @@ or backend booking logic is duplicated into the staff UI.
 `features/prices/` owns administrator pricing writes and public/protected projections.
 Checkout reuses the authoritative current adult setting; React owns only a draft
 and preview. See [pricing contracts and history-safe migration](PRICE-ADMINISTRATION.md).
+
+## Implemented customer identity — Day 1, #119
+
+`backend/src/features/customer/` owns registration, verified customer sessions,
+activation/recovery proof transactions and configured SMTP delivery. It reuses
+PostgreSQL `users` and the established scrypt format, now owned by
+`backend/src/shared/security/passwordHash.js`. Staff and customer feature policies
+validate separately before using that shared hash/verifier. Sessions, attempt
+buckets and hashed proofs use separate customer tables in migration 0016. Migration 0015 reconciles the two known
+film histories without changing their original applied records.
+`frontend/src/features/account/` owns the header account form, recovery/activation
+screens and in-memory session model. Browsing and guest checkout remain usable
+without accounts; no guest-email ownership inference is introduced.
+
+Email verification before activation and SMTP with local testing are confirmed
+3 December 2026 decisions. They override the older `feature/user-login` immediate
+activation implementation. See [the customer auth contract](API-CUSTOMER-AUTH.md).
+Staff operations continue using their existing independent session/authorization
+services; prices and allocation logic remain shared backend authorities.
