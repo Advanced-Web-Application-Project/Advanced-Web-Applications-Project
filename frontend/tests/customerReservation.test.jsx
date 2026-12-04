@@ -56,7 +56,7 @@ const receipt = (q) => ({
   paymentStatus: "unpaid",
   contactEmail: session.user.email,
 });
-function setup(Component = CustomerReservation, create) {
+function setup(Component = CustomerReservation, create, extra = {}) {
   let state = { status: "authenticated", session };
   const listeners = new Set();
   const model = {
@@ -85,7 +85,7 @@ function setup(Component = CustomerReservation, create) {
   vi.stubGlobal("fetch", fetch);
   render(
     <CustomerSessionContext.Provider value={model}>
-      <Component context={context} onBack={vi.fn()} />
+      <Component context={context} onBack={vi.fn()} {...extra} />
     </CustomerSessionContext.Provider>,
   );
   return { model, calls, fetch };
@@ -269,4 +269,17 @@ test("receipt reference input survives a background session check", async () => 
   expect(screen.queryByText("Reservation #41")).toBeNull();
   act(() => model.change({ status: "authenticated", session }));
   expect(screen.getByLabelText("Reservation reference").value).toBe("41");
+});
+
+test("only an acknowledged reservation notifies the account list to refresh", async () => {
+  const user = userEvent.setup(),
+    onReserved = vi.fn();
+  setup(CustomerReservation, undefined, { onReserved });
+  await screen.findByText("€24.00");
+  expect(onReserved).not.toHaveBeenCalled();
+  await user.click(
+    screen.getByRole("button", { name: "Confirm unpaid reservation" }),
+  );
+  await screen.findByText("Reservation #41");
+  expect(onReserved).toHaveBeenCalledTimes(1);
 });

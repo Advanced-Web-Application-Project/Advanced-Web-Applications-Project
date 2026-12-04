@@ -21,7 +21,7 @@ export function readReservation(data, items, quote) {
     !Array.isArray(data.tickets) ||
     !data.tickets.length ||
     data.tickets.length > 5 ||
-    new Set(data.tickets.map((t) => t.seatId)).size !== data.tickets.length ||
+    new Set(data.tickets.map((t) => t?.seatId)).size !== data.tickets.length ||
     !data.tickets.every(
       (t) =>
         t &&
@@ -66,4 +66,45 @@ export function readReceipt(data, reference, items, quote) {
       "The reservation receipt could not be verified. Retry the same request.",
     );
   return data;
+}
+
+export function readReservationPage(data, before = null) {
+  const invalid = () => {
+    throw new ApiError(
+      "The reservation list could not be verified. Please refresh and retry.",
+    );
+  };
+  if (
+    !data ||
+    !Number.isFinite(Date.parse(data.asOf)) ||
+    !Array.isArray(data.reservations) ||
+    data.reservations.length > 20
+  )
+    invalid();
+  let previous = before ?? 2147483648;
+  for (const row of data.reservations) {
+    readReceipt(row, row?.bookingId);
+    if (
+      row.bookingId >= previous ||
+      Date.parse(row.asOf) !== Date.parse(data.asOf)
+    )
+      invalid();
+    previous = row.bookingId;
+  }
+  if (
+    data.nextBefore !== null &&
+    (!Number.isInteger(data.nextBefore) ||
+      data.reservations.length !== 20 ||
+      data.nextBefore !== data.reservations.at(-1).bookingId)
+  )
+    invalid();
+  return data;
+}
+export async function getCustomerReservations(session, before, signal) {
+  const data = await reservationRequest(
+    before === null ? "" : `?before=${before}`,
+    session,
+    { signal },
+  );
+  return readReservationPage(data, before);
 }

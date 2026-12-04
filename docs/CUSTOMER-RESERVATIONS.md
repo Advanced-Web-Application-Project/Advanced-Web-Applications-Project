@@ -1,9 +1,9 @@
 # Customer unpaid reservations — #123
 
 Approved 4 December 2026: #121 (RIO-14) → #122 → #123. This milestone adds
-account-owned unpaid creation and reference-based receipt recovery. Full booking
-history, settlement/payment, cancellation, company/loyalty features, broad UI
-polish and deployment remain separate. Unfinished #59 media is not a dependency.
+account-owned unpaid creation and reference-based receipt recovery. [My reservations](MY-RESERVATIONS.md) subsequently adds listing of these supported
+account-owned reservations. Legacy history adoption, settlement/payment,
+cancellation, company/loyalty features, broad UI polish and deployment remain separate. Unfinished #59 media is not a dependency.
 
 ## Shared authority and ownership
 
@@ -41,6 +41,7 @@ current session. Responses are `Cache-Control: no-store`.
 | --- | --- |
 | `POST /api/customer/reservations/quote` | Check eligibility, selection and authoritative prices; allocate nothing. |
 | `POST /api/customer/reservations` | Confirm a reviewed quote atomically, using a required private `Idempotency-Key`. |
+| `GET /api/customer/reservations` | [#127](MY-RESERVATIONS.md) adds owner-scoped newest-first pagination. |
 | `GET /api/customer/reservations/:id` | Retrieve a receipt only when the current account owns this new customer reservation. |
 
 Quote body, with illustrative IDs:
@@ -98,10 +99,10 @@ data without losing that request. Session loss hides all booking data; signing
 back into the original account permits the same-key recovery with its new CSRF
 token. Another account cannot use the old attempt or see its result. The journal
 is not written to browser storage: keep the page open until the outcome is known.
-A reload after a successful confirmation uses its reference; recovery of an
-unknown outcome after closing/reloading the page remains a limitation until full
-account booking history is implemented. Do not start another reservation while
-an outcome is uncertain.
+After reload, [My reservations](MY-RESERVATIONS.md) lets the owner find supported
+bookings without a reference. It does not reconstruct a lost retry key or prove
+that a particular unknown request failed; review existing receipts before starting
+a new reservation. Keep the original page open for same-key retry recovery.
 
 ## Schema and local commands
 
@@ -119,9 +120,11 @@ The row-aware `booking_blocks_place` predicate prefers the customer absolute
 expiry, then staff absolute expiry, then the existing legacy wall-time fallback.
 Staff booking reads use the same precedence. Apply 0017 before serving this
 backend; startup never migrates automatically. No applied migration was edited.
-**0017 has been applied only to disposable test databases**, not the retained
-local database, CSC or deployment. Existing local upgrade approval covered
-0015–0016; it is not a claim that this new migration was applied.
+At the initial implementation check 0017 had only been applied to disposable
+databases. The user subsequently approved its retained local upgrade on 4 December
+2026: private backup, restored-copy rehearsal, only-0017 application, full original
+record/sequence/ledger preservation, and no-op rerun all passed. Shared/CSC or
+deployed adoption remains separate. #127 adds no further migration.
 
 For an explicitly selected isolated database, use the existing guarded commands:
 

@@ -874,3 +874,54 @@ h3 {
     margin-inline: 0;
   }
 }
+
+/* Account reservation lists use the existing customer type, controls and palette. */
+.my-reservations {
+  scroll-margin-top: 1.5rem;
+}
+.reservation-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+.reservation-list article {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #7b6142;
+  border-radius: 0.5rem;
+  background: #1c1819;
+  overflow-wrap: anywhere;
+}
+.reservation-list h3 {
+  margin-top: 0;
+}
+.reservation-list dl {
+  margin-block: 1rem;
+}
+.reservation-list .retry-button {
+  max-width: 100%;
+}
+.reservation-details {
+  margin-block: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #7b6142;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.reservation-details h3:focus-visible,
+.my-reservations .selection-note:focus-visible {
+  outline: 2px solid #eabd56;
+  outline-offset: 0.3rem;
+}
+.reservation-reference {
+  margin-block: 1.5rem;
+}
+.reservation-reference summary {
+  color: #e8bc64;
+  cursor: pointer;
+  padding-block: 0.75rem;
+}
+.reservation-reference summary:focus-visible {
+  outline: 3px solid #efc56f;
+  outline-offset: 0.25rem;
+}

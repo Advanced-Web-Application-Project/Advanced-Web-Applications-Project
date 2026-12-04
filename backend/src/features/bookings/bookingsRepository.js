@@ -116,6 +116,21 @@ export function createBookingsRepository(pool) {
             ).rows[0];
             return Boolean(row);
           },
+          async listCustomerReservations(owner, before) {
+            const asOf = (
+              await client.query("SELECT clock_timestamp() AS as_of")
+            ).rows[0].as_of;
+            const rows = (
+              await client.query(
+                `SELECT * FROM bookings
+              WHERE user_id=$1 AND customer_quote_snapshot IS NOT NULL
+                AND ($2::integer IS NULL OR id<$2)
+              ORDER BY id DESC LIMIT 21`,
+                [owner, before],
+              )
+            ).rows;
+            return { rows, asOf };
+          },
           async readCustomerReservation(id, owner) {
             return (
               (

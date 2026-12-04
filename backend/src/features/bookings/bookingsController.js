@@ -50,6 +50,9 @@ export function createBookingsController(service, staffService) {
         ),
       201,
     ),
+    customerList: handle((req) =>
+      service.listCustomerReservations(req.query, req.customerActor),
+    ),
     customerReceipt: handle((req) =>
       service.readCustomerReservation(req.params.id, req.customerActor),
     ),

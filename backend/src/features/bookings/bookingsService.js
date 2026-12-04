@@ -528,6 +528,36 @@ export function createBookingsService(repository) {
       quoteReservation(body, actor, "customer"),
     createCustomerReservation: (body, key, actor) =>
       createReservation(body, key, actor, "customer"),
+    async listCustomerReservations(query, actor) {
+      requireCustomerActor(actor);
+      if (
+        Object.keys(query).some((key) => key !== "before") ||
+        (query.before !== undefined &&
+          (typeof query.before !== "string" ||
+            !/^\d+$/.test(query.before) ||
+            !isDatabaseId(Number(query.before))))
+      )
+        throw new BookingError(
+          400,
+          "INVALID_RESERVATION_FILTER",
+          "Use only a positive integer before cursor.",
+        );
+      return repository.transaction(async (_client, transaction) => {
+        await lockActor(transaction, actor, "customer");
+        const { rows, asOf } = await transaction.listCustomerReservations(
+          actor.userId,
+          query.before === undefined ? null : Number(query.before),
+        );
+        const page = rows.slice(0, 20);
+        return {
+          reservations: page.map((booking) =>
+            reservationResponse(booking, "customer", asOf),
+          ),
+          nextBefore: rows.length > 20 ? page.at(-1).id : null,
+          asOf: asOf.toISOString(),
+        };
+      });
+    },
     async readCustomerReservation(id, actor) {
       requireCustomerActor(actor);
       if (

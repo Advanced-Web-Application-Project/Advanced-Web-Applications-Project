@@ -288,12 +288,13 @@ Password reset must reject the current password without consuming the reset link
 a different password can be submitted using the same still-valid link.
 
 **Confirmed 3 December 2026:** Email/password, email verification before activation,
-server-managed customer sessions, and emailed single-use password reset. No mail
-provider is configured; implement SMTP and verify locally, then verify actual
-provider delivery separately. #117 → #118 → #119 records the approved hierarchy.
+server-managed customer sessions, and emailed single-use password reset. At approval no mail
+provider was configured; SMTP was implemented/tested locally, then a local sender
+was configured privately and the user reported successful activation/reset emails.
+Provider deployment verification remains separate. #117 → #118 → #119 records the approved hierarchy.
 The [account contract](API-CUSTOMER-AUTH.md) supersedes historical immediate
-activation. Online reservations and account-owned booking history remain the
-following items. Provider/sender configuration remains open.
+activation. Online reservations are delivered through #123, and supported account-owned
+listing through #127. Production sender/deployment verification remains open.
 
 ### RIO-14 — Reserve now and pay later
 
@@ -316,7 +317,7 @@ following items. Provider/sender configuration remains open.
 
 **Acceptance criteria**
 
-- Customers see their own reservation reference, screening, places, status, amount, and deadline. Reference-based receipt recovery is supplied by #123; a full booking history/list and settlement remain follow-up.
+- Customers see their own reservation reference, screening, places, status, amount, and deadline. Reference-based receipt recovery is supplied by #123; #125 → #126 → #127 adds paginated supported account-owned listings and receipt access. Legacy-history adoption and settlement remain follow-up.
 - Proposed flow: allow Stripe payment of a valid unpaid reservation before its deadline.
 - Successful payment changes the reservation to a paid booking without allocating places a second time.
 - Expired reservations cannot be paid through a stale page as if still valid.

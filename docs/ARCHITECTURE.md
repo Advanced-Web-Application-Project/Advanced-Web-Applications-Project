@@ -265,3 +265,15 @@ Customer `features/bookings/` owns checkout choices, customer review/receipt and
 credentialed transport. It composes the existing account session model and UI
 styles. Pages compose these features; shared frontend code does not import them.
 See [the API/data/recovery contract](CUSTOMER-RESERVATIONS.md).
+
+## Customer reservation list — #127
+
+The booking feature adds a current-customer list method using the same trusted
+actor lock and immutable receipt projector as single-reference recovery. SQL
+always applies owner ID and the supported snapshot predicate; bounded strict-ID
+pagination uses the existing 0017 index. Reads derive expiry from stored instants
+and never allocate, reprice, settle or rewrite history. No schema change is needed.
+Customer `features/bookings/` owns My reservations, abortable session-scoped list
+and detail hooks, response checks and shared receipt presentation. Home composes
+this UI and invalidates its list after acknowledged creation. Backend ownership
+is independent of contact email. See [the list contract](MY-RESERVATIONS.md).

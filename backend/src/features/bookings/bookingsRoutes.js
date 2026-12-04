@@ -43,6 +43,11 @@ export function registerBookingRoutes(app, pool, staffAuth, customerAuth) {
     controller.customerReserve,
   );
   app.get(
+    "/api/customer/reservations",
+    ...customerAuth.requireSession,
+    controller.customerList,
+  );
+  app.get(
     "/api/customer/reservations/:id",
     ...customerAuth.requireSession,
     controller.customerReceipt,

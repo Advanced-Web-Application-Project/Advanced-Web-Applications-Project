@@ -228,5 +228,15 @@ retrieves an owned unpaid receipt by reference after reload. Three hours is the
 creation cutoff; expiry is two hours before showtime. Guest checkout remains
 available. Read [the contract and migration requirement](docs/CUSTOMER-RESERVATIONS.md)
 and [verification/limitations](docs/CUSTOMER-RESERVATIONS-VERIFICATION.md).
-Migration 0017 was tested only in disposable databases; the retained local
-upgrade and deployed verification remain separate steps.
+The user subsequently approved the backed-up retained local 0017 upgrade on
+4 December 2026; original records and history were preserved. Shared/CSC/deployed
+verification remains separate.
+
+## My reservations (#127)
+
+Signed-in customers can use **My reservations** to browse their own online
+reservations, load older pages and open the existing receipts without knowing a
+reference. New acknowledged reservations refresh the list; guest/staff bookings
+are not claimed by matching email. No new migration is needed beyond 0017.
+See [the list/API contract](docs/MY-RESERVATIONS.md) and
+[verification and remaining limits](docs/MY-RESERVATIONS-VERIFICATION.md).
