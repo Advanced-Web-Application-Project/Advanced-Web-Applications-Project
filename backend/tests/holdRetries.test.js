@@ -609,6 +609,11 @@ test(
             "staff_request_key_hash",
             "staff_request_fingerprint",
             "staff_quote_snapshot",
+            "customer_created_at",
+            "customer_expires_at",
+            "customer_request_key_hash",
+            "customer_request_fingerprint",
+            "customer_quote_snapshot",
           ]) {
             assert.equal(row[field], null);
             delete row[field];

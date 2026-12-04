@@ -28,7 +28,7 @@ export function createCustomerSessionModel({ request = apiRequest } = {}) {
       const currentRevision = revision,
         controller = new AbortController();
       pending = controller;
-      emit({ status: "checking", session: null });
+      emit({ status: "checking", session: state.session });
       try {
         const session = await service.current(controller.signal);
         if (currentRevision === revision)

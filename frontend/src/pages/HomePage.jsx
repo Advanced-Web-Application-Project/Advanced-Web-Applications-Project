@@ -1,5 +1,7 @@
 import { useContext, useState } from "react";
-import GuestCheckout from "../features/bookings/components/GuestCheckout.jsx";
+import CheckoutOptions, {
+  ReceiptLookupSlot,
+} from "../features/bookings/components/CheckoutOptions.jsx";
 import Icon from "../shared/components/Icon.jsx";
 import SelectionSummary from "../features/seats/components/SelectionSummary.jsx";
 import SeatSelection from "../features/seats/components/SeatSelection.jsx";
@@ -33,6 +35,7 @@ export default function HomePage({ accountLink }) {
       </header>
       <main id="main" className="shell">
         {accountLink}
+        <ReceiptLookupSlot />
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
             <p className="eyebrow">Good films. Great company.</p>
@@ -62,7 +65,7 @@ export default function HomePage({ accountLink }) {
           </div>
         </section>
         {checkout ? (
-          <GuestCheckout
+          <CheckoutOptions
             context={checkout}
             onBack={() => {
               setBrowseChoices({

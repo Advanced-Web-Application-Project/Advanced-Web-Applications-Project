@@ -211,5 +211,19 @@ On 4 December 2026 the account trigger was shortened to **Sign in**, including
 activation/recovery guidance. Tests distinguish the header trigger from the
 submit button by scoping to the account panel. The retained local database is
 now reconciled through 0016 and its private customer secret is configured; the
-actual local page shows the account form. SMTP is still unconfigured: registration,
-activation email and password recovery remain unavailable until it is supplied.
+actual local page shows the account form. SMTP was subsequently configured
+privately, and the user reported successful activation and password reset. This
+is user-reported inbox evidence, separate from automated local SMTP fixtures.
+
+## Customer reservations (#123)
+
+Checkout now offers verified customers **Reserve now, pay later**, using their
+verified email automatically. Review categories, server prices and deadline,
+confirm the unpaid booking, then retain its reference. On reload, **Find your
+reservation** retrieves an owner-authorized receipt. The existing guest checkout
+and five-minute holds remain available. The backend requires migration 0017;
+this migration has only been tested on disposable databases so far.
+See [reservation recovery and API limits](../docs/CUSTOMER-RESERVATIONS.md) and
+[verification](../docs/CUSTOMER-RESERVATIONS-VERIFICATION.md). Keep an uncertain
+confirmation page open to retry the same private request; no browser storage
+journal or general booking history is introduced in this milestone.

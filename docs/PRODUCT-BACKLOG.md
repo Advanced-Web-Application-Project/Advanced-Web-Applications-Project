@@ -60,9 +60,9 @@ With this interpretation, the 100-seat screen has labels through 101 and the 200
 - Confirming a seat selection creates a five-minute checkout hold with a stored expiry deadline; merely choosing seats creates no allocation. Revalidate and allocate atomically at confirmation (confirmed 16 November 2026).
 - Guest customers can buy without registration or login.
 - Online customer pay-later reservations require an account. Authenticated staff may assist an eligible customer using contact email without customer login (confirmed 20 November 2026).
-- A booking of six or more total attendee places, including wheelchair spaces, requires immediate payment (confirmed 20 November 2026). The staff unpaid flow accepts only 1–5.
+- A booking of six or more total attendee places, including wheelchair spaces, requires immediate payment (confirmed 20 November 2026). Both online customer and staff unpaid flows accept only 1–5.
 - Pay-later reservations are allowed at least three hours before the screening; bookings less than three hours before it require immediate payment (confirmed 16 November 2026).
-- Unpaid customer reservations expire two hours before the screening and release their places. Store the deadline in `expiry_time`; availability reads compare it with the current time rather than recalculating it. Paid bookings are unaffected (confirmed 16 November 2026).
+- Unpaid customer reservations expire two hours before the screening and release their places. Store the deadline and compare it with the current time rather than recalculating it. Legacy records retain `expiry_time`; new staff/customer reservations use exact `staff_expires_at`/`customer_expires_at` instants with the shared fallback predicate. Paid bookings are unaffected (confirmed 16 November 2026).
 - Stripe handles online payments. Pay-at-cinema recording and the deadline/payment race require refinement.
 
 ### Company bookings
@@ -303,11 +303,12 @@ following items. Provider/sender configuration remains open.
 
 - Only signed-in customers can complete an online unpaid reservation. The separate authenticated staff-assisted flow may use customer contact email without customer login.
 - Pay-later is available only at least three hours before the screening and below the six-place threshold.
-- Six or more places, or a booking at/within the two-hour cutoff, requires immediate payment.
+- One to five total places, including wheelchairs, are eligible. Six or more places, or creation less than three hours before showtime, requires immediate payment; immediate payment is unavailable in the current unpaid-reservation milestone.
+- Store expiry at showtime minus two actual hours. The two-hour expiry is separate from the three-hour creation cutoff.
 - A successful reservation holds the places and shows its exact payment deadline and unpaid status.
 - Availability and seating rules are enforced consistently with paid purchases.
 
-**Dependencies:** RIO-08, RIO-13. **Open:** Threshold counting and accepted payment routes (O-09).
+**Dependencies:** RIO-08, RIO-13. Confirmed 4 December 2026: verified account email is the contact; ownership is authenticated account ID. #121 → #122 → #123 supplies customer creation and owner receipt recovery through the shared booking service; see [contract and limits](CUSTOMER-RESERVATIONS.md). Payment routes remain separate (O-09).
 
 ### RIO-15 — View and pay an existing reservation
 
@@ -315,7 +316,7 @@ following items. Provider/sender configuration remains open.
 
 **Acceptance criteria**
 
-- Customers see their own reservation reference, screening, places, status, amount, and deadline.
+- Customers see their own reservation reference, screening, places, status, amount, and deadline. Reference-based receipt recovery is supplied by #123; a full booking history/list and settlement remain follow-up.
 - Proposed flow: allow Stripe payment of a valid unpaid reservation before its deadline.
 - Successful payment changes the reservation to a paid booking without allocating places a second time.
 - Expired reservations cannot be paid through a stale page as if still valid.
@@ -448,7 +449,7 @@ These are refinement tasks, not reasons to stop work on independent items. Custo
 | O-06 | Guest checkout uses EUR and re-review on price/context changes (confirmed 20 November 2026); local demo prices are adult €12/child €6. One global adult EUR price, administrator-only writes and positive half-cent rounding up are confirmed; child/company overrides are excluded from MVP. #106 corrects the original #61 implementation; no premiere surcharge.                                                                                                                                                       | RIO-05, 09                |
 | O-07 | Checkout hold duration is five minutes (confirmed 16 November 2026); active holds count as occupied and only newly created internal gaps fail (confirmed 18 November 2026). Payment after hold expiry remains open.                                                                      | RIO-07–09                 |
 | O-08 | Guest MVP collects email only (confirmed 20 November 2026). Confirmation delivery/retrieval, ticket admission validation and Stripe setup remain open.                                                                                                                                                                              | RIO-09–10                 |
-| O-09 | Staff-assisted count/deadlines confirmed 20 November 2026: 1–5 total places including wheelchair, create at least three hours before, expiry two hours before. Online/cinema settlement and payment at the cutoff remain open.                                                                                                                                                  | RIO-11, 14–16             |
+| O-09 | Staff-assisted count/deadlines confirmed 20 November 2026 and online customer policy confirmed 4 December 2026: 1–5 total places including wheelchair, create at least three hours before, expiry two hours before. Online/cinema settlement and payment at the cutoff remain open.                                                                                                                                                  | RIO-11, 14–16             |
 | O-10 | Select dashboard metrics and define reporting calculations, period filters, and city visibility.                                                                                                                                                                                         | RIO-12                    |
 | O-11 | Confirmed 3 December: email/password, verification before activation and emailed single-use reset; SMTP/local tests approved. Configure provider/sender and verify external delivery.                                                                                                                                                                                                                   | RIO-13                    |
 | O-12 | Clarify doors opening 30 minutes before show and advertising 12 minutes before show: exact meaning and where the app displays this.                                                                                                                                                      | RIO-06, 10                |

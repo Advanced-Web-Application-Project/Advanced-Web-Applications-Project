@@ -1,3 +1,4 @@
+import { CustomerAuthError } from "../customer/customerAuthError.js";
 import { StaffAuthError } from "../staff/staffAuthError.js";
 import { BookingError } from "./bookingsService.js";
 
@@ -9,7 +10,11 @@ export function createBookingsController(service, staffService) {
         const data = await action(req);
         res.status(status).json({ success: true, data });
       } catch (error) {
-        if (error instanceof BookingError || error instanceof StaffAuthError)
+        if (
+          error instanceof BookingError ||
+          error instanceof StaffAuthError ||
+          error instanceof CustomerAuthError
+        )
           return res.status(error.status).json({
             success: false,
             code: error.code,
@@ -33,6 +38,21 @@ export function createBookingsController(service, staffService) {
     };
   }
   return {
+    customerQuote: handle((req) =>
+      service.quoteCustomerReservation(req.body, req.customerActor),
+    ),
+    customerReserve: handle(
+      (req) =>
+        service.createCustomerReservation(
+          req.body,
+          req.get("Idempotency-Key"),
+          req.customerActor,
+        ),
+      201,
+    ),
+    customerReceipt: handle((req) =>
+      service.readCustomerReservation(req.params.id, req.customerActor),
+    ),
     staffQuote: handle((req) =>
       service.quoteStaffReservation(req.body, req.staffActor),
     ),

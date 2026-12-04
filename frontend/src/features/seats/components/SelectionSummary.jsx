@@ -80,7 +80,7 @@ export default function SelectionSummary({
             className="check-selection-button"
             onClick={onCheckout}
           >
-            Continue to guest checkout
+            Continue to checkout
           </button>
         )}
         <button type="button" className="retry-button" onClick={edit}>

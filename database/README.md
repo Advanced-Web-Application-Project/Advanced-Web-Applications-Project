@@ -389,7 +389,7 @@ See [guest checkout verification](../docs/GUEST-CHECKOUT.md).
 
 ## Price administration upgrade
 
-Pricing requires migrations through 0012; customer accounts additionally require the current complete set through 0016. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.
+Pricing requires migrations through 0012; customer accounts need 0016 and current reservation runtime requires the complete set through 0017. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.
 
 ## Staff-assisted reservations — migration 0013
 
@@ -429,3 +429,15 @@ no historical charged amount changed. Existing customers must verify email;
 staff credentials and sessions remain independent. The private customer secret
 is configured locally. SMTP is still needed for registration/activation/recovery.
 See [account setup](../docs/API-CUSTOMER-AUTH.md).
+
+## Customer unpaid reservations — migration 0017 (#123)
+
+Apply the additive 0017 before serving the current backend. It retains the
+existing booking/user/ticket tables and adds immutable customer provenance,
+quote/retry identity and exact expiry columns. No account/contact email backfill
+or charged-value rewrite occurs. The shared occupancy predicate and staff booking
+reads support customer, staff and legacy deadline semantics consistently.
+See [the data contract and guarded commands](../docs/CUSTOMER-RESERVATIONS.md).
+Only disposable verification databases have been upgraded to 0017; the retained
+local database still has its previously approved 0015–0016 upgrade. Back up and
+verify the intended target before a separately authorized retained/shared upgrade.

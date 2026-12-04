@@ -53,7 +53,7 @@ redesign remain future work.
 ## Booking allocation safeguards
 
 The corrected booking API creates owned five-minute unpaid holds and retains
-history on release. Current runtime pricing requires migrations through 0012; staff provisioning and
+history on release. Current backend code requires the complete migration set through 0017 before serving requests; staff provisioning and
 sessions also require 0009–0010. Read [pricing migration safety](docs/PRICE-ADMINISTRATION.md) before upgrading past 0010. Apply current migrations only to the
 explicit development target described in the database guide.
 See [the contract, verification and remaining work](docs/BOOKING-SAFEGUARDS.md).
@@ -218,3 +218,15 @@ Original business/audit fields and ledger entries were preserved. Shared/CSC
 rollout remains separate.
 [Verification](docs/CUSTOMER-ACCOUNTS-VERIFICATION.md) distinguishes local fixture
 email/HTTP/browser evidence from external delivery and deployment still pending.
+
+## Customer unpaid reservations (#123)
+
+Verified customers can choose **Reserve now, pay later** at checkout, review the
+server quote, and confirm an eligible 1–5-place reservation. Contact uses their
+verified email and ownership uses their account ID. **Find your reservation**
+retrieves an owned unpaid receipt by reference after reload. Three hours is the
+creation cutoff; expiry is two hours before showtime. Guest checkout remains
+available. Read [the contract and migration requirement](docs/CUSTOMER-RESERVATIONS.md)
+and [verification/limitations](docs/CUSTOMER-RESERVATIONS-VERIFICATION.md).
+Migration 0017 was tested only in disposable databases; the retained local
+upgrade and deployed verification remain separate steps.

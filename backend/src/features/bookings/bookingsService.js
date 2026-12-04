@@ -1,3 +1,5 @@
+import { requireCustomerActor } from "../customer/customerAccess.js";
+import { CustomerAuthError } from "../customer/customerAuthError.js";
 import { StaffAuthError } from "../staff/staffAuthError.js";
 import { calculateChildAmountCents } from "../prices/pricesService.js";
 import { requireStaffPermission } from "../staff/staffAccess.js";
@@ -195,15 +197,15 @@ async function checkedSelection(
   client,
   transaction,
   request,
-  { staffActor } = {},
+  { staffActor, customerActor } = {},
 ) {
   const screening = await transaction.lockScreening(request.screeningId);
   if (!screening)
     throw new BookingError(404, "SCREENING_NOT_FOUND", "Screening not found");
-  if (staffActor) {
+  if (staffActor || customerActor) {
     const permitted = await transaction.reservationWindow(
       request.screeningId,
-      staffActor.role === "cashier" ? staffActor.cityId : null,
+      staffActor?.role === "cashier" ? staffActor.cityId : null,
     );
     if (!permitted)
       throw new BookingError(404, "SCREENING_NOT_FOUND", "Screening not found");
@@ -233,16 +235,17 @@ async function checkedSelection(
   return {
     screening,
     snapshot,
-    tickets: staffActor
-      ? tickets.map((ticket) => {
-          const place = snapshot.seats.find((p) => p.id === ticket.seatId);
-          return {
-            ...ticket,
-            displayLabel: place.display_label,
-            isWheelchair: place.is_wheelchair,
-          };
-        })
-      : tickets,
+    tickets:
+      staffActor || customerActor
+        ? tickets.map((ticket) => {
+            const place = snapshot.seats.find((p) => p.id === ticket.seatId);
+            return {
+              ...ticket,
+              displayLabel: place.display_label,
+              isWheelchair: place.is_wheelchair,
+            };
+          })
+        : tickets,
   };
 }
 
@@ -250,7 +253,7 @@ function immediatePaymentRequired() {
   return new BookingError(
     409,
     "IMMEDIATE_PAYMENT_REQUIRED",
-    "Unpaid staff reservations require 1–5 total places and at least three hours before showtime. Immediate payment is required otherwise and is unavailable in this MVP.",
+    "Unpaid reservations require 1–5 total places and at least three hours before showtime. Immediate payment is required otherwise and is unavailable in this MVP.",
   );
 }
 export function parseStaffReservation(body, confirm = false) {
@@ -283,11 +286,11 @@ export function parseStaffReservation(body, confirm = false) {
     throw new BookingError(
       400,
       "QUOTE_REQUIRED",
-      "Review a staff reservation quote before confirming.",
+      "Review a reservation quote before confirming.",
     );
   return request;
 }
-function staffQuote(screening, tickets, window) {
+function reservationQuote(screening, tickets, window, kind) {
   const quote = {
     screeningId: screening.id,
     screenId: screening.screen_id,
@@ -315,7 +318,7 @@ function staffQuote(screening, tickets, window) {
     quoteFingerprint: createHash("sha256")
       .update(
         JSON.stringify({
-          kind: "staff-reservation",
+          kind: `${kind}-reservation`,
           quote: quoteFingerprint(
             { ...screening, screening_time: window.starts_at },
             tickets,
@@ -330,135 +333,226 @@ function staffQuote(screening, tickets, window) {
       .digest("hex"),
   };
 }
-function staffReservationResponse(booking) {
-  const { tickets, ...quote } = booking.staff_quote_snapshot;
+function reservationResponse(booking, kind = "staff", asOf) {
+  const { tickets, ...quote } = booking[`${kind}_quote_snapshot`];
   return {
     ...quote,
     bookingId: booking.id,
-    status: "reserved",
-    paymentStatus: "unpaid",
-    createdAt: booking.staff_created_at.toISOString(),
-    expiresAt: booking.staff_expires_at.toISOString(),
+    status:
+      booking.status === "reserved" &&
+      asOf &&
+      booking[`${kind}_expires_at`] <= asOf
+        ? "expired"
+        : booking.status,
+    paymentStatus: booking.status === "paid" ? "paid" : "unpaid",
+    ...(kind === "customer" && asOf ? { asOf: asOf.toISOString() } : {}),
+    createdAt: booking[`${kind}_created_at`].toISOString(),
+    expiresAt: booking[`${kind}_expires_at`].toISOString(),
     tickets: tickets.map(({ priceId: _priceId, ...ticket }) => ticket),
   };
 }
 
+function authorize(actor, kind) {
+  if (kind === "staff") requireStaffPermission(actor, "reservations:create");
+  else requireCustomerActor(actor);
+}
+async function lockActor(transaction, actor, kind) {
+  const valid =
+    kind === "staff"
+      ? await transaction.lockStaffActor(actor)
+      : await transaction.lockCustomerActor(actor);
+  if (!valid)
+    throw kind === "staff"
+      ? new StaffAuthError(
+          401,
+          "STAFF_AUTH_REQUIRED",
+          "Staff sign-in is required.",
+        )
+      : new CustomerAuthError(
+          401,
+          "CUSTOMER_AUTH_REQUIRED",
+          "Customer sign-in is required.",
+        );
+}
+export function parseCustomerReservation(body, actor, confirm = false) {
+  requireCustomerActor(actor);
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    Object.keys(body).some(
+      (k) =>
+        ![
+          "screeningId",
+          "seatId",
+          ...(confirm ? ["expectedQuote"] : []),
+        ].includes(k),
+    )
+  )
+    throw new BookingError(
+      400,
+      "INVALID_RESERVATION_REQUEST",
+      "Only screening, places/categories and the reviewed quote are accepted.",
+    );
+  return parseStaffReservation({ ...body, clientEmail: actor.email }, confirm);
+}
+function parseReservation(body, actor, kind, confirm = false) {
+  return kind === "staff"
+    ? parseStaffReservation(body, confirm)
+    : parseCustomerReservation(body, actor, confirm);
+}
+
 export function createBookingsService(repository) {
-  return {
-    async quoteStaffReservation(body, actor) {
-      requireStaffPermission(actor, "reservations:create");
-      const request = parseStaffReservation(body);
-      return repository.transaction(async (client, transaction) => {
-        if (!(await transaction.lockStaffActor(actor)))
-          throw new StaffAuthError(
-            401,
-            "STAFF_AUTH_REQUIRED",
-            "Staff sign-in is required.",
-          );
-        const { screening, tickets } = await checkedSelection(
-          client,
-          transaction,
-          request,
-          { staffActor: actor },
-        );
+  async function quoteReservation(body, actor, kind) {
+    authorize(actor, kind);
+    const request = parseReservation(body, actor, kind);
+    return repository.transaction(async (client, transaction) => {
+      await lockActor(transaction, actor, kind);
+      const { screening, tickets } = await checkedSelection(
+        client,
+        transaction,
+        request,
+        kind === "staff" ? { staffActor: actor } : { customerActor: actor },
+      );
+      const window = await transaction.reservationWindow(
+        request.screeningId,
+        kind === "staff" && actor.role === "cashier" ? actor.cityId : null,
+      );
+      if (!window?.eligible) throw immediatePaymentRequired();
+      return reservationQuote(screening, tickets, window, kind);
+    });
+  }
+  async function createReservation(body, idempotencyKey, actor, kind) {
+    authorize(actor, kind);
+    const request = parseReservation(body, actor, kind, true),
+      key = parseHoldRequestKey(idempotencyKey);
+    if (!key)
+      throw new BookingError(
+        400,
+        "IDEMPOTENCY_KEY_REQUIRED",
+        "A private reservation request identity is required for safe retries.",
+      );
+    const hash = createHash("sha256")
+        .update(`${kind}-reservation:${actor.userId}:${key}`)
+        .digest("hex"),
+      fingerprint = fingerprintHoldRequest(request);
+    return repository.transaction(async (client, transaction) => {
+      await transaction.lockRequestKey(hash);
+      await lockActor(transaction, actor, kind);
+      const existing = await transaction.findReservation(hash, kind);
+      if (existing) {
+        const booking = await transaction.lockBooking(existing.id);
         const window = await transaction.reservationWindow(
-          request.screeningId,
-          actor.role === "cashier" ? actor.cityId : null,
+          booking.screening_id,
+          kind === "staff" && actor.role === "cashier" ? actor.cityId : null,
         );
-        if (!window?.eligible) throw immediatePaymentRequired();
-        return staffQuote(screening, tickets, window);
-      });
-    },
-    async createStaffReservation(body, idempotencyKey, actor) {
-      requireStaffPermission(actor, "reservations:create");
-      const request = parseStaffReservation(body, true),
-        key = parseHoldRequestKey(idempotencyKey);
-      if (!key)
-        throw new BookingError(
-          400,
-          "IDEMPOTENCY_KEY_REQUIRED",
-          "A private staff request identity is required for safe retries.",
-        );
-      const hash = createHash("sha256")
-          .update(`staff-reservation:${actor.userId}:${key}`)
-          .digest("hex"),
-        fingerprint = fingerprintHoldRequest(request);
-      return repository.transaction(async (client, transaction) => {
-        await transaction.lockRequestKey(hash);
-        if (!(await transaction.lockStaffActor(actor)))
-          throw new StaffAuthError(
-            401,
-            "STAFF_AUTH_REQUIRED",
-            "Staff sign-in is required.",
+        if (
+          !window ||
+          (kind === "staff" ? booking.staff_actor_user_id : booking.user_id) !==
+            actor.userId
+        )
+          throw new BookingError(
+            404,
+            "RESERVATION_NOT_FOUND",
+            "Reservation not found",
           );
-        const existing = await transaction.findStaffReservation(hash);
-        if (existing) {
-          const booking = await transaction.lockBooking(existing.id);
-          const window = await transaction.reservationWindow(
-            booking.screening_id,
-            actor.role === "cashier" ? actor.cityId : null,
-          );
-          if (!window || booking.staff_actor_user_id !== actor.userId)
-            throw new BookingError(
-              404,
-              "RESERVATION_NOT_FOUND",
-              "Reservation not found",
-            );
-          if (booking.staff_request_fingerprint !== fingerprint)
-            throw new BookingError(
-              409,
-              "IDEMPOTENCY_KEY_CONFLICT",
-              "This request identity was already used for another reservation request.",
-            );
-          if (
-            booking.status !== "reserved" ||
-            booking.staff_expires_at <= window.as_of
-          )
-            throw new BookingError(
-              409,
-              "RESERVATION_NOT_ACTIVE",
-              "This reservation is no longer active. It has not been recreated or extended.",
-            );
-          return staffReservationResponse(booking);
-        }
-        const { screening, tickets } = await checkedSelection(
-          client,
-          transaction,
-          request,
-          { staffActor: actor },
-        );
-        const window = await transaction.reservationWindow(
-          request.screeningId,
-          actor.role === "cashier" ? actor.cityId : null,
-        );
-        if (!window?.eligible) throw immediatePaymentRequired();
-        const quote = staffQuote(screening, tickets, window);
-        if (quote.quoteFingerprint !== request.expectedQuote)
+        if (booking[`${kind}_request_fingerprint`] !== fingerprint)
           throw new BookingError(
             409,
-            "QUOTE_CHANGED",
-            "Prices or screening details changed. Review a new quote before confirming.",
+            "IDEMPOTENCY_KEY_CONFLICT",
+            "This request identity was already used for another reservation request.",
           );
-        const snapshot = {
-          ...quote,
-          tickets,
-          createdBy: {
-            staffUserId: actor.userId,
-            role: actor.role,
-            cityId: actor.cityId,
-          },
-        };
-        const booking = await transaction.insertStaffReservation(
-          request,
-          actor,
-          hash,
-          fingerprint,
-          snapshot,
+        if (
+          booking.status !== "reserved" ||
+          booking[`${kind}_expires_at`] <= window.as_of
+        )
+          throw new BookingError(
+            409,
+            "RESERVATION_NOT_ACTIVE",
+            "This reservation is no longer active. It has not been recreated or extended.",
+          );
+        return reservationResponse(booking, kind, window.as_of);
+      }
+      const { screening, tickets } = await checkedSelection(
+        client,
+        transaction,
+        request,
+        kind === "staff" ? { staffActor: actor } : { customerActor: actor },
+      );
+      const window = await transaction.reservationWindow(
+        request.screeningId,
+        kind === "staff" && actor.role === "cashier" ? actor.cityId : null,
+      );
+      if (!window?.eligible) throw immediatePaymentRequired();
+      const quote = reservationQuote(screening, tickets, window, kind);
+      if (quote.quoteFingerprint !== request.expectedQuote)
+        throw new BookingError(
+          409,
+          "QUOTE_CHANGED",
+          "Prices or screening details changed. Review a new quote before confirming.",
         );
-        if (!booking) throw immediatePaymentRequired();
-        for (const ticket of tickets)
-          await transaction.insertTicket(booking.id, ticket);
-        return staffReservationResponse(booking);
+      const snapshot = {
+        ...quote,
+        tickets,
+        ...(kind === "staff"
+          ? {
+              createdBy: {
+                staffUserId: actor.userId,
+                role: actor.role,
+                cityId: actor.cityId,
+              },
+            }
+          : { contactEmail: actor.email }),
+      };
+      const booking = await transaction.insertReservation(
+        request,
+        actor,
+        hash,
+        fingerprint,
+        snapshot,
+        kind,
+      );
+      if (!booking) throw immediatePaymentRequired();
+      for (const ticket of tickets)
+        await transaction.insertTicket(booking.id, ticket);
+      return reservationResponse(booking, kind, window.as_of);
+    });
+  }
+
+  return {
+    quoteStaffReservation: (body, actor) =>
+      quoteReservation(body, actor, "staff"),
+    createStaffReservation: (body, key, actor) =>
+      createReservation(body, key, actor, "staff"),
+    quoteCustomerReservation: (body, actor) =>
+      quoteReservation(body, actor, "customer"),
+    createCustomerReservation: (body, key, actor) =>
+      createReservation(body, key, actor, "customer"),
+    async readCustomerReservation(id, actor) {
+      requireCustomerActor(actor);
+      if (
+        typeof id !== "string" ||
+        !/^\d+$/.test(id) ||
+        !isDatabaseId(Number(id))
+      )
+        throw new BookingError(
+          404,
+          "RESERVATION_NOT_FOUND",
+          "Reservation not found",
+        );
+      return repository.transaction(async (_client, transaction) => {
+        await lockActor(transaction, actor, "customer");
+        const booking = await transaction.readCustomerReservation(
+          Number(id),
+          actor.userId,
+        );
+        if (!booking)
+          throw new BookingError(
+            404,
+            "RESERVATION_NOT_FOUND",
+            "Reservation not found",
+          );
+        return reservationResponse(booking, "customer", booking.as_of);
       });
     },
     async quote(body) {

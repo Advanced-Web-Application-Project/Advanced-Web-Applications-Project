@@ -174,8 +174,8 @@ Services may call another feature's service through a deliberate interface. Avoi
 `database/` contains schema migrations and seed data, not a running database or database credentials. The runtime PostgreSQL connection belongs in `backend/src/config/`; queries belong in feature repositories. Choose a migration tool when database work starts and document its commands in the README.
 
 Use database constraints and transactions alongside service validation to preserve consistency. For bookings, concurrent requests must not be able to allocate the same place twice; checking availability in React is insufficient. Five-minute guest checkout holds and stored-deadline availability are now
-implemented; see [guest checkout](GUEST-CHECKOUT.md). Future reservation creation
-remains a separate feature.
+implemented; see [guest checkout](GUEST-CHECKOUT.md). Staff-assisted and authenticated customer unpaid reservations now reuse this
+allocation foundation; see [customer reservations](CUSTOMER-RESERVATIONS.md).
 
 Payment-provider calls and event handling belong in the backend payments feature. Provider secrets stay on the server. The backlog permits a temporary payment simulation while integration is pending; simulation must remain distinguishable from confirmed provider payment. Do not treat a browser redirect as proof of payment.
 
@@ -251,3 +251,17 @@ Email verification before activation and SMTP with local testing are confirmed
 activation implementation. See [the customer auth contract](API-CUSTOMER-AUTH.md).
 Staff operations continue using their existing independent session/authorization
 services; prices and allocation logic remain shared backend authorities.
+
+## Customer-owned reservations — #123
+
+Customer auth exports its reusable current-session and CSRF enforcement. A
+branded customer actor passes to the bookings service, which rechecks current
+identity and absolute session expiry under a user lock. Customer and staff
+review/create methods share the reservation transaction path and ticket writer;
+only authorization, owner/contact provenance and private retry namespace differ.
+Migration 0017 adds immutable customer snapshots and exact deadline semantics to
+the existing row-aware occupancy predicate. Public guest contracts are retained.
+Customer `features/bookings/` owns checkout choices, customer review/receipt and
+credentialed transport. It composes the existing account session model and UI
+styles. Pages compose these features; shared frontend code does not import them.
+See [the API/data/recovery contract](CUSTOMER-RESERVATIONS.md).

@@ -40,7 +40,7 @@ export function createApp({
   app.locals.closeAuth = async () => {
     await Promise.all([staffAuth.close(), customerAuth.close()]);
   };
-  registerApiRoutes(app, pool, { staffAuth });
+  registerApiRoutes(app, pool, { staffAuth, customerAuth });
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     if (/^\/api\/(customer|staff)(\/|$)/.test(req.path))

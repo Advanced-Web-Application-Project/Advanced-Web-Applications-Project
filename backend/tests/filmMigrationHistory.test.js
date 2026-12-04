@@ -222,11 +222,12 @@ test(
           "0014_film_run_time_and_media.sql",
           FILM_RECONCILIATION,
           "0016_customer_accounts.sql",
+          "0017_customer_reservations.sql",
         ]);
         await preserved();
         assert.deepEqual(await migrateDatabase(target), {
           applied: [],
-          previouslyApplied: 17,
+          previouslyApplied: 18,
         });
         assert.equal(
           (

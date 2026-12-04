@@ -15,23 +15,6 @@ export function createCustomerAuthController(service, config, clearCookie) {
         "A configured customer origin is required.",
       );
   }
-  function checkCsrf(req) {
-    writeOrigin(req);
-    const token = req.get("X-CSRF-Token"),
-      expected = req.session?.csrfToken;
-    if (
-      typeof token !== "string" ||
-      typeof expected !== "string" ||
-      !/^[A-Za-z0-9_-]{43}$/.test(token) ||
-      !/^[A-Za-z0-9_-]{43}$/.test(expected) ||
-      !timingSafeEqual(Buffer.from(token), Buffer.from(expected))
-    )
-      throw new CustomerAuthError(
-        403,
-        "CSRF_DENIED",
-        "Refresh the customer session and retry this action.",
-      );
-  }
   function identity(req) {
     return {
       user: req.customerUser,
@@ -142,7 +125,7 @@ export function createCustomerAuthController(service, config, clearCookie) {
     },
     async logout(req, res) {
       try {
-        checkCsrf(req);
+        checkCustomerCsrf(req, config.origin);
         await call(req.session, "destroy");
         clearCookie(res);
         res.status(200).json({ success: true, data: { signedOut: true } });
@@ -151,4 +134,27 @@ export function createCustomerAuthController(service, config, clearCookie) {
       }
     },
   };
+}
+
+export function checkCustomerCsrf(req, origin) {
+  if (req.get("Origin") !== origin)
+    throw new CustomerAuthError(
+      403,
+      "CUSTOMER_ORIGIN_DENIED",
+      "A configured customer origin is required.",
+    );
+  const token = req.get("X-CSRF-Token"),
+    expected = req.session?.csrfToken;
+  if (
+    typeof token !== "string" ||
+    typeof expected !== "string" ||
+    !/^[A-Za-z0-9_-]{43}$/.test(token) ||
+    !/^[A-Za-z0-9_-]{43}$/.test(expected) ||
+    !timingSafeEqual(Buffer.from(token), Buffer.from(expected))
+  )
+    throw new CustomerAuthError(
+      403,
+      "CSRF_DENIED",
+      "Refresh the customer session and retry this action.",
+    );
 }
