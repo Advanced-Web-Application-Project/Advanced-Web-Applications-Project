@@ -206,7 +206,7 @@ cp -n .env.example .env
 
 Edit `.env` to use the new database and password, for example
 `DATABASE_URL=postgresql://rio_dev:your-url-encoded-password@127.0.0.1:55452/rio_dev`.
-Keep the frontend origin `http://localhost:5173`, the isolated-development mode,
+Keep the frontend origin consistent with Vite (`http://127.0.0.1:5173` locally), the isolated-development mode,
 and the Helsinki timezone. Then, from `backend/`:
 
 ```bash
@@ -389,7 +389,7 @@ See [guest checkout verification](../docs/GUEST-CHECKOUT.md).
 
 ## Price administration upgrade
 
-Runtime now requires migrations through 0012. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.
+Pricing requires migrations through 0012; customer accounts additionally require the current complete set through 0016. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.
 
 ## Staff-assisted reservations — migration 0013
 
@@ -401,3 +401,31 @@ A row-aware `booking_blocks_place` overload preserves legacy wall-time semantics
 and handles exact staff deadlines, with existing allocation guards updated in
 the new migration. It is verified only on disposable PostgreSQL 18; retained
 local/CSC/shared databases are not silently upgraded.
+
+## Customer accounts and history reconciliation — migrations 0015–0016 (#119)
+
+The active sequence has canonical main 0014, the prepared forward film-history
+reconciliation 0015 and `0016_customer_accounts.sql`. The source branch's colliding
+customer 0012 is not used. Customer 0015 was never applied to a retained database;
+it was renamed while unapplied to reserve 0015 for the existing #59 reconciliation.
+Applied SQL and existing ledger identities remain immutable.
+
+Canonical databases use `npm run db:migrate:dev`. An exact known alternate 0014
+requires the explicit `npm run db:reconcile:film:dev`, after a private backup and
+isolated restored-copy verification. No unknown history is automatically adopted.
+See [the procedure and local evidence](../docs/FILM-RECONCILIATION.md).
+
+On 4 December 2026 the user explicitly authorized the retained local upgrade.
+The backup restored and upgraded successfully on a disposable copy; the actual
+upgrade preserved all original business/audit field fingerprints and original
+ledger rows. The result has 17 ledger rows (16 canonical plus retained alternate)
+and normal rerun applies nothing. No shared/CSC/deployed database was changed.
+Older worktrees without 0016 intentionally refuse this newer migration history;
+use the customer worktree's commands until the branches are integrated.
+
+Customer sessions, attempt buckets, hashed purpose-bound proofs and nullable
+verification state are now present. No account/default password was created and
+no historical charged amount changed. Existing customers must verify email;
+staff credentials and sessions remain independent. The private customer secret
+is configured locally. SMTP is still needed for registration/activation/recovery.
+See [account setup](../docs/API-CUSTOMER-AUTH.md).

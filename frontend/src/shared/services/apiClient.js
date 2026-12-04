@@ -11,10 +11,19 @@ export function createApiClient(baseUrl) {
   const base = baseUrl.replace(/\/+$/, "");
   return async function apiRequest(
     path,
-    { signal, method = "GET", body: requestBody, cache, headers = {} } = {},
+    {
+      signal,
+      method = "GET",
+      body: requestBody,
+      cache,
+      credentials = "same-origin",
+      headers = {},
+      timeoutMs,
+    } = {},
   ) {
     const response = await fetch(`${base}/${path.replace(/^\/+/, "")}`, {
       method,
+      credentials,
       headers: {
         ...headers,
         Accept: "application/json",
@@ -26,7 +35,13 @@ export function createApiClient(baseUrl) {
         ? {}
         : { body: JSON.stringify(requestBody) }),
       ...(cache === undefined ? {} : { cache }),
-      signal,
+      signal: timeoutMs
+        ? AbortSignal.any([
+            ...(signal ? [signal] : []),
+            AbortSignal.timeout(timeoutMs),
+          ])
+        : signal,
+      redirect: "error",
     });
     let body;
     try {
