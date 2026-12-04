@@ -8,10 +8,10 @@ export function createBookingsRepository(pool) {
           WHERE sc.id=$1 AND ($2::integer IS NULL OR s.city_id=$2)
         ), clock AS (SELECT statement_timestamp() AS as_of), selected AS (
           SELECT b.id AS reference,b.booking_type,b.status,
-            COALESCE(b.staff_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at,
+            COALESCE(b.customer_expires_at,b.staff_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at,
             public.booking_blocks_place(b,clock.as_of) AS blocks_places,
             (b.status IN ('hold','reserved') AND b.booking_type <> 'ceo'
-              AND COALESCE(b.staff_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') IS NOT NULL AND NOT public.booking_blocks_place(b,clock.as_of)) AS deadline_elapsed,
+              AND COALESCE(b.customer_expires_at,b.staff_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') IS NOT NULL AND NOT public.booking_blocks_place(b,clock.as_of)) AS deadline_elapsed,
             (SELECT sum(t.amount_charged) FROM tickets t WHERE t.booking_id=b.id) AS total_cents,
             (SELECT count(*)::integer FROM tickets t WHERE t.booking_id=b.id) AS place_count,
             CASE WHEN $3::integer IS NOT NULL THEN
@@ -100,11 +100,38 @@ export function createBookingsRepository(pool) {
               ).rows.length === 1
             );
           },
-          async findStaffReservation(hash) {
+          async lockCustomerActor(actor) {
+            const row = (
+              await client.query(
+                `SELECT id FROM users WHERE id=$1 AND session_version=$2
+              AND role='customer' AND permitted_city_id IS NULL AND is_enabled AND customer_email_verified_at IS NOT NULL
+              AND login_email=$3 AND clock_timestamp()<to_timestamp($4/1000.0) FOR SHARE`,
+                [
+                  actor.userId,
+                  actor.sessionVersion,
+                  actor.email,
+                  actor.expiresAt,
+                ],
+              )
+            ).rows[0];
+            return Boolean(row);
+          },
+          async readCustomerReservation(id, owner) {
             return (
               (
                 await client.query(
-                  "SELECT id FROM bookings WHERE staff_request_key_hash=$1",
+                  `SELECT *, clock_timestamp() AS as_of FROM bookings
+              WHERE id=$1 AND user_id=$2 AND customer_quote_snapshot IS NOT NULL`,
+                  [id, owner],
+                )
+              ).rows[0] ?? null
+            );
+          },
+          async findReservation(hash, kind) {
+            return (
+              (
+                await client.query(
+                  `SELECT id FROM bookings WHERE ${kind === "customer" ? "customer" : "staff"}_request_key_hash=$1`,
                   [hash],
                 )
               ).rows[0] ?? null
@@ -127,24 +154,28 @@ export function createBookingsRepository(pool) {
               ).rows[0] ?? null
             );
           },
-          async insertStaffReservation(
+          async insertReservation(
             request,
             actor,
             hash,
             fingerprint,
             snapshot,
+            kind,
           ) {
+            const prefix = kind === "customer" ? "customer" : "staff";
+            const ownerColumn =
+              kind === "customer" ? "user_id" : "staff_actor_user_id";
             return (
               (
                 await client.query(
                   `WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS now)
               INSERT INTO bookings(screening_id,guest_email,status,booking_time,expiry_time,
-                staff_actor_user_id,staff_created_at,staff_expires_at,staff_request_key_hash,staff_request_fingerprint,staff_quote_snapshot)
+                ${ownerColumn},${prefix}_created_at,${prefix}_expires_at,${prefix}_request_key_hash,${prefix}_request_fingerprint,${prefix}_quote_snapshot)
               SELECT sc.id,$2,'reserved',clock.now AT TIME ZONE 'Europe/Helsinki',
                 ((sc.screening_time AT TIME ZONE 'Europe/Helsinki')-interval '2 hours') AT TIME ZONE 'Europe/Helsinki',
                 $3,clock.now,(sc.screening_time AT TIME ZONE 'Europe/Helsinki')-interval '2 hours',$4,$5,$6::jsonb
               FROM screenings sc CROSS JOIN clock WHERE sc.id=$1 AND public.staff_reservation_eligible(sc.screening_time AT TIME ZONE 'Europe/Helsinki',clock.now)
-              RETURNING id,screening_id,staff_created_at,staff_expires_at,staff_quote_snapshot,status`,
+              RETURNING *`,
                   [
                     request.screeningId,
                     request.clientEmail,

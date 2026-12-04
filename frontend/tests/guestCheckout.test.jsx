@@ -365,7 +365,7 @@ test("browsing → validated seats → checkout survives focus refresh and retur
   await user.click(screen.getByRole("button", { name: "Check selection" }));
   await screen.findByRole("region", { name: "Your selection summary" });
   await user.click(
-    screen.getByRole("button", { name: "Continue to guest checkout" }),
+    screen.getByRole("button", { name: "Continue to checkout" }),
   );
   await screen.findAllByText("€12.00");
   expect(screen.queryByLabelText("1. City")).toBe(null);

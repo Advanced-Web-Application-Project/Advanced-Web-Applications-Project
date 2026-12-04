@@ -104,7 +104,7 @@ test("a role-shaped object cannot create/quote; active replay does not reprice o
       run(null, {
         lockStaffActor: async () => true,
         lockRequestKey: async () => {},
-        findStaffReservation: async () => ({ id: 7 }),
+        findReservation: async () => ({ id: 7 }),
         lockBooking: async () => booking,
         reservationWindow: async () => ({
           eligible: false,

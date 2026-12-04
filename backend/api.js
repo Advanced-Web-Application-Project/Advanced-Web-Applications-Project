@@ -5,13 +5,17 @@ import { registerSeatRoutes } from "./src/features/seats/seatsRoutes.js";
 import { registerPriceRoutes } from "./src/features/prices/pricesRoutes.js";
 import { registerScreeningRoutes } from "./src/features/screenings/screeningsRoutes.js";
 
-export default function registerApiRoutes(app, pool, { staffAuth }) {
+export default function registerApiRoutes(
+  app,
+  pool,
+  { staffAuth, customerAuth },
+) {
   registerCinemaRoutes(app, pool);
   registerFilmRoutes(app, pool);
   registerScreeningRoutes(app, pool, staffAuth);
   registerSeatRoutes(app, pool);
   registerPriceRoutes(app, pool, staffAuth);
-  registerBookingRoutes(app, pool, staffAuth);
+  registerBookingRoutes(app, pool, staffAuth, customerAuth);
 
   // Pricing administration remains separate; checkout quotes own charged prices.
 }

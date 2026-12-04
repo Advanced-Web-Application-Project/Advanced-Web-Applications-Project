@@ -111,6 +111,7 @@ test(
       applied: [
         "0015_reconcile_film_administration.sql",
         "0016_customer_accounts.sql",
+        "0017_customer_reservations.sql",
       ],
     });
     const after = await snapshot();
@@ -119,6 +120,12 @@ test(
       delete user.customer_email_verified_at;
     }
     for (const film of after.films) delete film.staff_managed_text;
+    for (const booking of after.bookings)
+      for (const key of Object.keys(booking))
+        if (key.startsWith("customer_")) {
+          assert.equal(booking[key], null);
+          delete booking[key];
+        }
     assert.deepEqual(after, before);
     assert.equal(
       (
@@ -130,7 +137,7 @@ test(
       1357,
     );
     assert.deepEqual(await migrateDatabase(target), {
-      previouslyApplied: 16,
+      previouslyApplied: 17,
       applied: [],
     });
   },

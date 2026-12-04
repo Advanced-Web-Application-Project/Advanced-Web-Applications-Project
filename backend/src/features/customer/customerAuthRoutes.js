@@ -2,6 +2,8 @@ import { createCustomerAccountRepository } from "./customerAccountRepository.js"
 import { createCustomerMailer } from "./customerMail.js";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
+import { createCustomerActor } from "./customerAccess.js";
+import { checkCustomerCsrf } from "./customerAuthController.js";
 import { createCustomerAuthController } from "./customerAuthController.js";
 import { createCustomerAuthRepository } from "./customerAuthRepository.js";
 import {
@@ -31,7 +33,11 @@ export function registerCustomerAuthRoutes(app, pool, config) {
         ),
       ),
     );
-    return { close: async () => {} };
+    return {
+      requireSession: [],
+      requireCsrf: (_req, _res, next) => next(),
+      close: async () => {},
+    };
   }
   const PgStore = connectPgSimple(session);
   const store = new PgStore({
@@ -120,6 +126,10 @@ export function registerCustomerAuthRoutes(app, pool, config) {
   async function authenticate(req, res, next) {
     try {
       req.customerUser = await service.current(req.session?.customer);
+      req.customerActor = createCustomerActor(
+        req.customerUser,
+        req.session.customer,
+      );
       next();
     } catch (error) {
       if (
@@ -151,6 +161,15 @@ export function registerCustomerAuthRoutes(app, pool, config) {
   app.get("/api/customer/session", authenticate, controller.current);
   app.post("/api/customer/logout", authenticate, controller.logout);
   return {
+    requireSession: [authenticate],
+    requireCsrf(req, res, next) {
+      try {
+        checkCustomerCsrf(req, config.origin);
+        next();
+      } catch (error) {
+        sendCustomerError(res, error);
+      }
+    },
     close: async () => {
       await service.close();
       store.close();

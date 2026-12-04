@@ -12,8 +12,9 @@ main's proxy/CIDR, booking and pricing contracts. No account framework or second
 users store is introduced.
 
 The hierarchy is #117 (RIO-13) → #118 → #119. This milestone supplies account
-identity, not online unpaid reservations, booking history, loyalty or company
-workflows. Guest email never claims an account's bookings automatically. Staff
+identity. Online unpaid reservations and owner receipt recovery are added by
+[#123](CUSTOMER-RESERVATIONS.md); booking history, loyalty and company workflows
+remain separate. Guest email never claims an account's bookings automatically. Staff
 provisioning, cookie, roles and city authorization remain independent.
 
 ## Configuration and local commands
@@ -176,3 +177,13 @@ upgraded database until the branches are integrated.
 
 See [verification evidence](CUSTOMER-ACCOUNTS-VERIFICATION.md) for actual results
 and the remaining acceptance criteria. #119 stays open pending its full evidence.
+
+## Reservation integration (#123)
+
+Routes expose current-session and CSRF enforcement to bookings. Middleware
+constructs a trusted customer actor from the server-loaded identity/session;
+the booking transaction separately rechecks enabled verified customer role,
+version, verified contact and expiry under a shared user lock. Frontend background
+checks retain the previous session identity while status is `checking`, solely
+to preserve pending state; booking data/actions remain hidden/disabled until the
+server confirms authentication. This never replaces backend authorization.
