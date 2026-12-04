@@ -6,30 +6,19 @@ import {
   readReservation,
   readReceipt,
 } from "../services/customerReservationService.js";
-const money = (cents) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(
-    cents / 100,
-  );
-const time = (instant) =>
-  new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Helsinki",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(instant));
+import {
+  reservationMoney as money,
+  reservationTime as time,
+  reservationStatus,
+} from "../services/reservationPresentation.js";
 export function ReservationReceipt({ receipt }) {
-  const [elapsed, setElapsed] = useState(0);
+  const [receivedAt] = useState(() => receipt.receivedAt ?? performance.now());
+  const [clock, setClock] = useState(() => performance.now());
   useEffect(() => {
-    const received = performance.now();
-    const timer = setInterval(
-      () => setElapsed(performance.now() - received),
-      1000,
-    );
+    const timer = setInterval(() => setClock(performance.now()), 1000);
     return () => clearInterval(timer);
-  }, [receipt]);
-  const expired =
-    receipt.status === "expired" ||
-    (receipt.status === "reserved" &&
-      Date.parse(receipt.asOf) + elapsed >= Date.parse(receipt.expiresAt));
+  }, []);
+  const expired = reservationStatus(receipt, clock - receivedAt) === "expired";
   return (
     <div className="hold-status" role="status">
       <h3>Reservation #{receipt.bookingId}</h3>
@@ -63,13 +52,18 @@ export function ReservationReceipt({ receipt }) {
       </p>
       <p>Contact: {receipt.contactEmail}</p>
       <p>
-        Keep your reference to retrieve this receipt after signing in. Online
+        Reopen this receipt from My reservations or find it by reference. Online
         payment is not available yet.
       </p>
     </div>
   );
 }
-export default function CustomerReservation({ context, onBack, ownerId }) {
+export default function CustomerReservation({
+  context,
+  onBack,
+  ownerId,
+  onReserved,
+}) {
   const { status, session, model } = useCustomerSession(),
     id = useId();
   const [owner] = useState(() => ownerId ?? session?.user.id);
@@ -165,8 +159,10 @@ export default function CustomerReservation({ context, onBack, ownerId }) {
         now.status === "authenticated" &&
         now.session.user.id === identity.user.id &&
         now.session.expiresAt === identity.expiresAt
-      )
-        setReceipt(data);
+      ) {
+        setReceipt({ ...data, receivedAt: performance.now() });
+        onReserved?.();
+      }
     } catch (failure) {
       if (!alive.current) return;
       if (
@@ -364,7 +360,7 @@ function ReceiptLookup({ session, model, available }) {
         reference,
       );
       if (alive.current && model.getSnapshot().status === "authenticated")
-        setReceipt(data);
+        setReceipt({ ...data, receivedAt: performance.now() });
     } catch (failure) {
       if (alive.current) {
         setError(failure.message);
@@ -399,7 +395,12 @@ function ReceiptLookup({ session, model, available }) {
         </div>
       </form>
       {error && <p role="alert">{error}</p>}
-      {receipt && <ReservationReceipt receipt={receipt} />}
+      {receipt && (
+        <ReservationReceipt
+          key={`${receipt.bookingId}:${receipt.asOf}`}
+          receipt={receipt}
+        />
+      )}
     </section>
   );
 }

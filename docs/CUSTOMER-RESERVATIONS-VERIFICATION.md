@@ -1,7 +1,8 @@
 # Customer reservation verification — 4 December 2026
 
-Scope: #123 under #122 → #121. No commit, push, merge, shared database change or
-deployment was performed. All new database writes used disposable PostgreSQL
+Scope: #123 under #122 → #121. The following records its initial implementation
+verification, before commit/merge and before the separately approved retained
+local upgrade. No shared database change or deployment was performed. All new database writes used disposable PostgreSQL
 18.7 databases in a separate loopback cluster. The retained local database and
 original #59 worktree were not changed.
 
@@ -98,12 +99,14 @@ layout dimensions or duplicate design system were introduced.
 
 The implementation, focused real integration, browser creation/reload recovery,
 authorization/race cases, compatible guest/staff contracts and documentation
-criteria are covered above. The retained local database still needs an approved,
-backed-up 0017 upgrade before running the new backend there. The two inherited
+criteria are covered above. The implementation-time pending local upgrade was subsequently approved and
+completed on 4 December 2026: backup restored/rehearsed, only 0017 applied, all
+original table fingerprints/sequence states/ledger entries preserved, and no-op
+rerun confirmed. See [the current list milestone](MY-RESERVATIONS.md). The two inherited
 film failures prevent claiming the entire repository is green. No Rahti,
 external provider, production data or deployment behaviour was verified.
 
-Payment/settlement, cancellation, full booking history, company/loyalty workflows
-and general UI polish remain deliberately deferred. Memory-only unknown retries
-cannot be recovered after closing the page without a known reference; full
-booking history should remove that limitation in its own milestone.
+Payment/settlement, cancellation, legacy-history adoption, company/loyalty workflows
+and general UI polish remain deliberately deferred. Memory-only retry keys remain unavailable after closing the page. #127 now
+provides an owner-scoped list to find existing supported reservations without a
+reference; it does not reconstruct the key or prove a specific unknown request failed.

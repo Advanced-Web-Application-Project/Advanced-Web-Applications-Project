@@ -589,6 +589,220 @@ test(
       },
     );
     await t.test(
+      "owner list is private, bounded, stable, read-only and recovers creations without references",
+      async () => {
+        const fresh = await req("/customer/login", {
+          method: "POST",
+          body: { email: "owner@example.invalid", password },
+          headers: { "X-RIO-Customer": "1" },
+        });
+        assert.equal(fresh.status, 200);
+        const session = {
+          cookie: fresh.cookie.split(";")[0],
+          csrf: fresh.data.data.csrfToken,
+        };
+        const list = (suffix = "", identity = session) =>
+          req("/customer/reservations" + suffix, { session: identity });
+        assert.equal((await list("", null)).status, 401);
+        assert.equal(
+          (
+            await req("/customer/reservations", {
+              headers: { Cookie: "rio.staff=unrelated-staff-cookie" },
+            })
+          ).status,
+          401,
+        );
+        for (const suffix of [
+          "?userId=1",
+          "?email=owner@example.invalid",
+          "?limit=1000",
+          "?before=0",
+          "?before=-1",
+          "?before=2147483648",
+          "?before=abc",
+          "?before=1&before=2",
+          "?before[]=1",
+        ])
+          assert.equal((await list(suffix)).status, 400, suffix);
+        const unsupported = (
+          await c.query(
+            "INSERT INTO bookings(user_id,guest_email,screening_id,status,expiry_time) VALUES($1,'owner@example.invalid',$2,'expired',localtimestamp-interval '1 day') RETURNING id",
+            [users[0], sc.id],
+          )
+        ).rows[0].id;
+        const unclaimed = (
+          await c.query(
+            "INSERT INTO bookings(guest_email,screening_id,status,expiry_time) VALUES('owner@example.invalid',$1,'expired',localtimestamp-interval '1 day') RETURNING id",
+            [sc.id],
+          )
+        ).rows[0].id;
+        async function make() {
+          const show = (
+            await c.query(
+              "INSERT INTO screenings(screen_id,film_id,screening_time) SELECT screen_id,film_id,(clock_timestamp()+interval '3 days') AT TIME ZONE 'Europe/Helsinki' FROM screenings WHERE id=$1 RETURNING id",
+              [sc.id],
+            )
+          ).rows[0].id;
+          const body = {
+              screeningId: show,
+              seatId: [{ seatId: wheel[0].id, category: "child" }],
+            },
+            q = await quote(body, session);
+          assert.equal(q.status, 200);
+          const result = await reserve(
+            { ...body, expectedQuote: q.data.data.quoteFingerprint },
+            key(),
+            session,
+          );
+          assert.equal(result.status, 201);
+          return result.data.data;
+        }
+        const created = [];
+        for (let i = 0; i < 25; i++) created.push(await make());
+        // Stored state fixtures only: no provider payment was performed or claimed.
+        await c.query("UPDATE bookings SET status='paid' WHERE id=$1", [
+          created[1].bookingId,
+        ]);
+        await c.query("UPDATE bookings SET status='expired' WHERE id=$1", [
+          created[2].bookingId,
+        ]);
+        const ownedIds = async (user) =>
+          (
+            await c.query(
+              "SELECT id FROM bookings WHERE user_id=$1 AND customer_quote_snapshot IS NOT NULL ORDER BY id DESC",
+              [user],
+            )
+          ).rows.map((row) => row.id);
+        const first = await list();
+        assert.equal(first.status, 200);
+        assert.equal(first.cache, "no-store");
+        const page = first.data.data;
+        assert.equal(page.reservations.length, 20);
+        assert.equal(page.nextBefore, page.reservations.at(-1).bookingId);
+        assert.deepEqual(
+          page.reservations.map((r) => r.bookingId),
+          (await ownedIds(users[0])).slice(0, 20),
+        );
+        assert.ok(
+          page.reservations.every(
+            (r) => r.contactEmail === "owner@example.invalid",
+          ),
+        );
+        assert.ok(
+          !page.reservations.some((r) =>
+            [unsupported, unclaimed].includes(r.bookingId),
+          ),
+        );
+        const originalAmount = created[0].totalCents;
+        await c.query(
+          "UPDATE prices SET amount_cents=amount_cents+2 WHERE category='adult' AND is_current",
+        );
+        const newest = await make();
+        const before = (
+          await c.query(
+            "SELECT jsonb_agg(to_jsonb(b) ORDER BY id) AS rows FROM bookings b",
+          )
+        ).rows[0].rows;
+        const next = await list("?before=" + page.nextBefore),
+          repeat = await list("?before=" + page.nextBefore);
+        assert.equal(next.status, 200);
+        assert.deepEqual(
+          next.data.data.reservations.map((r) => r.bookingId),
+          repeat.data.data.reservations.map((r) => r.bookingId),
+        );
+        assert.equal(next.data.data.nextBefore, null);
+        const combined = [...page.reservations, ...next.data.data.reservations];
+        assert.equal(
+          new Set(combined.map((r) => r.bookingId)).size,
+          combined.length,
+        );
+        assert.ok(!combined.some((r) => r.bookingId === newest.bookingId));
+        assert.equal(
+          combined.find((r) => r.bookingId === created[0].bookingId).totalCents,
+          originalAmount,
+        );
+        assert.equal(
+          combined.find((r) => r.bookingId === created[1].bookingId)
+            .paymentStatus,
+          "paid",
+        );
+        assert.equal(
+          combined.find((r) => r.bookingId === created[2].bookingId).status,
+          "expired",
+        );
+        const refreshed = await list();
+        assert.equal(
+          refreshed.data.data.reservations[0].bookingId,
+          newest.bookingId,
+        );
+        assert.equal(
+          (await req(`/customer/reservations/${newest.bookingId}`, { session }))
+            .data.data.totalCents,
+          newest.totalCents,
+        );
+        assert.deepEqual((await list("?before=1")).data.data.reservations, []);
+        const otherExpected = await ownedIds(users[1]),
+          otherPage = await list("", other);
+        assert.equal(otherPage.status, 200);
+        assert.deepEqual(
+          otherPage.data.data.reservations.map((r) => r.bookingId),
+          otherExpected.slice(0, 20),
+        );
+        const foreignCursor = otherExpected[0] ?? 2147483647,
+          boundary = await list("?before=" + foreignCursor);
+        assert.deepEqual(
+          boundary.data.data.reservations.map((r) => r.bookingId),
+          (await ownedIds(users[0]))
+            .filter((id) => id < foreignCursor)
+            .slice(0, 20),
+        );
+        assert.equal(
+          (
+            await req(`/customer/reservations/${newest.bookingId}`, {
+              session: other,
+            })
+          ).status,
+          404,
+        );
+        assert.deepEqual(
+          (
+            await c.query(
+              "SELECT jsonb_agg(to_jsonb(b) ORDER BY id) AS rows FROM bookings b",
+            )
+          ).rows[0].rows,
+          before,
+        );
+        // In-flight old actors are rejected inside list transactions too.
+        const pool = createDatabasePool({ databaseUrl: url.href }),
+          service = createBookingsService(createBookingsRepository(pool));
+        try {
+          const row = (
+              await c.query("SELECT session_version FROM users WHERE id=$1", [
+                users[0],
+              ])
+            ).rows[0],
+            actor = createCustomerActor(
+              { id: users[0], email: "owner@example.invalid" },
+              { version: row.session_version, expiresAt: Date.now() + 60000 },
+            );
+          await c.query(
+            "UPDATE users SET customer_email_verified_at=NULL WHERE id=$1",
+            [users[0]],
+          );
+          assert.equal((await list()).status, 401);
+          await assert.rejects(service.listCustomerReservations({}, actor), {
+            code: "CUSTOMER_AUTH_REQUIRED",
+          });
+          await c.query(
+            "UPDATE users SET customer_email_verified_at=clock_timestamp() WHERE id=$1",
+            [users[0]],
+          );
+        } finally {
+          await pool.end();
+        }
+      },
+    );
+    await t.test(
       "password/session revocation and disable invalidate existing sessions",
       async () => {
         await c.query(

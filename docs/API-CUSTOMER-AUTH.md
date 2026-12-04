@@ -13,8 +13,8 @@ users store is introduced.
 
 The hierarchy is #117 (RIO-13) → #118 → #119. This milestone supplies account
 identity. Online unpaid reservations and owner receipt recovery are added by
-[#123](CUSTOMER-RESERVATIONS.md); booking history, loyalty and company workflows
-remain separate. Guest email never claims an account's bookings automatically. Staff
+[#123](CUSTOMER-RESERVATIONS.md); [#127](MY-RESERVATIONS.md) adds listing of supported owned reservations; loyalty,
+legacy history adoption and company workflows remain separate. Guest email never claims an account's bookings automatically. Staff
 provisioning, cookie, roles and city authorization remain independent.
 
 ## Configuration and local commands
@@ -169,8 +169,10 @@ are rejected. See [the reconciliation procedure](FILM-RECONCILIATION.md).
 
 The retained local upgrade was backed up and rehearsed on a restored isolated
 copy. Original business/audit fields and ledger entries match before/after.
-Its ledger now contains 17 rows: 16 canonical migrations and the retained
-alternate 0014 entry. Normal rerun applies nothing. No shared/CSC/deployed
+That 0015–0016 upgrade produced 17 ledger rows: 16 canonical migrations and the
+retained alternate 0014 entry. The subsequent explicitly approved 0017 upgrade
+now brings it to 18 entries; original records/ledger/sequence states matched and
+normal rerun applies nothing. No shared/CSC/deployed
 upgrade was performed. The other #59 worktree's source remains unchanged;
 older migration runners that do not include 0016 must not be used against the
 upgraded database until the branches are integrated.

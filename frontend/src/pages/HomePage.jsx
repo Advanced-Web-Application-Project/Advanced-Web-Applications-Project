@@ -1,7 +1,8 @@
 import { useContext, useState } from "react";
 import CheckoutOptions, {
-  ReceiptLookupSlot,
+  CustomerReservationsSlot,
 } from "../features/bookings/components/CheckoutOptions.jsx";
+import { MyReservationsLink } from "../features/bookings/components/MyReservations.jsx";
 import Icon from "../shared/components/Icon.jsx";
 import SelectionSummary from "../features/seats/components/SelectionSummary.jsx";
 import SeatSelection from "../features/seats/components/SeatSelection.jsx";
@@ -11,11 +12,17 @@ import { CustomerSessionContext } from "../features/account/CustomerSessionConte
 
 function CustomerAccountSlot() {
   const sessionModel = useContext(CustomerSessionContext);
-  return sessionModel ? <CustomerAccount /> : null;
+  return sessionModel ? (
+    <>
+      <CustomerAccount />
+      <MyReservationsLink />
+    </>
+  ) : null;
 }
 
 export default function HomePage({ accountLink }) {
   const [checkout, setCheckout] = useState(null);
+  const [reservationRevision, setReservationRevision] = useState(0);
   const [browseChoices, setBrowseChoices] = useState(undefined);
   return (
     <>
@@ -35,7 +42,6 @@ export default function HomePage({ accountLink }) {
       </header>
       <main id="main" className="shell">
         {accountLink}
-        <ReceiptLookupSlot />
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
             <p className="eyebrow">Good films. Great company.</p>
@@ -67,6 +73,7 @@ export default function HomePage({ accountLink }) {
         {checkout ? (
           <CheckoutOptions
             context={checkout}
+            onReserved={() => setReservationRevision((n) => n + 1)}
             onBack={() => {
               setBrowseChoices({
                 cityId: checkout.city.id,
@@ -104,6 +111,7 @@ export default function HomePage({ accountLink }) {
             )}
           />
         )}
+        <CustomerReservationsSlot revision={reservationRevision} />
       </main>
       <footer className="site-footer shell">
         <span className="footer-brand">RIO</span>

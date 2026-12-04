@@ -399,8 +399,8 @@ retry identity, immutable quoted history and an exact staff expiry instant.
 All existing fields/IDs/charged values are retained; no backfill/repricing occurs.
 A row-aware `booking_blocks_place` overload preserves legacy wall-time semantics
 and handles exact staff deadlines, with existing allocation guards updated in
-the new migration. It is verified only on disposable PostgreSQL 18; retained
-local/CSC/shared databases are not silently upgraded.
+the new migration. The retained local database now includes it through explicitly approved
+upgrades; shared/CSC changes are not implied.
 
 ## Customer accounts and history reconciliation — migrations 0015–0016 (#119)
 
@@ -438,6 +438,10 @@ quote/retry identity and exact expiry columns. No account/contact email backfill
 or charged-value rewrite occurs. The shared occupancy predicate and staff booking
 reads support customer, staff and legacy deadline semantics consistently.
 See [the data contract and guarded commands](../docs/CUSTOMER-RESERVATIONS.md).
-Only disposable verification databases have been upgraded to 0017; the retained
-local database still has its previously approved 0015–0016 upgrade. Back up and
-verify the intended target before a separately authorized retained/shared upgrade.
+The user subsequently approved the retained local 0017 upgrade on 4 December
+2026. A private custom-format backup restored successfully; rehearsal and the
+actual upgrade preserved all original table fingerprints, sequence states,
+charged values and ledger entries. Only 0017 was applied, rerun applied nothing,
+and 18 ledger entries remain (17 canonical plus retained alternate 0014).
+No shared/CSC/deployed database was changed. #127 reuses the existing owner/ID
+index and adds no migration. See [current verification](../docs/MY-RESERVATIONS-VERIFICATION.md).

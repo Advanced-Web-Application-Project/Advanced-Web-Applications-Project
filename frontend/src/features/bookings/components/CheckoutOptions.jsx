@@ -1,12 +1,11 @@
 import { useContext, useState, useSyncExternalStore } from "react";
 import { CustomerSessionContext } from "../../account/CustomerSessionContext.js";
 import GuestCheckout from "./GuestCheckout.jsx";
-import CustomerReservation, {
-  CustomerReceiptLookup,
-} from "./CustomerReservation.jsx";
-export function ReceiptLookupSlot() {
+import CustomerReservation from "./CustomerReservation.jsx";
+import MyReservations from "./MyReservations.jsx";
+export function CustomerReservationsSlot({ revision }) {
   const model = useContext(CustomerSessionContext);
-  return model ? <CustomerReceiptLookup /> : null;
+  return model ? <MyReservations key={revision} /> : null;
 }
 export default function CheckoutOptions(props) {
   const model = useContext(CustomerSessionContext);

@@ -222,8 +222,22 @@ verified email automatically. Review categories, server prices and deadline,
 confirm the unpaid booking, then retain its reference. On reload, **Find your
 reservation** retrieves an owner-authorized receipt. The existing guest checkout
 and five-minute holds remain available. The backend requires migration 0017;
-this migration has only been tested on disposable databases so far.
+the retained local database was subsequently backed up, rehearsed on a restored
+copy and explicitly upgraded to 0017 on 4 December 2026. Shared/deployed adoption
+remains separate.
 See [reservation recovery and API limits](../docs/CUSTOMER-RESERVATIONS.md) and
 [verification](../docs/CUSTOMER-RESERVATIONS-VERIFICATION.md). Keep an uncertain
 confirmation page open to retry the same private request; no browser storage
 journal or general booking history is introduced in this milestone.
+
+## My reservations (#127)
+
+The signed-in header links to **My reservations** below browsing/checkout.
+The list shows 20 newest supported account-owned online reservations; load older
+pages, refresh, or open an existing receipt. Sign-out/account changes hide private
+results and invalidate late replies. Creation refreshes the list only after an
+acknowledged success; unknown results do not trigger allocation replay. Manual
+reference lookup remains available within the section. Responsive presentation
+and receipt rendering reuse the existing customer UI.
+See [API/recovery details](../docs/MY-RESERVATIONS.md) and
+[focused tests and real browser evidence](../docs/MY-RESERVATIONS-VERIFICATION.md).
