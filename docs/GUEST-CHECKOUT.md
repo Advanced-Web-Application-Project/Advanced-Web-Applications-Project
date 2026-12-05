@@ -1,6 +1,13 @@
 # Guest checkout review and unpaid holds — #29 milestone
 
-## Confirmed scope
+## Current payment extension
+
+The original milestone below describes the 20 November unpaid-hold delivery.
+Guest Stripe sandbox payment now extends it; see [payment contracts, setup and
+verification](GUEST-PAYMENTS.md). Historical unpaid-only verification remains
+valid for that earlier milestone and is not evidence of provider payment.
+
+## Original confirmed scope
 
 Email is the only contact field. Currency is EUR, with approved isolated local
 demo prices of €12 adult and €6 child (20 November 2026). Child means age 12 or

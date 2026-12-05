@@ -3,6 +3,7 @@ import CheckoutOptions, {
   CustomerReservationsSlot,
 } from "../features/bookings/components/CheckoutOptions.jsx";
 import { MyReservationsLink } from "../features/bookings/components/MyReservations.jsx";
+import PaymentReceipt from "../features/payments/components/PaymentReceipt.jsx";
 import Icon from "../shared/components/Icon.jsx";
 import SelectionSummary from "../features/seats/components/SelectionSummary.jsx";
 import SeatSelection from "../features/seats/components/SeatSelection.jsx";
@@ -21,6 +22,9 @@ function CustomerAccountSlot() {
 }
 
 export default function HomePage({ accountLink }) {
+  const [paymentId, setPaymentId] = useState(() =>
+    new URLSearchParams(window.location.search).get("payment"),
+  );
   const [checkout, setCheckout] = useState(null);
   const [reservationRevision, setReservationRevision] = useState(0);
   const [browseChoices, setBrowseChoices] = useState(undefined);
@@ -70,7 +74,17 @@ export default function HomePage({ accountLink }) {
             <span className="art-note">Lights down. Stories on.</span>
           </div>
         </section>
-        {checkout ? (
+        {paymentId ? (
+          <PaymentReceipt
+            id={paymentId}
+            onBack={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.delete("payment");
+              window.history.replaceState(null, "", url);
+              setPaymentId(null);
+            }}
+          />
+        ) : checkout ? (
           <CheckoutOptions
             context={checkout}
             onReserved={() => setReservationRevision((n) => n + 1)}

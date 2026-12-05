@@ -125,23 +125,24 @@ test(
               "0015_reconcile_film_administration.sql",
               "0016_customer_accounts.sql",
               "0017_customer_reservations.sql",
+              "0018_guest_payments.sql",
             ],
             previouslyApplied: 0,
           });
           const schema = await inspectDatabase(url);
           assert.deepEqual(schema.missingTables, []);
-          assert.equal(schema.tables.length, 19);
+          assert.equal(schema.tables.length, 21);
           assert.equal(
             schema.constraints.filter((row) => row.type === "f").length,
-            20,
+            22,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "c").length,
-            34,
+            37,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "p").length,
-            19,
+            21,
           );
           assert.deepEqual(
             schema.triggers.map((row) => [row.name, row.enabled]),
@@ -350,7 +351,7 @@ test(
           const records = await snapshot();
           assert.deepEqual(await migrate(url), {
             applied: [],
-            previouslyApplied: 17,
+            previouslyApplied: 18,
           });
           assert.deepEqual(await snapshot(), records);
           assert.equal(
@@ -377,7 +378,7 @@ test(
                 "SELECT count(*)::int AS count FROM rio_schema_migrations",
               )
             ).rows[0].count,
-            17,
+            18,
           );
           console.log(
             "Schema evidence: current migrations preserve linked IDs on rerun.",
@@ -393,9 +394,9 @@ test(
           const results = await Promise.all([migrate(url), migrate(url)]);
           assert.equal(
             results.reduce((count, result) => count + result.applied.length, 0),
-            17,
+            18,
           );
-          assert.equal((await inspectDatabase(url)).tables.length, 19);
+          assert.equal((await inspectDatabase(url)).tables.length, 21);
         });
       },
     );

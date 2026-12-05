@@ -1,4 +1,5 @@
 import express from "express";
+import { registerPayments } from "./features/payments/paymentsRoutes.js";
 import cors from "cors";
 import registerApiRoutes from "../api.js";
 import { registerCustomerAuthRoutes } from "./features/customer/customerAuthRoutes.js";
@@ -9,6 +10,7 @@ export function createApp({
   frontendUrl,
   staff = null,
   customer = null,
+  payments = null,
 }) {
   const app = express();
   const boundary = (config) =>
@@ -31,6 +33,8 @@ export function createApp({
       exposedHeaders: ["Retry-After"],
     }),
   );
+  const paymentService = registerPayments(app, pool, payments, frontendUrl);
+  app.locals.payments = paymentService;
   app.use("/api/customer", express.json({ limit: "4kb" }));
   app.use("/api/staff", express.json({ limit: "4kb" }));
   app.use(express.json());
@@ -38,12 +42,16 @@ export function createApp({
   const customerAuth = registerCustomerAuthRoutes(app, pool, customer);
   app.locals.closeStaffAuth = staffAuth.close;
   app.locals.closeAuth = async () => {
-    await Promise.all([staffAuth.close(), customerAuth.close()]);
+    await Promise.all([
+      staffAuth.close(),
+      customerAuth.close(),
+      paymentService?.close(),
+    ]);
   };
   registerApiRoutes(app, pool, { staffAuth, customerAuth });
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
-    if (/^\/api\/(customer|staff)(\/|$)/.test(req.path))
+    if (/^\/api\/(customer|staff|payments)(\/|$)/.test(req.path))
       res.set("Cache-Control", "no-store");
     const status =
       error.type === "entity.parse.failed"

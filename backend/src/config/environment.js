@@ -1,3 +1,4 @@
+import { readStripeEnvironment } from "./stripeConfig.js";
 import { readCustomerMailEnvironment } from "./customerMailConfig.js";
 import { isIP } from "node:net";
 
@@ -56,6 +57,7 @@ export function readEnvironment(environment = process.env) {
     frontendUrl: readHttpOrigin(environment.FRONTEND_URL),
     staff: readStaffEnvironment(environment),
     customer: readCustomerEnvironment(environment),
+    payments: readStripeEnvironment(environment),
     port,
   };
 }

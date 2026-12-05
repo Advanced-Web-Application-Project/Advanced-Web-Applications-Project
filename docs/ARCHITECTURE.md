@@ -277,3 +277,13 @@ Customer `features/bookings/` owns My reservations, abortable session-scoped lis
 and detail hooks, response checks and shared receipt presentation. Home composes
 this UI and invalidates its list after acknowledged creation. Backend ownership
 is independent of contact email. See [the list contract](MY-RESERVATIONS.md).
+
+## Guest payment extension (#41)
+
+`backend/src/features/payments/` owns Stripe Session creation, signed raw-body
+notifications, payment/event persistence and restart recovery. It uses the
+bookings service's deliberate transaction interface for ownership, lock order
+and paid/expired transitions. Provider HTTP stays outside database transactions.
+`frontend/src/features/payments/` owns hosted-checkout handoff and private return
+receipts, composed by guest checkout and HomePage. See [payment contracts and
+verification](GUEST-PAYMENTS.md), including the approved late-payment refund policy.

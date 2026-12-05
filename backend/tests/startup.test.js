@@ -32,6 +32,7 @@ test("configuration requires a PostgreSQL database and an explicit frontend orig
     frontendUrl: environment.FRONTEND_URL,
     staff: null,
     customer: null,
+    payments: null,
     port: 3000,
   });
   for (const databaseUrl of [

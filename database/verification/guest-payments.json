@@ -1,0 +1,37 @@
+{
+  "verifiedOn": "2026-12-05",
+  "environment": "RIO Cinema sandbox; isolated local PostgreSQL 18; no real money",
+  "successfulPurchase": {
+    "capacity": 100,
+    "places": ["2", "W1"],
+    "categories": ["adult", "child"],
+    "totalCents": 1800,
+    "currency": "EUR",
+    "bookingPaid": true,
+    "actualSignedEventStored": true,
+    "declinedCardThenRetryObserved": true,
+    "receiptReloadObserved": true
+  },
+  "latePurchase": {
+    "capacity": 200,
+    "totalCents": 1800,
+    "fixtureDeadlineAdvanced": true,
+    "bookingRemainsExpired": true,
+    "actualStripeRefundSucceeded": true,
+    "matchingRefundCount": 1
+  },
+  "restartRecovery": {
+    "simulatedLostLocalRefundAcknowledgement": true,
+    "existingProviderRefundRecovered": true
+  },
+  "replay": {
+    "actualProviderEventReplayedWithLocalTestSignature": true,
+    "httpStatus": 200,
+    "storedEventCount": 1
+  },
+  "responsive": {
+    "receiptViewportWidth": 390,
+    "pageOverflow": false
+  },
+  "deployed": false
+}
