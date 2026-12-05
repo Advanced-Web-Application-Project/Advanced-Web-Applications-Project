@@ -174,8 +174,8 @@ Services may call another feature's service through a deliberate interface. Avoi
 `database/` contains schema migrations and seed data, not a running database or database credentials. The runtime PostgreSQL connection belongs in `backend/src/config/`; queries belong in feature repositories. Choose a migration tool when database work starts and document its commands in the README.
 
 Use database constraints and transactions alongside service validation to preserve consistency. For bookings, concurrent requests must not be able to allocate the same place twice; checking availability in React is insufficient. Five-minute guest checkout holds and stored-deadline availability are now
-implemented; see [guest checkout](GUEST-CHECKOUT.md). Future reservation creation
-remains a separate feature.
+implemented; see [guest checkout](GUEST-CHECKOUT.md). Staff-assisted and authenticated customer unpaid reservations now reuse this
+allocation foundation; see [customer reservations](CUSTOMER-RESERVATIONS.md).
 
 Payment-provider calls and event handling belong in the backend payments feature. Provider secrets stay on the server. The backlog permits a temporary payment simulation while integration is pending; simulation must remain distinguishable from confirmed provider payment. Do not treat a browser redirect as proof of payment.
 
@@ -232,3 +232,48 @@ or backend booking logic is duplicated into the staff UI.
 `features/prices/` owns administrator pricing writes and public/protected projections.
 Checkout reuses the authoritative current adult setting; React owns only a draft
 and preview. See [pricing contracts and history-safe migration](PRICE-ADMINISTRATION.md).
+
+## Implemented customer identity — Day 1, #119
+
+`backend/src/features/customer/` owns registration, verified customer sessions,
+activation/recovery proof transactions and configured SMTP delivery. It reuses
+PostgreSQL `users` and the established scrypt format, now owned by
+`backend/src/shared/security/passwordHash.js`. Staff and customer feature policies
+validate separately before using that shared hash/verifier. Sessions, attempt
+buckets and hashed proofs use separate customer tables in migration 0016. Migration 0015 reconciles the two known
+film histories without changing their original applied records.
+`frontend/src/features/account/` owns the header account form, recovery/activation
+screens and in-memory session model. Browsing and guest checkout remain usable
+without accounts; no guest-email ownership inference is introduced.
+
+Email verification before activation and SMTP with local testing are confirmed
+3 December 2026 decisions. They override the older `feature/user-login` immediate
+activation implementation. See [the customer auth contract](API-CUSTOMER-AUTH.md).
+Staff operations continue using their existing independent session/authorization
+services; prices and allocation logic remain shared backend authorities.
+
+## Customer-owned reservations — #123
+
+Customer auth exports its reusable current-session and CSRF enforcement. A
+branded customer actor passes to the bookings service, which rechecks current
+identity and absolute session expiry under a user lock. Customer and staff
+review/create methods share the reservation transaction path and ticket writer;
+only authorization, owner/contact provenance and private retry namespace differ.
+Migration 0017 adds immutable customer snapshots and exact deadline semantics to
+the existing row-aware occupancy predicate. Public guest contracts are retained.
+Customer `features/bookings/` owns checkout choices, customer review/receipt and
+credentialed transport. It composes the existing account session model and UI
+styles. Pages compose these features; shared frontend code does not import them.
+See [the API/data/recovery contract](CUSTOMER-RESERVATIONS.md).
+
+## Customer reservation list — #127
+
+The booking feature adds a current-customer list method using the same trusted
+actor lock and immutable receipt projector as single-reference recovery. SQL
+always applies owner ID and the supported snapshot predicate; bounded strict-ID
+pagination uses the existing 0017 index. Reads derive expiry from stored instants
+and never allocate, reprice, settle or rewrite history. No schema change is needed.
+Customer `features/bookings/` owns My reservations, abortable session-scoped list
+and detail hooks, response checks and shared receipt presentation. Home composes
+this UI and invalidates its list after acknowledged creation. Backend ownership
+is independent of contact email. See [the list contract](MY-RESERVATIONS.md).

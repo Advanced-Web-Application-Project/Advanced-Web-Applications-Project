@@ -1,12 +1,27 @@
 import express from "express";
 import cors from "cors";
 import registerApiRoutes from "../api.js";
+import { registerCustomerAuthRoutes } from "./features/customer/customerAuthRoutes.js";
 import { registerStaffAuthRoutes } from "./features/staff/staffAuthRoutes.js";
 
-export function createApp({ pool, frontendUrl, staff = null }) {
+export function createApp({
+  pool,
+  frontendUrl,
+  staff = null,
+  customer = null,
+}) {
   const app = express();
-  if (staff?.trustProxyCidrs) app.set("trust proxy", staff.trustProxyCidrs);
-  else if (staff?.trustProxyHops) app.set("trust proxy", staff.trustProxyHops);
+  const boundary = (config) =>
+    config?.trustProxyCidrs
+      ? "cidrs:" + [...config.trustProxyCidrs].sort().join(",")
+      : "hops:" + (config?.trustProxyHops ?? 0);
+  if (staff && customer && boundary(staff) !== boundary(customer))
+    throw Error(
+      "Staff and customer auth must use the same trusted proxy boundary",
+    );
+  const proxy = staff ?? customer;
+  if (proxy?.trustProxyCidrs) app.set("trust proxy", proxy.trustProxyCidrs);
+  else if (proxy?.trustProxyHops) app.set("trust proxy", proxy.trustProxyHops);
   const origins = new Set([frontendUrl, staff?.origin].filter(Boolean));
   app.use(
     cors({
@@ -16,13 +31,20 @@ export function createApp({ pool, frontendUrl, staff = null }) {
       exposedHeaders: ["Retry-After"],
     }),
   );
+  app.use("/api/customer", express.json({ limit: "4kb" }));
   app.use("/api/staff", express.json({ limit: "4kb" }));
   app.use(express.json());
   const staffAuth = registerStaffAuthRoutes(app, pool, staff);
+  const customerAuth = registerCustomerAuthRoutes(app, pool, customer);
   app.locals.closeStaffAuth = staffAuth.close;
-  registerApiRoutes(app, pool, { staffAuth });
+  app.locals.closeAuth = async () => {
+    await Promise.all([staffAuth.close(), customerAuth.close()]);
+  };
+  registerApiRoutes(app, pool, { staffAuth, customerAuth });
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
+    if (/^\/api\/(customer|staff)(\/|$)/.test(req.path))
+      res.set("Cache-Control", "no-store");
     const status =
       error.type === "entity.parse.failed"
         ? 400

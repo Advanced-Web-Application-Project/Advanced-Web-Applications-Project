@@ -53,7 +53,7 @@ redesign remain future work.
 ## Booking allocation safeguards
 
 The corrected booking API creates owned five-minute unpaid holds and retains
-history on release. Current runtime pricing requires migrations through 0012; staff provisioning and
+history on release. Current backend code requires the complete migration set through 0017 before serving requests; staff provisioning and
 sessions also require 0009–0010. Read [pricing migration safety](docs/PRICE-ADMINISTRATION.md) before upgrading past 0010. Apply current migrations only to the
 explicit development target described in the database guide.
 See [the contract, verification and remaining work](docs/BOOKING-SAFEGUARDS.md).
@@ -204,3 +204,39 @@ For the #67/#47 manifest corrections, required external runtime/webhook objects,
 proxy trust, explicit image promotion and remaining Rahti checks, follow the
 [operator handoff](docs/STAFF-DEPLOYMENT-HANDOFF.md). Local checks do not establish
 a deployed release. Do not apply all of `k8s/` or modify shared databases by assumption.
+
+## Customer accounts (#119)
+
+Customer header registration now requires email activation; sign-in/out and
+single-use emailed password reset use separate server-managed customer sessions.
+Guest checkout remains available. Configure the separate customer secret, SMTP
+and the exact frontend origin using [the account guide](docs/API-CUSTOMER-AUTH.md).
+Migration 0015 reconciles the known alternate film history; migration 0016 adds
+customer accounts and seeds no account. On 4 December 2026 the user approved the
+backed-up retained local upgrade, verified first on a restored isolated copy.
+Original business/audit fields and ledger entries were preserved. Shared/CSC
+rollout remains separate.
+[Verification](docs/CUSTOMER-ACCOUNTS-VERIFICATION.md) distinguishes local fixture
+email/HTTP/browser evidence from external delivery and deployment still pending.
+
+## Customer unpaid reservations (#123)
+
+Verified customers can choose **Reserve now, pay later** at checkout, review the
+server quote, and confirm an eligible 1–5-place reservation. Contact uses their
+verified email and ownership uses their account ID. **Find your reservation**
+retrieves an owned unpaid receipt by reference after reload. Three hours is the
+creation cutoff; expiry is two hours before showtime. Guest checkout remains
+available. Read [the contract and migration requirement](docs/CUSTOMER-RESERVATIONS.md)
+and [verification/limitations](docs/CUSTOMER-RESERVATIONS-VERIFICATION.md).
+The user subsequently approved the backed-up retained local 0017 upgrade on
+4 December 2026; original records and history were preserved. Shared/CSC/deployed
+verification remains separate.
+
+## My reservations (#127)
+
+Signed-in customers can use **My reservations** to browse their own online
+reservations, load older pages and open the existing receipts without knowing a
+reference. New acknowledged reservations refresh the list; guest/staff bookings
+are not claimed by matching email. No new migration is needed beyond 0017.
+See [the list/API contract](docs/MY-RESERVATIONS.md) and
+[verification and remaining limits](docs/MY-RESERVATIONS-VERIFICATION.md).

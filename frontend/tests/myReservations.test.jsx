@@ -1,0 +1,364 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ReservationReceipt } from "../src/features/bookings/components/CustomerReservation.jsx";
+import MyReservations from "../src/features/bookings/components/MyReservations.jsx";
+import { CustomerSessionContext } from "../src/features/account/CustomerSessionContext.js";
+import { readReservationPage } from "../src/features/bookings/services/customerReservationService.js";
+import { response, deferred } from "./fixtures/seatData.js";
+const session = {
+    user: { id: 1, email: "owner@example.invalid" },
+    expiresAt: "2030-01-03T12:00Z",
+    csrfToken: "a".repeat(43),
+  },
+  asOf = "2030-01-01T12:00:00.000Z";
+function receipt(id, extra = {}) {
+  return {
+    bookingId: id,
+    screeningId: 1,
+    screenId: 1,
+    filmId: 1,
+    filmTitle: `Movie ${id}`,
+    cityName: "Oulu",
+    currency: "EUR",
+    screeningTime: "2030-01-02T12:00Z",
+    expiresAt: "2030-01-02T10:00Z",
+    asOf,
+    createdAt: asOf,
+    status: "reserved",
+    paymentStatus: "unpaid",
+    contactEmail: session.user.email,
+    totalCents: 1800,
+    tickets: [
+      {
+        seatId: 2,
+        displayLabel: "2",
+        isWheelchair: false,
+        category: "adult",
+        amountCharged: 1200,
+      },
+      {
+        seatId: 101,
+        displayLabel: "W1",
+        isWheelchair: true,
+        category: "child",
+        amountCharged: 600,
+      },
+    ],
+    ...extra,
+  };
+}
+const page = (reservations, nextBefore = null) => ({
+  reservations,
+  nextBefore,
+  asOf,
+});
+const failure = (status, code, error) => ({
+  ok: false,
+  status,
+  json: async () => ({ success: false, code, error }),
+});
+function setup({
+  list = () => response(page([receipt(40)])),
+  getReceipt = (id) => response(receipt(id)),
+} = {}) {
+  let state = { status: "authenticated", session };
+  const listeners = new Set(),
+    calls = [];
+  const model = {
+    getSnapshot: () => state,
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    check: vi.fn(),
+    change(next) {
+      state = next;
+      for (const fn of listeners) fn();
+    },
+  };
+  const fetch = vi.fn((url, options) => {
+    const path = new URL(url, "http://local"),
+      match = /\/reservations\/(\d+)$/.exec(path.pathname);
+    calls.push({ url, options });
+    return match
+      ? getReceipt(Number(match[1]), options)
+      : list(path.searchParams.get("before"), options);
+  });
+  vi.stubGlobal("fetch", fetch);
+  const view = render(
+    <CustomerSessionContext.Provider value={model}>
+      <MyReservations />
+    </CustomerSessionContext.Provider>,
+  );
+  return { model, calls, fetch, ...view };
+}
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+test("loading, empty history and bounded credentialed read", async () => {
+  const pending = deferred(),
+    { calls } = setup({ list: () => pending.promise });
+  expect(screen.getByText("Loading reservations…")).toBeTruthy();
+  await act(async () => pending.resolve(response(page([]))));
+  expect(screen.getByText(/No online reservations yet/)).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Load more reservations" }),
+  ).toBeNull();
+  expect(calls[0].options.method).toBe("GET");
+  expect(calls[0].options.credentials).toBe("include");
+  expect(calls[0].options.cache).toBe("no-store");
+  expect(calls[0].options.body).toBeUndefined();
+});
+test("list opens the existing owned receipt and restores keyboard focus", async () => {
+  const user = userEvent.setup(),
+    { calls } = setup();
+  const open = await screen.findByRole("button", {
+    name: "Open receipt for reservation 40",
+  });
+  await user.click(open);
+  await screen.findByRole("heading", { name: "Reservation #40" });
+  expect(screen.getByText(/Reserved — unpaid. No payment/)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Reservation receipt" })).toBe(
+    document.activeElement,
+  );
+  expect(calls.some((c) => c.url === "/api/customer/reservations/40")).toBe(
+    true,
+  );
+  expect(calls.every((c) => c.options.method === "GET")).toBe(true);
+  await user.click(
+    screen.getByRole("button", { name: "Back to reservations" }),
+  );
+  expect(screen.queryByRole("heading", { name: "Reservation #40" })).toBeNull();
+  expect(document.activeElement).toBe(open);
+});
+test("pagination appends once, refresh discards old pages and discovers new records", async () => {
+  const user = userEvent.setup();
+  let latest = false;
+  setup({
+    list: (before) =>
+      response(
+        before
+          ? page(Array.from({ length: 5 }, (_, i) => receipt(20 - i)))
+          : page(
+              Array.from({ length: 20 }, (_, i) =>
+                receipt((latest ? 41 : 40) - i),
+              ),
+              latest ? 22 : 21,
+            ),
+      ),
+  });
+  await screen.findByText("Movie 40");
+  await user.click(
+    screen.getByRole("button", { name: "Load more reservations" }),
+  );
+  await screen.findByText("Showing 25 reservations.");
+  expect(
+    screen.getAllByRole("button", { name: /Open receipt for reservation/ }),
+  ).toHaveLength(25);
+  expect(
+    screen.queryByRole("button", { name: "Load more reservations" }),
+  ).toBeNull();
+  latest = true;
+  await user.click(
+    screen.getByRole("button", { name: "Refresh reservations" }),
+  );
+  await screen.findByText("Movie 41");
+  expect(screen.queryByText("Movie 16")).toBeNull();
+  expect(
+    screen.getAllByRole("button", { name: /Open receipt for reservation/ }),
+  ).toHaveLength(20);
+});
+test("failed incremental loading keeps the first page and retries the same cursor", async () => {
+  const user = userEvent.setup();
+  let nextCalls = 0;
+  const cursors = [];
+  setup({
+    list: (before) => {
+      cursors.push(before);
+      if (!before)
+        return response(
+          page(
+            Array.from({ length: 20 }, (_, i) => receipt(40 - i)),
+            21,
+          ),
+        );
+      if (!nextCalls++)
+        return failure(503, "UNAVAILABLE", "Temporarily unavailable");
+      return response(page([receipt(20)]));
+    },
+  });
+  await screen.findByText("Movie 40");
+  await user.click(
+    screen.getByRole("button", { name: "Load more reservations" }),
+  );
+  await screen.findByText("Temporarily unavailable");
+  expect(screen.getByText("Movie 40")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Retry reservations" }));
+  await screen.findByText("Showing 21 reservations.");
+  expect(cursors).toEqual([null, "21", "21"]);
+  expect(
+    screen.getAllByRole("button", { name: /Open receipt for reservation/ }),
+  ).toHaveLength(21);
+});
+test("initial list failures have an explicit retry without allocating anything", async () => {
+  const user = userEvent.setup();
+  let count = 0;
+  const { calls } = setup({
+    list: () =>
+      count++
+        ? response(page([receipt(40)]))
+        : Promise.reject(new TypeError("offline")),
+  });
+  await screen.findByText("offline");
+  await user.click(screen.getByRole("button", { name: "Retry reservations" }));
+  await screen.findByText("Movie 40");
+  expect(calls.every((c) => c.options.method === "GET")).toBe(true);
+});
+test("logout hides old list and a late receipt cannot appear for another account", async () => {
+  const user = userEvent.setup(),
+    pending = deferred(),
+    { model } = setup({
+      getReceipt: () => pending.promise,
+      list: (_before, options) =>
+        response(
+          page(
+            options.headers["X-CSRF-Token"] === session.csrfToken
+              ? [receipt(40)]
+              : [],
+          ),
+        ),
+    });
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Open receipt for reservation 40",
+    }),
+  );
+  act(() => model.change({ status: "anonymous", session: null }));
+  expect(screen.queryByText("Movie 40")).toBeNull();
+  act(() =>
+    model.change({
+      status: "authenticated",
+      session: {
+        ...session,
+        user: { id: 2, email: "other@example.invalid" },
+        csrfToken: "b".repeat(43),
+      },
+    }),
+  );
+  await act(async () => pending.resolve(response(receipt(40))));
+  await screen.findByText(/No online reservations yet/);
+  expect(screen.queryByRole("heading", { name: "Reservation #40" })).toBeNull();
+  expect(screen.queryByText(/owner@example.invalid/)).toBeNull();
+});
+test("background checks hide private data then safely revalidate the same account", async () => {
+  const { model } = setup();
+  await screen.findByText("Movie 40");
+  act(() => model.change({ status: "checking", session }));
+  expect(screen.queryByText("Movie 40")).toBeNull();
+  act(() => model.change({ status: "authenticated", session: { ...session } }));
+  await screen.findByText("Movie 40");
+});
+test("protected 401 asks the session model to revalidate without replaying writes", async () => {
+  const { model, calls } = setup({
+    list: () => failure(401, "CUSTOMER_AUTH_REQUIRED", "Sign in again"),
+  });
+  await screen.findByText("Sign in again");
+  expect(model.check).toHaveBeenCalledTimes(1);
+  expect(calls).toHaveLength(1);
+  expect(calls[0].options.method).toBe("GET");
+});
+test("receipt errors support retry and never show another reference's data", async () => {
+  const user = userEvent.setup();
+  let count = 0;
+  setup({
+    getReceipt: () => (count++ ? response(receipt(40)) : response(receipt(99))),
+  });
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Open receipt for reservation 40",
+    }),
+  );
+  await screen.findByText(/receipt could not be verified/);
+  expect(screen.queryByRole("heading", { name: "Reservation #99" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Retry receipt" }));
+  await screen.findByRole("heading", { name: "Reservation #40" });
+});
+test("list distinguishes stored paid and expired states and uses server time for elapsed deadlines", async () => {
+  vi.useFakeTimers();
+  setup({
+    list: () =>
+      response(
+        page([
+          receipt(40, { expiresAt: "2030-01-01T12:00:01Z" }),
+          receipt(39, { status: "paid", paymentStatus: "paid" }),
+          receipt(38, { status: "expired" }),
+        ]),
+      ),
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(screen.getByText("Reserved — unpaid")).toBeTruthy();
+  expect(screen.getByText("Paid")).toBeTruthy();
+  expect(screen.getAllByText("Expired")).toHaveLength(1);
+  await act(async () => vi.advanceTimersByTime(2000));
+  expect(screen.getAllByText("Expired")).toHaveLength(2);
+});
+test("malformed, duplicate, unordered and oversized pages fail closed", () => {
+  const rows = Array.from({ length: 20 }, (_, i) => receipt(40 - i));
+  expect(readReservationPage(page(rows, 21)).reservations).toHaveLength(20);
+  for (const bad of [
+    page([receipt(1), receipt(2)]),
+    page([receipt(2), receipt(2)]),
+    page(rows, 22),
+    page([receipt(20)], 20),
+    page([...rows, receipt(20)]),
+    { ...page([]), nextBefore: undefined },
+  ])
+    expect(() => readReservationPage(bad)).toThrow();
+  expect(() => readReservationPage(page([receipt(30)]), 21)).toThrow();
+});
+
+test("an initial list reply cannot restore the previous account after a switch", async () => {
+  const pending = deferred();
+  const { model } = setup({
+    list: (_before, options) =>
+      options.headers["X-CSRF-Token"] === session.csrfToken
+        ? pending.promise
+        : response(page([])),
+  });
+  act(() =>
+    model.change({
+      status: "authenticated",
+      session: {
+        ...session,
+        user: { id: 2, email: "other@example.invalid" },
+        csrfToken: "b".repeat(43),
+      },
+    }),
+  );
+  await screen.findByText(/No online reservations yet/);
+  await act(async () => pending.resolve(response(page([receipt(40)]))));
+  expect(screen.queryByText("Movie 40")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Open receipt for reservation 40" }),
+  ).toBeNull();
+});
+
+test("a reopened receipt does not restart its server-based expiry clock", async () => {
+  vi.useFakeTimers();
+  const stored = receipt(40, {
+    expiresAt: "2030-01-01T12:00:01Z",
+    receivedAt: performance.now(),
+  });
+  const view = render(<ReservationReceipt receipt={stored} />);
+  await act(async () => vi.advanceTimersByTime(2000));
+  view.unmount();
+  render(<ReservationReceipt receipt={stored} />);
+  expect(
+    screen.getByText(/Expired — your places are no longer reserved/),
+  ).toBeTruthy();
+});

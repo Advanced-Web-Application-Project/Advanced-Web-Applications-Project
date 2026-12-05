@@ -29,6 +29,31 @@ day. All ten are reachable in the movie selector before the presentation.
 | Clayface                                 | 2026-11-29 | 109 min |
 | You Can See Everything                   | 2026-11-30 | 175 min |
 
+## Current retained-local schedule — 4 December 2026
+
+The original November schedule above is historical. The user approved appending
+120 local demo screenings for **4–13 December 2026**, at the same
+12:00/16:00/20:00 Helsinki times across all four screens. Existing ten movies were
+reused through `seedPresentationScreenings`; no TMDB request, metadata refresh,
+price change, inventory reset or schema change occurred. First demo is now
+**Hope → 4 December → 12:00/16:00/20:00** in either city/capacity.
+
+A private backup restored successfully, the restored-copy schedule was rehearsed,
+and repeat runs added zero duplicates. All existing rows matched their original
+fingerprints; only 120 screenings plus their 120 system CEO bookings/tickets were
+added. Counts became 264 screenings, 269 bookings and 279 tickets, with 12 films,
+2 users and 640 inventory places unchanged. No customer allocation was seeded.
+All 120 IDs were reachable through the real API; both cities/capacities passed
+availability, protected seat 1, mixed seat/wheelchair validation and server quotes.
+
+This uses the pinned presentation runtimes. Nine stored presentation films still
+lack runtime metadata; this demo operation did not edit films or claim production
+scheduling is complete. Protected staff scheduling/runtime work retains its own
+requirements. The normal import CLI below also refreshes TMDB metadata; the
+local append-only operation deliberately used its existing scheduling helper
+with retained data instead. Private backup/evidence stays ignored and is not
+published. No CSC/shared/deployed data was changed.
+
 ## Commands
 
 Requires the ignored backend `.env`, isolated local PostgreSQL 18, Node.js 22

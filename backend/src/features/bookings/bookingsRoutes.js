@@ -3,7 +3,7 @@ import { createBookingsRepository } from "./bookingsRepository.js";
 import { createBookingsService } from "./bookingsService.js";
 import { createBookingsController } from "./bookingsController.js";
 
-export function registerBookingRoutes(app, pool, staffAuth) {
+export function registerBookingRoutes(app, pool, staffAuth, customerAuth) {
   const controller = createBookingsController(
     createBookingsService(createBookingsRepository(pool)),
     createStaffBookingsService(createBookingsRepository(pool)),
@@ -29,6 +29,28 @@ export function registerBookingRoutes(app, pool, staffAuth) {
     ...staffAuth.requireSession,
     staffAuth.requireCsrf,
     controller.staffReserve,
+  );
+  app.post(
+    "/api/customer/reservations/quote",
+    ...customerAuth.requireSession,
+    customerAuth.requireCsrf,
+    controller.customerQuote,
+  );
+  app.post(
+    "/api/customer/reservations",
+    ...customerAuth.requireSession,
+    customerAuth.requireCsrf,
+    controller.customerReserve,
+  );
+  app.get(
+    "/api/customer/reservations",
+    ...customerAuth.requireSession,
+    controller.customerList,
+  );
+  app.get(
+    "/api/customer/reservations/:id",
+    ...customerAuth.requireSession,
+    controller.customerReceipt,
   );
   app.get("/api/bookings", ...staffAuth.requireSession, controller.list);
   app.post("/api/bookings/quote", controller.quote);
