@@ -13,6 +13,7 @@ import StaffLayout from "../layouts/StaffLayout.jsx";
 import ScreeningsPage from "../pages/ScreeningsPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 import PricesPage from "../pages/PricesPage.jsx";
+import FilmsPage from "../pages/FilmsPage.jsx";
 import { safeReturnPath } from "./returnPath.js";
 
 export default function StaffRoutes() {
@@ -96,6 +97,7 @@ export default function StaffRoutes() {
           element={<ScreeningDetailPage />}
         />
         <Route path="prices" element={<PricesPage />} />
+        <Route path="films" element={<FilmsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -11,7 +11,7 @@ export default function registerApiRoutes(
   { staffAuth, customerAuth },
 ) {
   registerCinemaRoutes(app, pool);
-  registerFilmRoutes(app, pool);
+  registerFilmRoutes(app, pool, staffAuth);
   registerScreeningRoutes(app, pool, staffAuth);
   registerSeatRoutes(app, pool);
   registerPriceRoutes(app, pool, staffAuth);
@@ -19,3 +19,5 @@ export default function registerApiRoutes(
 
   // Pricing administration remains separate; checkout quotes own charged prices.
 }
+
+

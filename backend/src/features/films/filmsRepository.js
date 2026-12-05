@@ -4,7 +4,32 @@ const FILM_FIELDS =   `
   poster_media_key, poster_source_url
 `;
 
+async function resolveActorAudit(queryable, actor){
+  const actorId = actor?.userId ?? actor?.id ?? null;
+  let email = 
+      typeof actor?.email === "string" && actor.email.trim()
+      ? actor.email.trim()
+      : null
 
+      if(!actorId) {
+      return{ userId: null, email}
+      }
+
+      try{
+        const {rows} = await queryable.query(
+          "SELECT email FROM users WHERE id = $1 LIMIT 1",
+          [actorId],
+        )
+        if (rows[0]?.email){
+          email = rows[0].email
+        }
+      }catch{
+
+      }
+      return {userId: actorId, email}
+    }
+  
+  
 export function createFilmsRepository(pool) {
   return {
     async findFilms() {
@@ -18,6 +43,9 @@ export function createFilmsRepository(pool) {
     },
 
     async createFilm({ title, runtimeMinutes, description, artworkUrl, actor}) {
+
+      const audit = await resolveActorAudit(pool, actor);
+
       const { rows } = await pool.query(`
         INSERT INTO films (
         title, runtime_minutes, description, artwork_url, version, updated_at, updated_by_user_id, updated_by_email)
@@ -28,8 +56,8 @@ export function createFilmsRepository(pool) {
           runtimeMinutes, 
           description ?? null, 
           artworkUrl ?? null, 
-          actor?.id ?? null, 
-          actor?.email ?? null 
+          audit.userId, 
+          audit.email,
         ]
       )
         return rows[0]
@@ -61,12 +89,12 @@ export function createFilmsRepository(pool) {
               SELECT 1
               FROM screenings s1
               JOIN screenings s2
-              ON s2.hall_id = s1.hall_id
+              ON s2.screen_id = s1.screen_id
               AND s2.id <> s1.id
-              AND s2.starts_at > s1.starts_at
-              AND s2.starts_at  < (s1.starts_at + ($2::integer * INTERVAL '1 minute'))
+              AND s2.screening_time >= s1.screening_time
+              AND s2.screening_time  < (s1.screening_time + ($2::integer * INTERVAL '1 minute'))
               WHERE s1.film_id = $1
-              AND s1.starts_at > NOW()
+              AND s1.screening_time > (statement_timestamp() AT TIME ZONE 'Europe/Helsinki')
               LIMIT 1
             `,[id, runtimeMinutes]
 
@@ -77,6 +105,8 @@ export function createFilmsRepository(pool) {
           }
         }
         
+        const audit = await resolveActorAudit(client, actor);
+
         const updated = await client.query(`
           UPDATE films
           SET
@@ -97,8 +127,8 @@ export function createFilmsRepository(pool) {
           runtimeMinutes,
           description ?? null,
           artworkUrl ?? null,
-          actor?.id ?? null,
-          actor?.email ?? null,
+          audit.userId,
+          audit.email,
           expectedVersion,
           ]
         );
@@ -112,7 +142,14 @@ export function createFilmsRepository(pool) {
         return { status: "ok", film: updated.rows[0] };
 
       }catch(error){
+        try{
       await client.query("ROLLBACK")
+        }catch{
+
+        }
+        if (error?.code === "P0014") {
+          return { status: "screening_conflict" };
+        }
       throw error;
     }finally{
       client.release();

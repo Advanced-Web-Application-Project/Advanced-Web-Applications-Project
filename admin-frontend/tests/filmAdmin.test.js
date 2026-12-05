@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  createFilmAdminService,
+  formatFilmTimestamp,
+  getFilmErrorMessage,
+  isValidFilmId,
+  normalizeFilmData,
+  normalizeFilmList,
+  validateFilmFormInput,
+} from "../src/features/films/services/filmAdmin.js";
+
+describe("filmAdmin validation and normalization", () => {
+  it("validates film IDs properly", () => {
+    assert.equal(isValidFilmId(1), true);
+    assert.equal(isValidFilmId(0), false);
+    assert.equal(isValidFilmId(-5), false);
+    assert.equal(isValidFilmId("1"), false);
+  });
+
+  it("validates required and optional fields", () => {
+    const invalid = validateFilmFormInput({
+      title: "   ",
+      runtimeMinutes: "0",
+      description: "",
+      artworkUrl: "ftp://example.com/poster.jpg",
+    });
+    assert.equal(invalid.valid, false);
+    assert.ok(invalid.errors.title);
+    assert.ok(invalid.errors.runtimeMinutes);
+    assert.ok(invalid.errors.artworkUrl);
+
+    const valid = validateFilmFormInput({
+      title: "  Arrival  ",
+      runtimeMinutes: "116",
+      description: "  Linguist contacts aliens.  ",
+      artworkUrl: "/posters/arrival.jpg",
+    });
+    assert.equal(valid.valid, true);
+    assert.deepEqual(valid.payload, {
+      title: "Arrival",
+      runtimeMinutes: 116,
+      description: "Linguist contacts aliens.",
+      artworkUrl: "/posters/arrival.jpg",
+    });
+  });
+
+  it("normalizes films and flags missing runtime", () => {
+    const film = normalizeFilmData({
+      id: "12",
+      title: "Dune",
+      runtime_minutes: null,
+      has_missing_runtime: true,
+      version: 3,
+    });
+    assert.equal(film.id, 12);
+    assert.equal(film.hasMissingRuntime, true);
+    assert.equal(film.version, 3);
+
+    const list = normalizeFilmList({ films: [{ id: 12, title: "Dune" }, null] });
+    assert.equal(list.length, 1);
+  });
+
+  it("maps conflict and auth errors cleanly", () => {
+    assert.match(
+      getFilmErrorMessage({ code: "STALE_FILM_EDIT", status: 409 }, "Fallback"),
+      /changed while you were editing/i,
+    );
+    assert.match(
+      getFilmErrorMessage(
+        { code: "SCREENING_RUNTIME_CONFLICT", status: 409 },
+        "Fallback",
+      ),
+      /conflicts with scheduled screenings/i,
+    );
+    assert.equal(formatFilmTimestamp(""), "Not recorded");
+  });
+});
+
+describe("createFilmAdminService", () => {
+  it("sends expectedVersion on update and normalizes responses", async () => {
+    const calls = [];
+    const mockModel = {
+      async request(path, options = {}) {
+        calls.push({ path, options });
+        if (options.method === "PUT") {
+          return {
+            film: {
+              id: 7,
+              title: "Updated Film",
+              runtime_minutes: 125,
+              version: 2,
+            },
+          };
+        }
+        return [{ id: 7, title: "Original Film", runtime_minutes: 120, version: 1 }];
+      },
+    };
+
+    const service = createFilmAdminService(mockModel);
+    const list = await service.listFilms();
+    assert.equal(list.length, 1);
+
+    const updated = await service.updateFilm(7, {
+      payload: {
+        title: "Updated Film",
+        runtimeMinutes: 125,
+        description: null,
+        artworkUrl: null,
+      },
+      expectedVersion: 1,
+    });
+
+    assert.equal(updated.version, 2);
+    assert.equal(calls[1].path, "/films/7");
+    assert.equal(calls[1].options.method, "PUT");
+    assert.equal(calls[1].options.body.expectedVersion, 1);
+    assert.equal(calls[1].options.body.runtime_minutes, 125);
+  });
+
+  it("keeps missing runtime null without inventing a default duration", () => {
+    const missing = normalizeFilmData({
+      id: 21,
+      title: "Archive Film",
+      runtime_minutes: null,
+      version: 1,
+    });
+    assert.equal(missing.runtimeMinutes, null);
+    assert.equal(missing.hasMissingRuntime, true);
+
+    const badUrl = validateFilmFormInput({
+      title: "Valid Title",
+      runtimeMinutes: "90",
+      description: "x".repeat(2001),
+      artworkUrl: "//evil.example/poster.jpg",
+    });
+    assert.equal(badUrl.valid, false);
+    assert.ok(badUrl.errors.description);
+    assert.ok(badUrl.errors.artworkUrl);
+
+    const credUrl = validateFilmFormInput({
+      title: "t".repeat(201),
+      runtimeMinutes: "1001",
+      artworkUrl: "https://user:pass@example.com/poster.jpg",
+    });
+    assert.equal(credUrl.valid, false);
+    assert.ok(credUrl.errors.title);
+    assert.ok(credUrl.errors.runtimeMinutes);
+    assert.ok(credUrl.errors.artworkUrl);
+  });
+  
+});
