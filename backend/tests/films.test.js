@@ -4,22 +4,18 @@ import express from "express";
 import { createFilmsService } from "../src/features/films/filmsService.js";
 import { createFilmsController } from "../src/features/films/filmsController.js";
 import { registerFilmRoutes } from "../src/features/films/filmsRoutes.js";
+import { createStaffActor } from "../src/features/staff/staffAccess.js";
 import { DatabaseIdError } from "../src/utils/databaseId.js";
 
-const adminActor = {
-  userId: 1,
+const adminActor = createStaffActor({
   id: 1,
-  email: "admin@rio.fi",
   role: "administrator",
-  is_enabled: true,
-};
-const cashierActor = {
-  userId: 2,
+});
+const cashierActor = createStaffActor({
   id: 2,
-  email: "cashier@rio.fi",
   role: "cashier",
-  is_enabled: true,
-};
+  permitted_city_id: 1,
+});
 
 function createMockRepository(overrides = {}) {
   return {
@@ -60,7 +56,7 @@ function createMockRepository(overrides = {}) {
       description: input.description,
       artwork_url: input.artworkUrl,
       version: 1,
-      updated_by_email: adminActor.email,
+      updated_by_email: "admin@rio.fi",
     }),
     updateFilm: async (id, input) => ({
       status: "ok",
@@ -69,7 +65,7 @@ function createMockRepository(overrides = {}) {
         title: input.title,
         runtime_minutes: input.runtimeMinutes,
         version: input.expectedVersion + 1,
-        updated_by_email: adminActor.email,
+        updated_by_email: "admin@rio.fi",
       },
     }),
     ...overrides,
@@ -118,6 +114,24 @@ test("createFilm validates title, runtime, and artwork URL", async () => {
     (err) => err.status === 400,
   );
 
+  await assert.rejects(
+    () =>
+      service.createFilm(
+        { title: "Movie", runtimeMinutes: 90, artworkUrl: "//evil.example/a.jpg" },
+        adminActor,
+      ),
+    (err) => err.status === 400,
+  );
+
+  await assert.rejects(
+    () =>
+      service.createFilm(
+        { title: "t".repeat(201), runtimeMinutes: 90 },
+        adminActor,
+      ),
+    (err) => err.status === 400,
+  );
+
   const created = await service.createFilm(
     {
       title: "  Movie  ",
@@ -141,8 +155,7 @@ test("listFilms and getFilm redact audit fields unless includeAudit or staff met
   const publicFilms = await service.listFilms();
   assert.equal(publicFilms[0].version, undefined);
   assert.equal(publicFilms[0].updated_by_email, undefined);
-  assert.equal(publicFilms[0].has_missing_runtime, false);
-  assert.equal(publicFilms[1].has_missing_runtime, true);
+  assert.equal(publicFilms[0].runtime_minutes, undefined);
 
   const publicFilm = await service.getFilm("1");
   assert.equal(publicFilm.version, undefined);
@@ -150,6 +163,8 @@ test("listFilms and getFilm redact audit fields unless includeAudit or staff met
   const staffFilms = await service.listStaffFilms(adminActor);
   assert.equal(staffFilms[0].version, 1);
   assert.equal(staffFilms[0].updated_by_email, "admin@rio.fi");
+  assert.equal(staffFilms[0].has_missing_runtime, false);
+  assert.equal(staffFilms[1].has_missing_runtime, true);
 });
 
 test("updateFilm returns STALE_FILM_EDIT and SCREENING_RUNTIME_CONFLICT properly", async () => {
@@ -188,7 +203,7 @@ test("Express routes handle POST, PUT, and invalid IDs", async () => {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    req.user = adminActor;
+    req.staffActor = adminActor;
     next();
   });
 

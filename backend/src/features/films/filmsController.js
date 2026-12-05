@@ -30,7 +30,7 @@ export function createFilmsController(service) {
   function write(action, okStatus, failure){
     return async (req, res)=>{
       try{
-        const actor = req.staffActor ?? req.user ?? req.actor ?? null;
+        const actor = req.staffActor ?? null;
         const data = await action(req, actor);
         res.status(okStatus).json({ success: true, data });
       }catch(error){
@@ -61,14 +61,14 @@ export function createFilmsController(service) {
     listStaffFilms: handle(
       (req)=>
         service.listStaffFilms
-      ? service.listStaffFilms(req.staffActor ?? req.user ?? req.actor ?? null)
+      ? service.listStaffFilms(req.staffActor ?? null)
       :service.listFilms({includeAudit: true}),
       "There was an internal error while fetching staff films"
     ),
 getStaffFilm: handle(
       (req) =>
         service.getStaffFilm
-          ? service.getStaffFilm(req.params.id, req.staffActor ?? req.user ?? req.actor ?? null)
+          ? service.getStaffFilm(req.params.id, req.staffActor ?? null)
           : service.getFilm(req.params.id, { includeAudit: true }),
       "There was an internal error while fetching staff film",
     ),

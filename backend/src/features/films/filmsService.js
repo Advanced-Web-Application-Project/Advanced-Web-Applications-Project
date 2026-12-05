@@ -1,66 +1,67 @@
 import { parseDatabaseId } from "../../utils/databaseId.js";
+import { requireStaffPermission } from "../staff/staffAccess.js";
 
 function assertAdministrator(actor) {
-  if(!actor){
+  if (!actor) {
     const error = new Error("Authentication required");
     error.status = 401;
     throw error;
   }
 
   const isDisabled = actor.isEnabled === false || actor.is_enabled === false;
-  if(isDisabled || actor.role !== "administrator"){
-    const error = new Error("Administrator permission required")
+  if (isDisabled) {
+    const error = new Error("Administrator permission required");
     error.status = 403;
     throw error;
   }
+
+  requireStaffPermission(actor, "films:write");
 }
 
-function parseStrictPositiveInteger(value, message){
-  if(
+function parseStrictPositiveInteger(value, message, max = 2147483647) {
+  if (
     value === undefined ||
     value === null ||
     typeof value === "boolean" ||
     (typeof value === "string" && value.trim() === "")
-  ){
-    const error = new Error(message);
-    error.status = 400;
-    throw error
-  }
-
-  const parsed = Number(value);
-  if(!Number.isInteger(parsed) || parsed <= 0){
+  ) {
     const error = new Error(message);
     error.status = 400;
     throw error;
   }
-  return parsed
+
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0 || parsed > max) {
+    const error = new Error(message);
+    error.status = 400;
+    throw error;
+  }
+  return parsed;
 }
 
-function formatFilm(film, {includeAudit = false} = {}) {
-if(!film || typeof film !== "object") return film;
+function formatFilm(film, { includeAudit = false } = {}) {
+  if (!film || typeof film !== "object") return film;
 
-const hasRuntimeField = 
-Object.prototype.hasOwnProperty.call(film, "runtime_minutes")||
-Object.prototype.hasOwnProperty.call(film, "runtimeMinutes")
+  const formatted = { ...film };
 
-const formatted = {
-  ...film,}
-
-  if(hasRuntimeField){
-    const runtime = film.runtime_minutes ?? film.runtimeMinutes ?? null;
-    formatted.has_missing_runtime = runtime === null || runtime === undefined;
+  if (!includeAudit) {
+    delete formatted.runtime_minutes;
+    delete formatted.runtimeMinutes;
+    delete formatted.has_missing_runtime;
+    delete formatted.version;
+    delete formatted.updated_at;
+    delete formatted.updated_by_user_id;
+    delete formatted.updated_by_email;
+    delete formatted.poster_source_url;
+    delete formatted.poster_media_key;
+    return formatted;
   }
 
-if (!includeAudit){
-  delete formatted.version;
-  delete formatted.updated_at;
-  delete formatted.updated_by_user_id;
-  delete formatted.updated_by_email;
+  const runtime = film.runtime_minutes ?? film.runtimeMinutes ?? null;
+  formatted.has_missing_runtime = runtime === null || runtime === undefined;
   delete formatted.poster_source_url;
   delete formatted.poster_media_key;
-}
-
-return formatted;
+  return formatted;
 }
 
 function validateFilmInput(payload, {requireExpectedVersion = false}={}){
@@ -71,15 +72,16 @@ function validateFilmInput(payload, {requireExpectedVersion = false}={}){
   }
 
   const title = typeof payload.title === "string" ? payload.title.trim() : "";
-  if(!title) {
-    const error = new Error("Film title is required");
+  if(!title || title.length > 200) {
+    const error = new Error("Film title is required and must be at most 200 characters");
     error.status = 400;
     throw error;
   }
 
   const runtimeMinutes = parseStrictPositiveInteger(
     payload.runtimeMinutes ?? payload.runtime_minutes,
-    "film runtime must be a  positive integer",
+    "Film runtime must be between 1 and 1000",
+    1000,
   )
   
 
@@ -91,6 +93,11 @@ function validateFilmInput(payload, {requireExpectedVersion = false}={}){
       throw error;
     }
     const trimmed = payload.description.trim();
+    if (trimmed.length > 2000) {
+      const error = new Error("Description must be 2000 characters or fewer");
+      error.status = 400;
+      throw error;
+    }
     description = trimmed.length > 0 ? trimmed : null;
   }
 
@@ -105,12 +112,14 @@ function validateFilmInput(payload, {requireExpectedVersion = false}={}){
   
   const trimmed = rawArtwork.trim();
   if(trimmed.length > 0) {
-    let isSafeUrl = trimmed.startsWith("/");
-  if(!isSafeUrl) {
+    let isSafeUrl = trimmed.startsWith("/") && !trimmed.startsWith("//") && !trimmed.includes("\\");
+  if(!isSafeUrl && !trimmed.startsWith("/")) {
     try{
       const parsed = new URL(trimmed);
       isSafeUrl = (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-      Boolean(parsed.hostname);
+      Boolean(parsed.hostname) &&
+      !parsed.username &&
+      !parsed.password;
     }catch{
       isSafeUrl = false;
     }

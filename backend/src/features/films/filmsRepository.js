@@ -91,10 +91,10 @@ export function createFilmsRepository(pool) {
               JOIN screenings s2
               ON s2.screen_id = s1.screen_id
               AND s2.id <> s1.id
-              AND s2.screening_time > s1.screening_time
+              AND s2.screening_time >= s1.screening_time
               AND s2.screening_time  < (s1.screening_time + ($2::integer * INTERVAL '1 minute'))
               WHERE s1.film_id = $1
-              AND s1.screening_time > NOW()
+              AND s1.screening_time > (statement_timestamp() AT TIME ZONE 'Europe/Helsinki')
               LIMIT 1
             `,[id, runtimeMinutes]
 
@@ -146,6 +146,9 @@ export function createFilmsRepository(pool) {
       await client.query("ROLLBACK")
         }catch{
 
+        }
+        if (error?.code === "P0014") {
+          return { status: "screening_conflict" };
         }
       throw error;
     }finally{

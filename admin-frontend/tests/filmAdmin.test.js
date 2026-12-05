@@ -117,4 +117,36 @@ describe("createFilmAdminService", () => {
     assert.equal(calls[1].options.body.expectedVersion, 1);
     assert.equal(calls[1].options.body.runtime_minutes, 125);
   });
+
+  it("keeps missing runtime null without inventing a default duration", () => {
+    const missing = normalizeFilmData({
+      id: 21,
+      title: "Archive Film",
+      runtime_minutes: null,
+      version: 1,
+    });
+    assert.equal(missing.runtimeMinutes, null);
+    assert.equal(missing.hasMissingRuntime, true);
+
+    const badUrl = validateFilmFormInput({
+      title: "Valid Title",
+      runtimeMinutes: "90",
+      description: "x".repeat(2001),
+      artworkUrl: "//evil.example/poster.jpg",
+    });
+    assert.equal(badUrl.valid, false);
+    assert.ok(badUrl.errors.description);
+    assert.ok(badUrl.errors.artworkUrl);
+
+    const credUrl = validateFilmFormInput({
+      title: "t".repeat(201),
+      runtimeMinutes: "1001",
+      artworkUrl: "https://user:pass@example.com/poster.jpg",
+    });
+    assert.equal(credUrl.valid, false);
+    assert.ok(credUrl.errors.title);
+    assert.ok(credUrl.errors.runtimeMinutes);
+    assert.ok(credUrl.errors.artworkUrl);
+  });
+  
 });

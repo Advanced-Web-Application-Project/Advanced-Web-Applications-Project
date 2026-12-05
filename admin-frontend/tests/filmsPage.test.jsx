@@ -137,4 +137,81 @@ describe("FilmsPage", () => {
       ).toBeTruthy();
     });
   });
+
+  it("keeps form input on save error, handles runtime conflict, and shows poster fallback", async () => {
+    const model = {
+      async request(path, options = {}) {
+        const method = String(options.method || "GET").toUpperCase();
+        if (path.endsWith("/staff/films") && method === "GET") {
+          return [
+            {
+              id: 10,
+              title: "Solaris",
+              runtime_minutes: null,
+              has_missing_runtime: true,
+              description: "Station orbit",
+              artwork_url: "/missing.png",
+              version: 1,
+            },
+          ];
+        }
+        if (/\/films\/10$/.test(path) && method === "PUT") {
+          const err = new Error("Conflict");
+          err.status = 409;
+          err.code = "SCREENING_RUNTIME_CONFLICT";
+          throw err;
+        }
+        return [];
+      },
+    };
+
+    renderWithSession({ user: { role: "administrator" } }, model);
+    await screen.findByText(/Missing runtime/i);
+
+    fireEvent.error(screen.getByAltText("Solaris poster"));
+    expect(screen.getByLabelText("No poster for Solaris")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Edit film/i }));
+    const runtimeInput = screen.getByLabelText(/Runtime \(minutes\)/i);
+    fireEvent.change(runtimeInput, { target: { value: "167" } });
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    const conflictAlert = await screen.findByText(
+      /conflicts with scheduled screenings/i,
+    );
+    expect(conflictAlert.getAttribute("role")).toBe("alert");
+    expect(runtimeInput.value).toBe("167");
+  });
+
+  it("filters films by search and validates empty title", async () => {
+    const model = {
+      async request(path, options = {}) {
+        const method = String(options.method || "GET").toUpperCase();
+        if (path.endsWith("/staff/films") && method === "GET") {
+          return [
+            {
+              id: 5,
+              title: "Dune",
+              runtime_minutes: 155,
+              description: "Desert",
+              artwork_url: null,
+              version: 1,
+            },
+          ];
+        }
+        return [];
+      },
+    };
+
+    renderWithSession({ user: { role: "administrator" } }, model);
+    await screen.findByText("Dune");
+
+    fireEvent.change(screen.getByLabelText(/Search films/i), {
+      target: { value: "xyz" },
+    });
+    expect(screen.getByText(/No films match your search/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Create film/i }));
+    expect(await screen.findByText(/Film title is required/i)).toBeTruthy();
+  });
 });

@@ -26,7 +26,6 @@ function filmToForm(film) {
 }
 
 function FilmPoster({ title, artworkUrl }) {
-  // FIX: Track which artworkUrl failed instead of resetting state in useEffect.
   const [failedUrl, setFailedUrl] = useState(null);
   const failed = Boolean(artworkUrl) && failedUrl === artworkUrl;
 
@@ -90,9 +89,7 @@ export default function AdminFilmsView() {
         setFilms(list);
         if (keepSelection && selectedId !== null) {
           const updated = list.find((item) => item.id === selectedId);
-          if (updated) {
-            setForm(filmToForm(updated));
-          }
+          if (updated) setForm(filmToForm(updated));
         }
         setNeedsReload(false);
       } catch (error) {
@@ -113,8 +110,7 @@ export default function AdminFilmsView() {
     alive.current = true;
     const controller = new AbortController();
 
-    // FIX: Run async fetch inside effect without synchronous setState calls on the effect body.
-    async function fetchInitialFilms() {
+    async function fetchInitial() {
       try {
         const list = await service.listFilms(controller.signal);
         if (controller.signal.aborted || !alive.current) return;
@@ -126,21 +122,17 @@ export default function AdminFilmsView() {
           controller.signal.aborted ||
           !alive.current ||
           error?.name === "AbortError"
-        ) {
+        )
           return;
-        }
         setLoadError(
           getFilmErrorMessage(error, "Could not load films. Please try again."),
         );
       } finally {
-        if (!controller.signal.aborted && alive.current) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted && alive.current) setLoading(false);
       }
     }
 
-    void fetchInitialFilms();
-
+    void fetchInitial();
     return () => {
       alive.current = false;
       controller.abort();
@@ -219,7 +211,9 @@ export default function AdminFilmsView() {
             runtime_minutes: validation.payload.runtimeMinutes,
             description: validation.payload.description,
             artwork_url: validation.payload.artworkUrl,
-            has_missing_runtime: false,
+            has_missing_runtime: !Number.isInteger(
+              validation.payload.runtimeMinutes,
+            ),
             version: selectedFilm.version + 1,
           });
         setFilms((prev) =>
@@ -249,14 +243,19 @@ export default function AdminFilmsView() {
       }
     } catch (error) {
       if (!alive.current) return;
-      const msg = getFilmErrorMessage(
-        error,
-        "Could not save the film. Your changes have been kept in the form.",
+      setSubmitError(
+        getFilmErrorMessage(
+          error,
+          "Could not save the film. Your changes have been kept in the form.",
+        ),
       );
-      setSubmitError(msg);
       if (
         selectedFilm &&
-        (error?.status === 409 || error?.status >= 500 || error?.status === 0)
+        error?.code !== "SCREENING_RUNTIME_CONFLICT" &&
+        (error?.status === 409 ||
+          error?.code === "STALE_FILM_EDIT" ||
+          error?.status >= 500 ||
+          error?.status === 0)
       ) {
         setNeedsReload(true);
       }
@@ -360,6 +359,7 @@ export default function AdminFilmsView() {
                     )}
                     {film.description && <p>{film.description}</p>}
                     <p className="hint">
+                      {film.metadataApiId ? `${film.metadataApiId} · ` : ""}
                       Version {film.version} · Updated{" "}
                       {formatFilmTimestamp(film.updatedAt)}
                       {film.updatedByEmail ? ` · ${film.updatedByEmail}` : ""}

@@ -683,3 +683,72 @@ label {
   gap: 0.75rem;
   margin-block: 1rem;
 }
+
+.error-panel {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid #e8bc64;
+  background: #32191e;
+}
+.film-admin {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+.film-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+.film-card {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.25rem;
+}
+.film-card.is-selected {
+  border-color: var(--gold);
+}
+.film-poster,
+.film-poster-fallback {
+  width: 5.5rem;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: #100f10;
+}
+.film-poster {
+  display: block;
+  object-fit: cover;
+}
+.film-poster-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--font-caption);
+  color: var(--muted);
+}
+.film-form textarea {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  font: inherit;
+  color: inherit;
+  background: #100f10;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+@media (max-width: 60rem) {
+  .film-admin {
+    grid-template-columns: 1fr;
+  }
+}
