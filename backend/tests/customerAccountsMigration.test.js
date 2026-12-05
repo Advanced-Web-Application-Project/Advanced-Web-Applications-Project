@@ -112,6 +112,7 @@ test(
         "0015_reconcile_film_administration.sql",
         "0016_customer_accounts.sql",
         "0017_customer_reservations.sql",
+        "0018_guest_payments.sql",
       ],
     });
     const after = await snapshot();
@@ -137,7 +138,7 @@ test(
       1357,
     );
     assert.deepEqual(await migrateDatabase(target), {
-      previouslyApplied: 17,
+      previouslyApplied: 18,
       applied: [],
     });
   },

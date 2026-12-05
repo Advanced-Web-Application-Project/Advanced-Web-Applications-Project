@@ -47,13 +47,12 @@ Customers can review a validated selection with back navigation and separate
 seated/wheelchair availability counts, then enter guest checkout with ticket
 categories, a server quote and an owned five-minute unpaid hold. See [the selection workflow](docs/SELECTION-SUMMARY.md)
 for selection verification. See [guest checkout](docs/GUEST-CHECKOUT.md) for its
-current scope, local price setup and tests. Stripe payment and the later frontend
-redesign remain future work.
+current scope, local price setup and tests. Sandbox Stripe guest payment is now implemented; see [payment setup and evidence](docs/GUEST-PAYMENTS.md). Account-reservation payment and the later frontend redesign remain separate.
 
 ## Booking allocation safeguards
 
 The corrected booking API creates owned five-minute unpaid holds and retains
-history on release. Current backend code requires the complete migration set through 0017 before serving requests; staff provisioning and
+history on release. Apply the complete migration set through 0018 before enabling guest payments; staff provisioning and
 sessions also require 0009–0010. Read [pricing migration safety](docs/PRICE-ADMINISTRATION.md) before upgrading past 0010. Apply current migrations only to the
 explicit development target described in the database guide.
 See [the contract, verification and remaining work](docs/BOOKING-SAFEGUARDS.md).

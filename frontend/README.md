@@ -241,3 +241,10 @@ reference lookup remains available within the section. Responsive presentation
 and receipt rendering reuse the existing customer UI.
 See [API/recovery details](../docs/MY-RESERVATIONS.md) and
 [focused tests and real browser evidence](../docs/MY-RESERVATIONS-VERIFICATION.md).
+
+## Guest Stripe payments (#41)
+
+Migration0018 adds payment/event history without changing existing charged amounts
+or deadlines. Sandbox payment is explicitly enabled on the backend; the frontend
+needs no Stripe API key. See [setup, private receipt cookies, recovery and verification](../docs/GUEST-PAYMENTS.md).
+On 6 December 2026 the user authorized the retained local 0018 upgrade. A private backup restored and migrated successfully first; the source upgrade preserved every existing row fingerprint, sequence value and old ledger entry, and its rerun was a no-op. Shared/CSC databases remain untouched.

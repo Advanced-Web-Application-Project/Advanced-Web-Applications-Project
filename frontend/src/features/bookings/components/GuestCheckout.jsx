@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from "react";
+import GuestPayment from "../../payments/components/GuestPayment.jsx";
+import { useEffect, useId, useRef, useState } from "react";
 import { useGuestCheckout } from "../hooks/useGuestCheckout.js";
 const money = (cents) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(
@@ -22,6 +23,7 @@ export default function GuestCheckout({ context, onBack }) {
   useEffect(() => {
     if (emailInvalid) emailControl.current?.focus();
   }, [emailInvalid]);
+  const [paymentBusy, setPaymentBusy] = useState(false);
   const held = Boolean(state.hold);
   return (
     <section
@@ -181,7 +183,11 @@ export default function GuestCheckout({ context, onBack }) {
               </time>
               .
             </p>
-            <p>Payment is not available yet. No payment has been taken.</p>
+            <GuestPayment
+              hold={state.hold}
+              expired={remaining <= 0}
+              onBusyChange={setPaymentBusy}
+            />
           </div>
         )}
         <div className="seat-selection-actions">
@@ -202,7 +208,7 @@ export default function GuestCheckout({ context, onBack }) {
             type="button"
             className="retry-button"
             onClick={checkout.cancel}
-            disabled={busy}
+            disabled={busy || paymentBusy}
           >
             {state.phase === "releasing"
               ? "Returning to seats…"

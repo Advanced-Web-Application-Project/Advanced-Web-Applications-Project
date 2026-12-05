@@ -229,6 +229,20 @@ export function createBookingsRepository(pool) {
               ).rows[0]?.active === true
             );
           },
+          async paymentSnapshot(id) {
+            return (
+              await client.query(
+                `SELECT f.title AS film_title,c.name AS city_name,
+              s.capacity,sc.screening_time AT TIME ZONE 'Europe/Helsinki' AS starts_at,
+              (SELECT jsonb_agg(jsonb_build_object('seatId',t.seat_id,'category',t.ticket_category,
+                'amountCharged',t.amount_charged,'label',seat.display_label,'wheelchair',seat.is_wheelchair)
+                ORDER BY t.id) FROM tickets t JOIN seats seat ON seat.id=t.seat_id WHERE t.booking_id=b.id) AS tickets
+              FROM bookings b JOIN screenings sc ON sc.id=b.screening_id JOIN films f ON f.id=sc.film_id
+              JOIN screens s ON s.id=sc.screen_id JOIN cities c ON c.id=s.city_id WHERE b.id=$1`,
+                [id],
+              )
+            ).rows[0];
+          },
           async readHoldTickets(id) {
             return (
               await client.query(

@@ -438,10 +438,16 @@ quote/retry identity and exact expiry columns. No account/contact email backfill
 or charged-value rewrite occurs. The shared occupancy predicate and staff booking
 reads support customer, staff and legacy deadline semantics consistently.
 See [the data contract and guarded commands](../docs/CUSTOMER-RESERVATIONS.md).
-The user subsequently approved the retained local 0017 upgrade on 4 December
-2026. A private custom-format backup restored successfully; rehearsal and the
+The user subsequently approved the retained local 0017 upgrade on 4 December 2026. A private custom-format backup restored successfully; rehearsal and the
 actual upgrade preserved all original table fingerprints, sequence states,
 charged values and ledger entries. Only 0017 was applied, rerun applied nothing,
 and 18 ledger entries remain (17 canonical plus retained alternate 0014).
 No shared/CSC/deployed database was changed. #127 reuses the existing owner/ID
 index and adds no migration. See [current verification](../docs/MY-RESERVATIONS-VERIFICATION.md).
+
+## Guest Stripe payments (#41)
+
+Migration0018 adds payment/event history without changing existing charged amounts
+or deadlines. Sandbox payment is explicitly enabled on the backend; the frontend
+needs no Stripe API key. See [setup, private receipt cookies, recovery and verification](../docs/GUEST-PAYMENTS.md).
+On 6 December 2026 the user authorized the retained local 0018 upgrade. A private backup restored and migrated successfully first; the source upgrade preserved every existing row fingerprint, sequence value and old ledger entry, and its rerun was a no-op. Shared/CSC databases remain untouched.
