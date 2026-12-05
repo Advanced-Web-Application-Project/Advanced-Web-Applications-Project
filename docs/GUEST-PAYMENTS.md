@@ -89,8 +89,7 @@ cross-site cookie deployment has not been verified.
 
 Install backend dependencies with `npm ci`; apply the full migration set to an
 explicit isolated development target following [the database guide](../database/README.md).
-**Retained local/shared/CSC databases were not upgraded for this milestone.** Back
-up and review the intended target before applying 0018 there.
+The retained local `rio_dev` database was upgraded on **6 December 2026**, after a private backup and restored-copy rehearsal. Shared/CSC databases remain untouched; back up and review those targets separately before any upgrade.
 
 In a separate terminal, authenticate the Stripe CLI to **RIO Cinema sandbox** and run:
 
@@ -160,3 +159,21 @@ Primary references: [Session expiry](https://docs.stripe.com/api/checkout/sessio
 [webhook signatures and retries](https://docs.stripe.com/webhooks),
 [Checkout fulfilment](https://docs.stripe.com/checkout/fulfillment),
 [refunds](https://docs.stripe.com/refunds).
+
+## Retained local upgrade — 6 December 2026
+
+The user explicitly authorized applying 0018 to the existing local `rio_dev`.
+PostgreSQL 18.7 was started using the retained cluster. A private custom-format
+backup restored successfully into a disposable database, and migration/re-run
+verification passed there before touching the source. Only 0018 then applied to
+`rio_dev`; a second source run applied nothing.
+
+All existing public-table row fingerprints, counts, sequence values and old ledger
+rows matched before/after. Retained counts: 270 bookings, 282 tickets, 12 films,
+264 screenings, 640 places and 3 users. Both new payment tables are empty. The
+ledger has 19 entries, including the preserved alternate 0014 history. No account,
+booking, payment fixture, price or credential was added/changed by the upgrade.
+
+The protected backup and verification evidence are under ignored
+`.local/backups/migration-0018-2026-12-06-4be589c5/`. No shared/CSC database or
+Stripe configuration was changed. The retained local server remains running.

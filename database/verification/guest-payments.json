@@ -33,5 +33,25 @@
     "receiptViewportWidth": 390,
     "pageOverflow": false
   },
-  "deployed": false
+  "deployed": false,
+  "retainedLocalUpgrade": {
+    "verifiedOn": "2026-12-06",
+    "database": "rio_dev",
+    "postgresVersion": "18.7",
+    "applied": ["0018_guest_payments.sql"],
+    "backupRestoredAndRehearsed": true,
+    "oldRowsSequencesAndLedgerPreserved": true,
+    "rerunNoOp": true,
+    "ledgerEntriesIncludingAlternateHistory": 19,
+    "retainedCounts": {
+      "bookings": 270,
+      "tickets": 282,
+      "films": 12,
+      "screenings": 264,
+      "seats": 640,
+      "users": 3
+    },
+    "newPaymentTablesEmpty": true,
+    "sharedOrDeployedDatabaseChanged": false
+  }
 }
