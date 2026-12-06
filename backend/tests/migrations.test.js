@@ -126,6 +126,7 @@ test(
               "0016_customer_accounts.sql",
               "0017_customer_reservations.sql",
               "0018_guest_payments.sql",
+              "0019_customer_reservation_payments.sql",
             ],
             previouslyApplied: 0,
           });
@@ -138,7 +139,7 @@ test(
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "c").length,
-            37,
+            39,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "p").length,
@@ -351,7 +352,7 @@ test(
           const records = await snapshot();
           assert.deepEqual(await migrate(url), {
             applied: [],
-            previouslyApplied: 18,
+            previouslyApplied: 19,
           });
           assert.deepEqual(await snapshot(), records);
           assert.equal(
@@ -378,7 +379,7 @@ test(
                 "SELECT count(*)::int AS count FROM rio_schema_migrations",
               )
             ).rows[0].count,
-            18,
+            19,
           );
           console.log(
             "Schema evidence: current migrations preserve linked IDs on rerun.",
@@ -394,7 +395,7 @@ test(
           const results = await Promise.all([migrate(url), migrate(url)]);
           assert.equal(
             results.reduce((count, result) => count + result.applied.length, 0),
-            18,
+            19,
           );
           assert.equal((await inspectDatabase(url)).tables.length, 21);
         });

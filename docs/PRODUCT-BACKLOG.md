@@ -318,12 +318,12 @@ listing through #127. Production sender/deployment verification remains open.
 **Acceptance criteria**
 
 - Customers see their own reservation reference, screening, places, status, amount, and deadline. Reference-based receipt recovery is supplied by #123; #125 → #126 → #127 adds paginated supported account-owned listings and receipt access. Legacy-history adoption and settlement remain follow-up.
-- Proposed flow: allow Stripe payment of a valid unpaid reservation before its deadline.
+- Confirmed online milestone (#131/#132): Stripe sandbox payment of a valid owned unpaid reservation before its stored deadline, using the shared payment service.
 - Successful payment changes the reservation to a paid booking without allocating places a second time.
 - Expired reservations cannot be paid through a stale page as if still valid.
 - If payment at the cinema is supported, authorised staff can record settlement through an agreed method.
 
-**Dependencies:** RIO-09, RIO-14. **Open:** Confirm online settlement and cinema-payment workflow (O-09).
+**Dependencies:** RIO-09, RIO-14. **Open:** Cinema-payment workflow and deployed settlement verification (O-09).
 
 ### RIO-16 — Release overdue unpaid reservations
 

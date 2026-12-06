@@ -248,3 +248,12 @@ Migration0018 adds payment/event history without changing existing charged amoun
 or deadlines. Sandbox payment is explicitly enabled on the backend; the frontend
 needs no Stripe API key. See [setup, private receipt cookies, recovery and verification](../docs/GUEST-PAYMENTS.md).
 On 6 December 2026 the user authorized the retained local 0018 upgrade. A private backup restored and migrated successfully first; the source upgrade preserved every existing row fingerprint, sequence value and old ledger entry, and its rerun was a no-op. Shared/CSC databases remain untouched.
+
+## Existing reservation payments (#132)
+
+[Customer reservation payments](../docs/CUSTOMER-PAYMENTS.md) reuse the shared
+Stripe sandbox service, original ticket amounts and stored deadline. Migration0019
+renames the payment ledger in place; applied0018 is unchanged. On 6 December 2026,
+the user authorized the retained local upgrade to0019. A private backup was restored
+and migrated first; all existing records, sequence values and earlier ledger entries
+were preserved, and a rerun was a no-op. Shared/CSC databases remain untouched.

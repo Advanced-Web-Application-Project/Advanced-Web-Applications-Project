@@ -34,7 +34,8 @@ function checkDestination(data) {
     (!(url.protocol === "https:" && url.hostname === "checkout.stripe.com") &&
       !(
         url.origin === window.location.origin &&
-        url.searchParams.get("payment") === data.id
+        (url.searchParams.get("payment") === data.id ||
+          url.searchParams.get("reservationPayment") === data.id)
       ))
   )
     throw new ApiError(
@@ -45,6 +46,9 @@ function checkDestination(data) {
 export async function readPayment(id, signal) {
   if (!paymentIdValid(id)) throw new ApiError("Payment not found.");
   const data = await request(`/payments/guest/${id}`, { signal });
+  return validatePayment(data, id);
+}
+function validatePayment(data, id) {
   if (
     data?.id !== id ||
     ![
@@ -64,6 +68,48 @@ export async function readPayment(id, signal) {
   )
     throw new ApiError(
       "The payment response could not be verified. Please retry.",
+    );
+  return data;
+}
+
+export const currentPaymentSession = (model, session) => {
+  const current = model.getSnapshot();
+  return (
+    current.status === "authenticated" &&
+    current.session?.user.id === session.user.id &&
+    current.session.expiresAt === session.expiresAt &&
+    current.session.csrfToken === session.csrfToken
+  );
+};
+const customerRequest = (path, session, options = {}) =>
+  request(`/customer/payments${path}`, {
+    ...options,
+    headers: { "X-CSRF-Token": session.csrfToken, ...options.headers },
+  });
+export async function beginReservationPayment(bookingId, session) {
+  return checkDestination(
+    await customerRequest("", session, { method: "POST", body: { bookingId } }),
+  );
+}
+export async function resumeReservationPayment(id, session) {
+  if (!paymentIdValid(id)) throw new ApiError("Payment not found.");
+  return checkDestination(
+    await customerRequest(`/${id}/resume`, session, { method: "POST" }),
+  );
+}
+export async function readReservationPayment(id, session, signal) {
+  if (!paymentIdValid(id)) throw new ApiError("Payment not found.");
+  const data = validatePayment(
+    await customerRequest(`/${id}`, session, { signal }),
+    id,
+  );
+  if (
+    data.kind !== "customer" ||
+    typeof data.canPay !== "boolean" ||
+    typeof data.reservationActive !== "boolean"
+  )
+    throw new ApiError(
+      "The reservation payment response could not be verified.",
     );
   return data;
 }

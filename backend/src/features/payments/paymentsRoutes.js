@@ -44,3 +44,29 @@ export function registerPayments(app, pool, config, frontendUrl) {
   app.get("/api/payments/guest/:id", controller.receipt);
   return service;
 }
+
+export function registerCustomerPaymentRoutes(
+  app,
+  service,
+  customerAuth,
+  frontendUrl,
+) {
+  const controller = createPaymentsController({ service, frontendUrl });
+  app.post(
+    "/api/customer/payments",
+    ...customerAuth.requireSession,
+    customerAuth.requireCsrf,
+    controller.customerStart,
+  );
+  app.get(
+    "/api/customer/payments/:id",
+    ...customerAuth.requireSession,
+    controller.customerReceipt,
+  );
+  app.post(
+    "/api/customer/payments/:id/resume",
+    ...customerAuth.requireSession,
+    customerAuth.requireCsrf,
+    controller.customerResume,
+  );
+}

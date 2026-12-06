@@ -1,4 +1,5 @@
-import { useContext, useState } from "react";
+import CustomerPaymentReceipt from "../features/payments/components/CustomerPaymentReceipt.jsx";
+import { useContext, useState, useCallback } from "react";
 import CheckoutOptions, {
   CustomerReservationsSlot,
 } from "../features/bookings/components/CheckoutOptions.jsx";
@@ -25,9 +26,16 @@ export default function HomePage({ accountLink }) {
   const [paymentId, setPaymentId] = useState(() =>
     new URLSearchParams(window.location.search).get("payment"),
   );
+  const [reservationPaymentId, setReservationPaymentId] = useState(() =>
+    new URLSearchParams(window.location.search).get("reservationPayment"),
+  );
   const [checkout, setCheckout] = useState(null);
   const [reservationRevision, setReservationRevision] = useState(0);
   const [browseChoices, setBrowseChoices] = useState(undefined);
+  const paymentConfirmed = useCallback(
+    () => setReservationRevision((n) => n + 1),
+    [],
+  );
   return (
     <>
       <a className="skip-link" href="#main">
@@ -74,7 +82,19 @@ export default function HomePage({ accountLink }) {
             <span className="art-note">Lights down. Stories on.</span>
           </div>
         </section>
-        {paymentId ? (
+        {reservationPaymentId ? (
+          <CustomerPaymentReceipt
+            id={reservationPaymentId}
+            onPaid={paymentConfirmed}
+            onBack={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.delete("reservationPayment");
+              window.history.replaceState(null, "", url);
+              setReservationPaymentId(null);
+              setReservationRevision((n) => n + 1);
+            }}
+          />
+        ) : paymentId ? (
           <PaymentReceipt
             id={paymentId}
             onBack={() => {

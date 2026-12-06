@@ -1,3 +1,4 @@
+import { requireCustomerActor } from "../customer/customerAccess.js";
 import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
 
 export class PaymentError extends Error {
@@ -26,14 +27,19 @@ export function createPaymentsService({
   stripe,
   frontendUrl,
 }) {
-  const withPayment = async (id, run) => {
+  const withPayment = async (id, run, access = null) => {
     if (!paymentIdValid(id))
       fail(404, "PAYMENT_NOT_FOUND", "Payment not found");
     const found = await repository.find(id);
-    if (!found) fail(404, "PAYMENT_NOT_FOUND", "Payment not found");
-    return bookings.withGuestPaymentBooking(
+    if (!found || (access && found.kind !== access.kind))
+      fail(404, "PAYMENT_NOT_FOUND", "Payment not found");
+    const method =
+      found.kind === "customer"
+        ? "withCustomerPaymentBooking"
+        : "withGuestPaymentBooking";
+    return bookings[method](
       found.booking_id,
-      null,
+      access?.credential ?? null,
       async (context) => {
         const payment = await repository.lock(context.client, id);
         return run(context, payment);
@@ -43,7 +49,33 @@ export function createPaymentsService({
   const update = (context, payment, change) =>
     repository.update(context.client, payment.id, change);
 
-  async function applySession(session, event) {
+  async function readProviderSession(id) {
+    const session = await stripe.checkout.sessions.retrieve(id);
+    if (
+      session.status !== "complete" ||
+      session.payment_status === "paid" ||
+      !intentId(session)
+    )
+      return { session, failed: false };
+    const intent = await stripe.paymentIntents.retrieve(intentId(session));
+    if (intent.id !== intentId(session) || intent.livemode !== false)
+      throw Error("Unexpected payment intent");
+    if (intent.status === "succeeded")
+      return {
+        session: {
+          ...session,
+          payment_status: "paid",
+          amount_total: intent.amount_received,
+          currency: intent.currency,
+        },
+        failed: false,
+      };
+    return {
+      session,
+      failed: ["canceled", "requires_payment_method"].includes(intent.status),
+    };
+  }
+  async function applySession(session, event, providerFailed = false) {
     const id = session.metadata?.rio_payment;
     if (!paymentIdValid(id)) return; // Other sandbox integrations are not RIO payments.
     return withPayment(id, async (context, payment) => {
@@ -76,38 +108,53 @@ export function createPaymentsService({
           session.amount_total === payment.amount_cents &&
           session.currency === payment.currency;
         const confirmed =
-          matches && context.active && (await context.confirm());
-        if (!confirmed) await context.expire();
+          matches &&
+          !payment.provider_closed &&
+          context.active &&
+          (await context.confirm());
+        if (!context.active || (!matches && payment.kind === "guest"))
+          await context.expire();
         await update(context, payment, {
           state: confirmed ? "paid" : "refund_pending",
           sessionId: session.id,
           intentId: intent,
+          providerState: session.status,
         });
       } else {
-        if (!context.active || session.status === "expired")
+        if (payment.provider_closed) return;
+        const closed =
+          session.status === "expired" ||
+          event?.type === "checkout.session.async_payment_failed" ||
+          providerFailed;
+        if (!context.active || (closed && payment.kind === "guest"))
           await context.expire();
         await update(context, payment, {
-          state:
-            context.active && session.status !== "expired"
-              ? "pending"
-              : "expired",
+          state: context.active && !closed ? "pending" : "expired",
           sessionId: session.id,
-          stopChecking: session.status === "expired",
+          providerState: session.status,
+          providerClosed: closed,
+          stopChecking: closed,
         });
       }
     });
   }
 
-  async function start(bookingId, authorization) {
-    const payment = await bookings.withGuestPaymentBooking(
+  const returnUrl = (payment) =>
+    `${frontendUrl}/?${payment.kind === "customer" ? "reservationPayment" : "payment"}=${payment.id}`;
+  async function start(bookingId, credential, kind = "guest") {
+    const method =
+      kind === "guest"
+        ? "withGuestPaymentBooking"
+        : "withCustomerPaymentBooking";
+    const payment = await bookings[method](
       bookingId,
-      authorization,
+      credential,
       async (context) => {
         if (!context.active)
           fail(
             409,
-            "HOLD_EXPIRED",
-            "This hold is no longer available for payment",
+            kind === "guest" ? "HOLD_EXPIRED" : "RESERVATION_NOT_ACTIVE",
+            "This booking is no longer available for payment",
           );
         if (
           !Number.isSafeInteger(context.totalCents) ||
@@ -126,23 +173,27 @@ export function createPaymentsService({
           {
             bookingId: context.booking.id,
             ...context.snapshot,
-            expiresAt: context.booking.expires_at,
+            expiresAt: context.expiresAt,
           },
+          kind,
         );
       },
     );
     if (!["creating", "pending"].includes(payment.state))
       fail(409, "PAYMENT_NOT_ACTIVE", "This payment is no longer active");
     // Stable complete parameters + key recover a lost provider response without creating a second session.
+    const recovered = payment.session_id
+      ? await readProviderSession(payment.session_id)
+      : null;
     const session = payment.session_id
-      ? await stripe.checkout.sessions.retrieve(payment.session_id)
+      ? recovered.session
       : await stripe.checkout.sessions.create(
           {
             mode: "payment",
             adaptive_pricing: { enabled: false },
             currency: "eur",
             client_reference_id: String(payment.booking_id),
-            integration_identifier: `rio_guest_${payment.id.replaceAll("-", "").slice(0, 8).replace(/[0-9]/g, "a")}`,
+            integration_identifier: `rio_${payment.kind === "guest" ? "guest" : "account"}_${payment.id.replaceAll("-", "").slice(0, 8).replace(/[0-9]/g, "a")}`,
             metadata: { rio_payment: payment.id },
             line_items: [
               {
@@ -154,54 +205,85 @@ export function createPaymentsService({
                 quantity: 1,
               },
             ],
-            success_url: `${frontendUrl}/?payment=${payment.id}`,
-            cancel_url: `${frontendUrl}/?payment=${payment.id}`,
-            expires_at:
-              Math.floor(new Date(payment.created_at).getTime() / 1000) + 3600,
+            success_url: returnUrl(payment),
+            cancel_url: returnUrl(payment),
+            // Keep legacy guest parameters stable. Customer attempts use Stripe's
+            // default lifetime so an uncertain creation can be retried hours later.
+            ...(payment.kind === "guest"
+              ? {
+                  expires_at:
+                    Math.floor(new Date(payment.created_at).getTime() / 1000) +
+                    3600,
+                }
+              : {}),
           },
           { idempotencyKey: `rio-guest-session-${payment.id}` },
         );
-    await applySession(session);
+    await applySession(session, undefined, recovered?.failed);
     const current = await repository.find(payment.id);
     if (session.status !== "open" || current.state !== "pending")
-      return { id: payment.id, url: `${frontendUrl}/?payment=${payment.id}` };
+      return { id: payment.id, url: returnUrl(payment) };
     const url = new URL(session.url);
     if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com")
       throw Error("Unexpected payment destination");
     return { id: payment.id, url: url.href };
   }
 
+  function projection(context, payment) {
+    return {
+      id: payment.id,
+      kind: payment.kind,
+      bookingId: payment.booking_id,
+      state:
+        ["creating", "pending"].includes(payment.state) && !context.active
+          ? "expired"
+          : payment.state,
+      reservationActive: payment.kind === "customer" && context.active,
+      bookingStatus:
+        context.booking.status === "reserved" && !context.active
+          ? "expired"
+          : context.booking.status,
+      canPay:
+        context.active &&
+        ((["creating", "pending"].includes(payment.state) &&
+          payment.provider_state !== "complete") ||
+          (payment.kind === "customer" &&
+            payment.provider_closed &&
+            ["expired", "refunded"].includes(payment.state))),
+      amountCents: payment.amount_cents,
+      currency: "EUR",
+      expiresAt: payment.snapshot.expiresAt,
+      tickets: payment.snapshot.tickets,
+      visit: {
+        filmTitle: payment.snapshot.film_title,
+        cityName: payment.snapshot.city_name,
+        capacity: payment.snapshot.capacity,
+        startsAt: payment.snapshot.starts_at,
+      },
+    };
+  }
   async function receipt(id, token) {
-    return withPayment(id, async (context, payment) => {
-      const hash = createHash("sha256")
-        .update(token ?? "")
-        .digest("hex");
-      if (
-        !timingSafeEqual(
-          Buffer.from(hash, "hex"),
-          Buffer.from(context.booking.hold_token_hash, "hex"),
+    return withPayment(
+      id,
+      async (context, payment) => {
+        const hash = createHash("sha256")
+          .update(token ?? "")
+          .digest("hex");
+        if (
+          !timingSafeEqual(
+            Buffer.from(hash, "hex"),
+            Buffer.from(context.booking.hold_token_hash, "hex"),
+          )
         )
-      )
-        fail(404, "PAYMENT_NOT_FOUND", "Payment not found");
-      return {
-        id: payment.id,
-        bookingId: payment.booking_id,
-        state:
-          ["creating", "pending"].includes(payment.state) && !context.active
-            ? "expired"
-            : payment.state,
-        amountCents: payment.amount_cents,
-        currency: "EUR",
-        expiresAt: payment.snapshot.expiresAt,
-        tickets: payment.snapshot.tickets,
-        visit: {
-          filmTitle: payment.snapshot.film_title,
-          cityName: payment.snapshot.city_name,
-          capacity: payment.snapshot.capacity,
-          startsAt: payment.snapshot.starts_at,
-        },
-      };
-    });
+          fail(404, "PAYMENT_NOT_FOUND", "Payment not found");
+        return projection(context, payment);
+      },
+      { kind: "guest", credential: null },
+    );
+  }
+  async function customerReceipt(id, actor) {
+    requireCustomerActor(actor);
+    return withPayment(id, projection, { kind: "customer", credential: actor });
   }
 
   async function webhook(event) {
@@ -245,6 +327,7 @@ export function createPaymentsService({
       await withPayment(id, (context, locked) =>
         update(context, locked, {
           refundId: refund.id,
+          providerClosed: refund.status === "succeeded",
           state:
             refund.status === "succeeded"
               ? "refunded"
@@ -256,10 +339,8 @@ export function createPaymentsService({
       return;
     }
     if (payment.session_id) {
-      const session = await stripe.checkout.sessions.retrieve(
-        payment.session_id,
-      );
-      await applySession(session);
+      const { session, failed } = await readProviderSession(payment.session_id);
+      await applySession(session, undefined, failed);
       payment = await repository.find(id);
       if (payment.state === "expired" && session.status === "open")
         await stripe.checkout.sessions.expire(session.id);
@@ -298,6 +379,15 @@ export function createPaymentsService({
   timer.unref();
   return {
     start,
+    async startCustomer(bookingId, actor) {
+      requireCustomerActor(actor);
+      return start(bookingId, actor, "customer");
+    },
+    customerReceipt,
+    async resumeCustomer(id, actor) {
+      const owned = await customerReceipt(id, actor);
+      return start(owned.bookingId, actor, "customer");
+    },
     receipt,
     webhook,
     reconcile,

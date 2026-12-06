@@ -214,7 +214,7 @@ test(
       });
     }
     async function row(id) {
-      return (await c.query("SELECT * FROM guest_payments WHERE id=$1", [id]))
+      return (await c.query("SELECT * FROM booking_payments WHERE id=$1", [id]))
         .rows[0];
     }
     async function booking(id) {

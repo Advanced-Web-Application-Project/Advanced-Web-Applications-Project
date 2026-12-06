@@ -1,5 +1,10 @@
 # Customer unpaid reservations — #123
 
+Current extension: [reservation payment (#132)](CUSTOMER-PAYMENTS.md) now connects
+active owner receipts to shared Stripe sandbox settlement. Earlier unpaid/list-only
+milestone descriptions below are historical scope; creation rules and stored
+amount/deadline contracts remain unchanged.
+
 Approved 4 December 2026: #121 (RIO-14) → #122 → #123. This milestone adds
 account-owned unpaid creation and reference-based receipt recovery. [My reservations](MY-RESERVATIONS.md) subsequently adds listing of these supported
 account-owned reservations. Legacy history adoption, settlement/payment,
@@ -37,19 +42,22 @@ All routes use the existing `/api/customer` exact origin/transport boundary and
 HTTP-only server session cookie. Writes also require `X-CSRF-Token` from the
 current session. Responses are `Cache-Control: no-store`.
 
-| Method/path | Meaning |
-| --- | --- |
-| `POST /api/customer/reservations/quote` | Check eligibility, selection and authoritative prices; allocate nothing. |
-| `POST /api/customer/reservations` | Confirm a reviewed quote atomically, using a required private `Idempotency-Key`. |
-| `GET /api/customer/reservations` | [#127](MY-RESERVATIONS.md) adds owner-scoped newest-first pagination. |
-| `GET /api/customer/reservations/:id` | Retrieve a receipt only when the current account owns this new customer reservation. |
+| Method/path                             | Meaning                                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `POST /api/customer/reservations/quote` | Check eligibility, selection and authoritative prices; allocate nothing.             |
+| `POST /api/customer/reservations`       | Confirm a reviewed quote atomically, using a required private `Idempotency-Key`.     |
+| `GET /api/customer/reservations`        | [#127](MY-RESERVATIONS.md) adds owner-scoped newest-first pagination.                |
+| `GET /api/customer/reservations/:id`    | Retrieve a receipt only when the current account owns this new customer reservation. |
 
 Quote body, with illustrative IDs:
 
 ```json
 {
   "screeningId": 1,
-  "seatId": [{ "seatId": 2, "category": "adult" }, { "seatId": 101, "category": "child" }]
+  "seatId": [
+    { "seatId": 2, "category": "adult" },
+    { "seatId": 101, "category": "child" }
+  ]
 }
 ```
 

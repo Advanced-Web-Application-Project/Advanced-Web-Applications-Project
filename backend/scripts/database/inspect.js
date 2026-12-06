@@ -2,6 +2,7 @@ import { createClient } from "./connection.js";
 
 export const APPLICATION_TABLES = [
   "bookings",
+  "booking_payments",
   "cities",
   "company_requests",
   "customer_account_tokens",
@@ -9,7 +10,6 @@ export const APPLICATION_TABLES = [
   "customer_sessions",
   "film_change_events",
   "films",
-  "guest_payments",
   "invoices",
   "payment_events",
   "prices",

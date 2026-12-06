@@ -287,3 +287,12 @@ and paid/expired transitions. Provider HTTP stays outside database transactions.
 `frontend/src/features/payments/` owns hosted-checkout handoff and private return
 receipts, composed by guest checkout and HomePage. See [payment contracts and
 verification](GUEST-PAYMENTS.md), including the approved late-payment refund policy.
+
+## Account reservation payments (#132)
+
+Payments now shares its provider/event/refund engine between guest and customer
+booking adapters. Account routes use current customer sessions/CSRF and the
+bookings transaction's ownership/deadline checks. Migration0019 generalizes the
+ledger in place and retains closed attempts. The existing reservation receipt
+composes Pay now; a session-aware wrapper reuses the shared payment receipt.
+See [contracts, upgrade and verification](CUSTOMER-PAYMENTS.md).

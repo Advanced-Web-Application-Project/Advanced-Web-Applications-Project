@@ -1,3 +1,4 @@
+import { CustomerAuthError } from "../customer/customerAuthError.js";
 import { BookingError } from "../bookings/bookingsService.js";
 import { PaymentError, paymentIdValid } from "./paymentsService.js";
 
@@ -20,7 +21,11 @@ export function createPaymentsController({
     try {
       res.json({ success: true, data: await run(req, res) });
     } catch (error) {
-      if (error instanceof PaymentError || error instanceof BookingError)
+      if (
+        error instanceof PaymentError ||
+        error instanceof BookingError ||
+        error instanceof CustomerAuthError
+      )
         return res
           .status(error.status)
           .json({ success: false, code: error.code, error: error.message });
@@ -50,6 +55,26 @@ export function createPaymentsController({
     return cookie?.split("=")[1];
   }
   return {
+    customerStart: handle((req) => {
+      if (
+        !req.body ||
+        Array.isArray(req.body) ||
+        Object.keys(req.body).length !== 1 ||
+        !Number.isInteger(req.body.bookingId)
+      )
+        throw new PaymentError(
+          400,
+          "INVALID_PAYMENT",
+          "Supply the booking reference only",
+        );
+      return service.startCustomer(req.body.bookingId, req.customerActor);
+    }),
+    customerReceipt: handle((req) =>
+      service.customerReceipt(req.params.id, req.customerActor),
+    ),
+    customerResume: handle((req) =>
+      service.resumeCustomer(req.params.id, req.customerActor),
+    ),
     configuration: (_req, res) =>
       res
         .set("Cache-Control", "no-store")
