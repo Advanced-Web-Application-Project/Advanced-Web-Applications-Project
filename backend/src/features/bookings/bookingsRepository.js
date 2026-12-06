@@ -229,6 +229,20 @@ export function createBookingsRepository(pool) {
               ).rows[0]?.active === true
             );
           },
+          async isPaymentBookingActive(id, kind) {
+            const condition =
+              kind === "guest"
+                ? "expiry_time > clock_timestamp() AT TIME ZONE 'Europe/Helsinki'"
+                : "customer_expires_at > clock_timestamp()";
+            return (
+              (
+                await client.query(
+                  `SELECT ${condition} AS active FROM bookings WHERE id=$1`,
+                  [id],
+                )
+              ).rows[0]?.active === true
+            );
+          },
           async paymentSnapshot(id) {
             return (
               await client.query(

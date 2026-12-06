@@ -1,5 +1,8 @@
 import express from "express";
-import { registerPayments } from "./features/payments/paymentsRoutes.js";
+import {
+  registerPayments,
+  registerCustomerPaymentRoutes,
+} from "./features/payments/paymentsRoutes.js";
 import cors from "cors";
 import registerApiRoutes from "../api.js";
 import { registerCustomerAuthRoutes } from "./features/customer/customerAuthRoutes.js";
@@ -40,6 +43,7 @@ export function createApp({
   app.use(express.json());
   const staffAuth = registerStaffAuthRoutes(app, pool, staff);
   const customerAuth = registerCustomerAuthRoutes(app, pool, customer);
+  registerCustomerPaymentRoutes(app, paymentService, customerAuth, frontendUrl);
   app.locals.closeStaffAuth = staffAuth.close;
   app.locals.closeAuth = async () => {
     await Promise.all([

@@ -1,5 +1,10 @@
 # Guest Stripe payments — #41
 
+Current shared extension: [#132 customer reservation payments](CUSTOMER-PAYMENTS.md)
+adds migration 0019, renaming guest_payments to booking_payments in place while
+preserving guest IDs/events and API behavior. Apply the full current migration set
+before enabling payments. The 0018/guest verification below remains historical evidence.
+
 ## Scope and confirmed decisions
 
 Guest checkout now uses Stripe-hosted Checkout in a **sandbox only**. RIO owns

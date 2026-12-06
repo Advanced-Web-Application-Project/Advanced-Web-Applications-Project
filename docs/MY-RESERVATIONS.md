@@ -1,5 +1,10 @@
 # My reservations — #127
 
+Current extension: [reservation payment (#132)](CUSTOMER-PAYMENTS.md) now connects
+active owner receipts to shared Stripe sandbox settlement. Earlier unpaid/list-only
+milestone descriptions below are historical scope; creation rules and stored
+amount/deadline contracts remain unchanged.
+
 Approved 4 December 2026: #125 (RIO-15) → #126 → #127. This milestone lists
 supported account-owned online reservations and opens their existing receipts.
 Payment/settlement, cancellation, company/loyalty and deployment remain separate.

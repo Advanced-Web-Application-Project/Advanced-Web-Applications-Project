@@ -113,6 +113,7 @@ test(
         "0016_customer_accounts.sql",
         "0017_customer_reservations.sql",
         "0018_guest_payments.sql",
+        "0019_customer_reservation_payments.sql",
       ],
     });
     const after = await snapshot();
@@ -138,7 +139,7 @@ test(
       1357,
     );
     assert.deepEqual(await migrateDatabase(target), {
-      previouslyApplied: 18,
+      previouslyApplied: 19,
       applied: [],
     });
   },

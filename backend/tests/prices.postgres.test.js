@@ -108,7 +108,7 @@ test(
                 { id: 3, is_current: false },
               ],
         );
-        assert.equal((await migrateDatabase(target)).previouslyApplied, 18);
+        assert.equal((await migrateDatabase(target)).previouslyApplied, 19);
         await assert.rejects(
           c.query(
             "INSERT INTO prices(category,amount_cents) VALUES('adult',1700)",

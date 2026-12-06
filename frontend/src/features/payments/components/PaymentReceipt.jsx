@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { readPayment, resumePayment } from "../services/paymentService.js";
+import {
+  readPayment,
+  resumePayment,
+  readReservationPayment,
+  resumeReservationPayment,
+  currentPaymentSession,
+} from "../services/paymentService.js";
 const messages = {
   creating: "Preparing your checkout",
   pending: "Waiting for payment confirmation",
@@ -9,32 +15,61 @@ const messages = {
   refunded: "Your payment has been refunded",
   refund_failed: "Your refund needs attention",
 };
-export default function PaymentReceipt({ id, onBack }) {
+export default function PaymentReceipt({
+  id,
+  onBack,
+  session = null,
+  model = null,
+  onPaid,
+}) {
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [revision, setRevision] = useState(0),
     [busy, setBusy] = useState(false);
   const heading = useRef(null),
-    working = useRef(false);
+    working = useRef(false),
+    notified = useRef(false),
+    alive = useRef(true);
   useEffect(() => {
+    alive.current = true;
     heading.current?.focus();
+    return () => {
+      alive.current = false;
+    };
   }, []);
   useEffect(() => {
     const controller = new AbortController();
     let timer;
     async function refresh() {
       try {
-        const result = await readPayment(id, controller.signal);
-        if (controller.signal.aborted) return;
+        const result = session
+          ? await readReservationPayment(id, session, controller.signal)
+          : await readPayment(id, controller.signal);
+        if (
+          controller.signal.aborted ||
+          (session && !currentPaymentSession(model, session))
+        )
+          return;
         setData(result);
         setError("");
-        if (!["paid", "refunded"].includes(result.state))
+        if (
+          !["paid", "refunded"].includes(result.state) ||
+          result.reservationActive
+        )
           timer = setTimeout(refresh, 3000);
       } catch (error) {
-        if (!controller.signal.aborted)
+        if (
+          !controller.signal.aborted &&
+          (!session || currentPaymentSession(model, session))
+        ) {
+          if (error.status === 401 && model) {
+            setData(null);
+            model.check();
+          }
           setError(
             error.message || "Could not check your payment. Please try again.",
           );
+        }
       }
     }
     refresh();
@@ -42,18 +77,34 @@ export default function PaymentReceipt({ id, onBack }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [id, revision]);
+  }, [id, revision, session, model]);
+  useEffect(() => {
+    if (data?.state === "paid" && !notified.current) {
+      notified.current = true;
+      onPaid?.();
+    }
+  }, [data, onPaid]);
   async function resume() {
     if (working.current) return;
     working.current = true;
     setBusy(true);
     try {
-      window.location.assign(await resumePayment(id));
+      const destination = session
+        ? await resumeReservationPayment(id, session)
+        : await resumePayment(id);
+      if (alive.current && (!session || currentPaymentSession(model, session)))
+        window.location.assign(destination);
     } catch (error) {
-      setError(error.message);
+      if (
+        alive.current &&
+        (!session || currentPaymentSession(model, session))
+      ) {
+        setError(error.message);
+        if (error.status === 401 && model) model.check();
+      }
     } finally {
       working.current = false;
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   }
   return (
@@ -106,36 +157,49 @@ export default function PaymentReceipt({ id, onBack }) {
           </ul>
           {data.state === "paid" ? (
             <p role="status">
-              Your places are confirmed. Keep this page to view your
-              confirmation in this browser.
+              Your places are confirmed.{" "}
+              {session
+                ? "You can reopen the paid receipt from My reservations."
+                : "Keep this page to view your confirmation in this browser."}
             </p>
           ) : (
             <p role="status">
-              {data.state === "refunded"
-                ? "Your booking remains expired. Your bank may take time to display the refund."
-                : data.state === "refund_failed"
-                  ? "Your places are not confirmed. Contact RIO with your booking reference so the refund can be resolved."
-                  : data.state === "refund_pending"
-                    ? "Your places are not confirmed. The refund is being checked automatically."
-                    : data.state === "expired"
-                      ? "Your places have been released. Any late payment will be refunded automatically."
-                      : "Payment is not confirmed yet. This page checks the server automatically; returning from Stripe does not confirm your booking."}
+              {data.reservationActive &&
+              ["expired", "refunded"].includes(data.state)
+                ? "This payment attempt is closed. Your reservation remains unpaid until its original deadline; you can try payment again."
+                : data.state === "refunded"
+                  ? session && data.bookingStatus === "paid"
+                    ? "This payment attempt was refunded. Your reservation was paid through another attempt."
+                    : "Your booking remains expired. Your bank may take time to display the refund."
+                  : data.state === "refund_failed"
+                    ? "Your places are not confirmed. Contact RIO with your booking reference so the refund can be resolved."
+                    : data.state === "refund_pending"
+                      ? "Your places are not confirmed. The refund is being checked automatically."
+                      : data.state === "expired"
+                        ? "Your places have been released. Any late payment will be refunded automatically."
+                        : "Payment is not confirmed yet. This page checks the server automatically; returning from Stripe does not confirm your booking."}
             </p>
           )}
         </>
       )}
       {error && <p role="alert">{error}</p>}
       <div className="seat-selection-actions">
-        {data && ["creating", "pending"].includes(data.state) && (
-          <button
-            type="button"
-            className="check-selection-button"
-            disabled={busy}
-            onClick={resume}
-          >
-            {busy ? "Opening payment…" : "Continue payment"}
-          </button>
-        )}
+        {data &&
+          (data.canPay ?? ["creating", "pending"].includes(data.state)) && (
+            <button
+              type="button"
+              className="check-selection-button"
+              disabled={busy}
+              onClick={resume}
+            >
+              {busy
+                ? "Opening payment…"
+                : data.reservationActive &&
+                    ["expired", "refunded"].includes(data.state)
+                  ? "Try payment again"
+                  : "Continue payment"}
+            </button>
+          )}
         <button
           type="button"
           className="retry-button"

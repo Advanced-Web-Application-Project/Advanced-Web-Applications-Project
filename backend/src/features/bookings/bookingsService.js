@@ -519,6 +519,102 @@ export function createBookingsService(repository) {
     });
   }
 
+  async function withPaymentBooking(id, kind, credential, action) {
+    if (!isDatabaseId(Number(id)) || !/^[1-9][0-9]*$/.test(String(id)))
+      throw new BookingError(
+        kind === "guest" ? 400 : 404,
+        kind === "guest" ? "INVALID_BOOKING" : "RESERVATION_NOT_FOUND",
+        kind === "guest"
+          ? "Invalid booking reference"
+          : "Reservation not found",
+      );
+    const token =
+      kind === "guest"
+        ? /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(credential ?? "")?.[1]
+        : null;
+    if (kind === "guest" && credential !== null && !token)
+      throw new BookingError(
+        401,
+        "HOLD_TOKEN_REQUIRED",
+        "A private hold token is required",
+      );
+    if (kind === "customer" && credential !== null)
+      requireCustomerActor(credential);
+    return repository.transaction(async (client, transaction) => {
+      if (kind === "customer" && credential !== null)
+        await lockActor(transaction, credential, "customer");
+      const booking = await transaction.lockBooking(Number(id));
+      const permitted =
+        kind === "guest"
+          ? booking?.hold_token_hash &&
+            booking.user_id === null &&
+            !booking.customer_quote_snapshot &&
+            (credential === null ||
+              timingSafeEqual(
+                Buffer.from(hashHoldToken(token), "hex"),
+                Buffer.from(booking.hold_token_hash, "hex"),
+              ))
+          : booking?.customer_quote_snapshot &&
+            (credential === null || booking.user_id === credential.userId);
+      if (!booking || booking.booking_type !== "customer" || !permitted)
+        throw new BookingError(
+          404,
+          kind === "guest" ? "HOLD_NOT_FOUND" : "RESERVATION_NOT_FOUND",
+          kind === "guest" ? "Hold not found" : "Reservation not found",
+        );
+      const unpaidStatus = kind === "guest" ? "hold" : "reserved";
+      const deadlineSql =
+        kind === "guest"
+          ? "expiry_time > clock_timestamp() AT TIME ZONE 'Europe/Helsinki'"
+          : "customer_expires_at > clock_timestamp()";
+      const active =
+        booking.status === unpaidStatus &&
+        (await transaction.isPaymentBookingActive(booking.id, kind));
+      const tickets = await transaction.readHoldTickets(booking.id);
+      let snapshot = await transaction.paymentSnapshot(booking.id);
+      if (kind === "customer") {
+        const retained = booking.customer_quote_snapshot;
+        snapshot = {
+          ...snapshot,
+          film_title: retained.filmTitle,
+          city_name: retained.cityName,
+          starts_at: retained.screeningTime,
+          tickets: retained.tickets.map((t) => ({
+            seatId: t.seatId,
+            category: t.category,
+            amountCharged: t.amountCharged,
+            label: t.displayLabel,
+            wheelchair: t.isWheelchair,
+          })),
+        };
+      }
+      return action({
+        client,
+        booking,
+        tickets,
+        active,
+        snapshot,
+        expiresAt:
+          kind === "guest" ? booking.expires_at : booking.customer_expires_at,
+        totalCents: tickets.reduce((sum, t) => sum + t.amountCharged, 0),
+        async confirm() {
+          return (
+            (
+              await client.query(
+                `UPDATE bookings SET status='paid' WHERE id=$1 AND status=$2 AND ${deadlineSql} RETURNING id`,
+                [booking.id, unpaidStatus],
+              )
+            ).rowCount === 1
+          );
+        },
+        async expire() {
+          if (booking.status === unpaidStatus)
+            await transaction.expireHold(booking.id);
+        },
+      });
+    });
+  }
+
   return {
     quoteStaffReservation: (body, actor) =>
       quoteReservation(body, actor, "staff"),
@@ -720,69 +816,10 @@ export function createBookingsService(repository) {
         return holdResponse(hold, tickets, holdToken);
       });
     },
-    async withGuestPaymentBooking(id, authorization, action) {
-      if (!isDatabaseId(Number(id)) || !/^[1-9][0-9]*$/.test(String(id)))
-        throw new BookingError(
-          400,
-          "INVALID_BOOKING",
-          "Invalid booking reference",
-        );
-      const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(
-        authorization ?? "",
-      )?.[1];
-      if (authorization !== null && !token)
-        throw new BookingError(
-          401,
-          "HOLD_TOKEN_REQUIRED",
-          "A private hold token is required",
-        );
-      return repository.transaction(async (client, transaction) => {
-        const booking = await transaction.lockBooking(Number(id));
-        if (
-          !booking?.hold_token_hash ||
-          booking.booking_type !== "customer" ||
-          booking.user_id !== null ||
-          (authorization !== null &&
-            !timingSafeEqual(
-              Buffer.from(hashHoldToken(token), "hex"),
-              Buffer.from(booking.hold_token_hash, "hex"),
-            ))
-        )
-          throw new BookingError(404, "HOLD_NOT_FOUND", "Hold not found");
-        const tickets = await transaction.readHoldTickets(booking.id);
-        const active =
-          booking.status === "hold" &&
-          (await transaction.isHoldActive(booking.id));
-        return action({
-          client,
-          booking,
-          tickets,
-          active,
-          snapshot: await transaction.paymentSnapshot(booking.id),
-          totalCents: tickets.reduce((sum, t) => sum + t.amountCharged, 0),
-          async confirm() {
-            // Recheck the wall clock after waiting for any payment-row lock.
-            if (
-              booking.status !== "hold" ||
-              !(await transaction.isHoldActive(booking.id))
-            )
-              return false;
-            return (
-              (
-                await client.query(
-                  "UPDATE bookings SET status='paid' WHERE id=$1 AND status='hold' AND expiry_time > clock_timestamp() AT TIME ZONE 'Europe/Helsinki' RETURNING id",
-                  [booking.id],
-                )
-              ).rowCount === 1
-            );
-          },
-          async expire() {
-            if (booking.status === "hold")
-              await transaction.expireHold(booking.id);
-          },
-        });
-      });
-    },
+    withGuestPaymentBooking: (id, authorization, action) =>
+      withPaymentBooking(id, "guest", authorization, action),
+    withCustomerPaymentBooking: (id, actor, action) =>
+      withPaymentBooking(id, "customer", actor, action),
     async releaseHold(id, authorization) {
       if (
         typeof id !== "string" ||

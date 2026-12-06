@@ -1,0 +1,81 @@
+{
+  "verifiedOn": "2026-12-06",
+  "environment": "Stripe sandbox; isolated local PostgreSQL 18; no real money",
+  "accountReservation": {
+    "createdThroughBrowser": true,
+    "reloadedBeforePayment": true,
+    "paidFromMyReservations": true,
+    "capacity": 100,
+    "places": ["2", "W1"],
+    "categories": ["adult", "child"],
+    "totalCents": 1800,
+    "currency": "EUR",
+    "sameBookingPaid": true,
+    "ticketCount": 2,
+    "storedDeadlineRetained": true,
+    "signedEventStored": true,
+    "listUpdatedToPaid": true,
+    "reloadRecovered": true,
+    "logoutHidPrivateData": true,
+    "ownerReauthenticationRecovered": true
+  },
+  "latePayment": {
+    "historicalFixture": true,
+    "capacity": 200,
+    "naturalStoredDeadlineElapsed": true,
+    "deadlineModified": false,
+    "guardsDisabled": false,
+    "providerRecoveryPollingPostponedOnlyForFixture": true,
+    "storedDeadlineUnchanged": true,
+    "bookingRemainsExpired": true,
+    "refundSucceeded": true,
+    "matchingRefundCount": 1
+  },
+  "replay": {
+    "actualProviderEventWithFreshLocalTestSignature": true,
+    "httpStatus": 200,
+    "ledgerEventCount": 1
+  },
+  "responsive": {
+    "viewportWidth": 390,
+    "pageOverflow": false
+  },
+  "retainedOrSharedDatabaseChanged": true,
+  "deployed": false,
+  "currentProviderOptionsAndRenewal": {
+    "currentImplementationUsed": true,
+    "providerDefaultLifetimeSeconds": 86400,
+    "bookingRemainedReserved": true,
+    "storedDeadlineUnchanged": true,
+    "renewedCheckoutHasDistinctRetainedAttempt": true,
+    "originalAttemptRetained": true,
+    "newAttemptClosedUnpaid": true,
+    "verifiedPaymentIntentRead": true,
+    "moneyMoved": false
+  },
+  "retainedLocalUpgrade": {
+    "verifiedOn": "2026-12-06",
+    "database": "rio_dev",
+    "postgresVersion": "18.7",
+    "appliedMigration": "0019_customer_reservation_payments.sql",
+    "privateBackupRestoredAndRehearsed": true,
+    "existingRowFingerprintsAndSequencesPreserved": true,
+    "earlierMigrationEntriesPreserved": true,
+    "paymentRelationIdentityPreserved": true,
+    "legacyPaymentRows": 0,
+    "paymentEventRows": 0,
+    "legacyPaymentDefaultsValid": true,
+    "populatedPaymentHistoryVerifiedSeparatelyInIsolatedTest": true,
+    "retainedCounts": {
+      "bookings": 270,
+      "tickets": 282,
+      "films": 12,
+      "screenings": 264,
+      "seats": 640,
+      "users": 3
+    },
+    "ledgerEntriesIncludingAlternateHistory": 20,
+    "rerunNoOp": true,
+    "sharedOrDeployedDatabaseChanged": false
+  }
+}

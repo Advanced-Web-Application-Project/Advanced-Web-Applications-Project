@@ -1,3 +1,4 @@
+import ReservationPaymentButton from "../../payments/components/ReservationPaymentButton.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCustomerSession } from "../../account/hooks/useCustomerSession.js";
 import { createPrivateKey } from "../services/checkoutService.js";
@@ -51,10 +52,10 @@ export function ReservationReceipt({ receipt }) {
         (Helsinki).
       </p>
       <p>Contact: {receipt.contactEmail}</p>
-      <p>
-        Reopen this receipt from My reservations or find it by reference. Online
-        payment is not available yet.
-      </p>
+      {!expired && receipt.status === "reserved" && (
+        <ReservationPaymentButton bookingId={receipt.bookingId} />
+      )}
+      <p>Reopen this receipt from My reservations or find it by reference.</p>
     </div>
   );
 }
