@@ -70,11 +70,7 @@ amounts and protected CEO allocations remain consistent.
 
 ## Local setup and rollout boundary
 
-The retained local rio_dev database is still at0020. Migration0021 is applied only
-to disposable verification databases in this milestone. Before upgrading a retained
-or shared target, obtain its explicit authorization, make a private backup, restore
-and rehearse it, apply the full ordered set, verify retained rows and rerun no-op.
-No database reset or applied-migration rewrite is needed.
+The user authorized the retained local rio_dev upgrade to0021 on 7 December 2026. A private full backup was restored and migrated successfully first. The source upgrade preserved every existing row value, sequence value and earlier ledger entry, including272 bookings,287 tickets and payment/email history. Historical deadlines were unchanged and the new fields remained null for existing rows; rerunning was a no-op. Read-only installed-schema checks confirmed exact300-second holds, expiry equality and no revival across the clock rollback. Shared/CSC databases remain untouched and require their own authorized backup/upgrade. No database reset or applied-migration rewrite is needed.
 
 Apply schema before starting the matching backend. Coordinate backend promotion;
 old workers can still create legacy wall-time holds, so a mixed-version release
@@ -146,6 +142,5 @@ created a different booking for them; the original two tickets, timestamps and
 charged amounts remained intact. The fixture database is disposable, not rio_dev.
 
 All four scoped #63 criteria are verified locally. The PR can use Closes #63 after
-review; no issue state is changed by this implementation. Retained local migration
-0021 and hosted operation remain separately authorized work. The old legacy
+review; no issue state is changed by this implementation. The subsequent user-authorized retained local upgrade to0021 is recorded above. Hosted operation remains separate operator work. The old legacy
 fallback is intentionally retained rather than guessing historical instants.

@@ -65,9 +65,29 @@
     "name": "0021_absolute_checkout_expiry.sql",
     "legacyRowsBackfilled": false,
     "appliedMigrationsEdited": false,
-    "retainedLocalDatabaseChanged": false,
+    "retainedLocalDatabaseChanged": true,
     "sharedOrDeployedDatabaseChanged": false
   },
   "freshExternalProviderVerification": false,
-  "deployedVerified": false
+  "deployedVerified": false,
+  "retainedLocalUpgrade": {
+    "verifiedOn": "2026-12-07",
+    "database": "rio_dev",
+    "postgresVersion": "18.7",
+    "appliedMigration": "0021_absolute_checkout_expiry.sql",
+    "privateBackupRestoredAndRehearsed": true,
+    "existingRowValuesAndSequencesPreserved": true,
+    "earlierMigrationEntriesPreserved": true,
+    "historicalDeadlinesUnchanged": true,
+    "newFieldsNullForExistingRows": true,
+    "bookings": 272,
+    "tickets": 287,
+    "paymentRows": 1,
+    "paymentEventRows": 1,
+    "confirmationRows": 1,
+    "ledgerEntriesIncludingAlternateHistory": 22,
+    "rerunNoOp": true,
+    "readOnlyInstalledDstChecksPassed": true,
+    "sharedOrDeployedDatabaseChanged": false
+  }
 }

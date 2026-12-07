@@ -471,6 +471,5 @@ databases. The user authorized the retained local upgrade on 7 December 2026; a 
 
 Migration0021_absolute_checkout_expiry.sql adds paired absolute guest hold instants
 and extends the existing occupancy/overlap guards. Existing records are not
-backfilled or re-timed. Disposable upgrade and clock-boundary verification is
-separate from the retained rio_dev database, which remains at0020. See
+backfilled or re-timed. The user authorized the retained rio_dev upgrade to0021 on 7 December 2026. Its private backup restored and migrated first; all existing records, sequence values, payment/email history and earlier ledger entries were preserved. New fields stayed null for existing rows and the rerun was a no-op. Installed-schema read-only DST checks passed; shared/CSC databases remain untouched. See
 [expiry setup and rollout boundaries](../docs/CHECKOUT-EXPIRY.md).
