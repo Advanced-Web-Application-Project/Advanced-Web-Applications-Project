@@ -388,7 +388,7 @@ test(
           first = await post(s.body, privateKey);
         assert.equal(first.status, 201);
         await c.query(
-          "UPDATE bookings SET expiry_time=(statement_timestamp() AT TIME ZONE 'Europe/Helsinki')-interval '1 second' WHERE id=$1",
+          "UPDATE bookings SET expiry_time=(statement_timestamp() AT TIME ZONE 'Europe/Helsinki')-interval '1 second',hold_expires_at=statement_timestamp()-interval '1 second',hold_created_at=statement_timestamp()-interval '1 second'-interval '5 minutes' WHERE id=$1",
           [first.body.data.bookingId],
         );
         const before = await snapshot(),
@@ -424,7 +424,7 @@ test(
         let pending;
         try {
           await c.query(
-            "UPDATE bookings SET expiry_time=(clock_timestamp() AT TIME ZONE 'Europe/Helsinki')+interval '0.5 seconds' WHERE id=$1",
+            "UPDATE bookings SET expiry_time=(statement_timestamp() AT TIME ZONE 'Europe/Helsinki')+interval '0.5 seconds',hold_expires_at=statement_timestamp()+interval '0.5 seconds',hold_created_at=statement_timestamp()+interval '0.5 seconds'-interval '5 minutes' WHERE id=$1",
             [first.body.data.bookingId],
           );
           await blocker.query("BEGIN");
@@ -614,6 +614,8 @@ test(
             "customer_request_key_hash",
             "customer_request_fingerprint",
             "customer_quote_snapshot",
+            "hold_created_at",
+            "hold_expires_at",
           ]) {
             assert.equal(row[field], null);
             delete row[field];

@@ -265,3 +265,10 @@ status/retry. Guest email links restore private receipt access across browsers;
 account links require the owner to sign in. The shared paid receipt presentation
 preserves stored facts and responsive controls. Requires backend migration0020
 and the existing server-side SMTP settings. See [the full contract](../docs/TICKET-CONFIRMATION.md).
+
+## Checkout deadline correction (#63)
+
+The existing guest countdown consumes the same ISO expiresAt contract, now derived
+from an absolute database deadline after migration0021. Its monotonic clock and
+reselection behavior are unchanged. Tests cover spring/autumn transitions and
+browser clock rollback. See [checkout expiry](../docs/CHECKOUT-EXPIRY.md).

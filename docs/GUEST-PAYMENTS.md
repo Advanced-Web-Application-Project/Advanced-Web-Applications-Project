@@ -1,5 +1,9 @@
 # Guest Stripe payments — #41
 
+Current #63 correction: [absolute five-minute guest deadlines](CHECKOUT-EXPIRY.md)
+uses migration0021 while preserving existing history. Dated verification below
+retains its original scope.
+
 Current shared extension: [#132 customer reservation payments](CUSTOMER-PAYMENTS.md)
 adds migration 0019, renaming guest_payments to booking_payments in place while
 preserving guest IDs/events and API behavior. Apply the full current migration set

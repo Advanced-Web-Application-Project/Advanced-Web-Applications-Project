@@ -417,3 +417,47 @@ test("a stalled quote times out with retry feedback and never allocates a hold",
   });
   expect(screen.getByText("€24.00")).toBeTruthy();
 });
+
+test.each([
+  "2026-10-25T00:28:00Z",
+  "2026-10-25T00:58:00Z",
+  "2027-03-28T00:58:00Z",
+])(
+  "absolute server deadline ends after five real minutes across %s despite a client clock change",
+  async (instant) => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "Date",
+        "performance",
+      ],
+    });
+    vi.setSystemTime(new Date(instant));
+    const api = install();
+    await act(async () => {
+      render(<GuestCheckout context={api.ctx} onBack={() => {}} />);
+    });
+    fireEvent.change(email(), {
+      target: { value: "clock-fixture@example.invalid" },
+    });
+    await act(async () => {
+      fireEvent.submit(start().closest("form"));
+    });
+    expect(screen.getByRole("timer").textContent).toMatch(/^4:5[89]|5:00$/);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    // Browser wall-clock changes cannot renew the server-owned deadline.
+    vi.setSystemTime(new Date(Date.now() - 3600000));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(241000);
+    });
+    expect(screen.getByRole("alert").textContent).toContain(
+      "hold time has ended",
+    );
+    expect(api.calls.creates.length).toBe(1);
+  },
+);

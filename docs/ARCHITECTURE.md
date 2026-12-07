@@ -303,3 +303,10 @@ The tickets feature owns private receipt retrieval and durable SMTP confirmation
 delivery. It reuses shared payment settlement and stored snapshots, with one job
 per paid payment and no second allocation path. Customer account mail and receipt
 mail share a bounded server-only transport. See [ticket confirmation](TICKET-CONFIRMATION.md).
+
+## Absolute guest checkout deadlines (#63)
+
+Migration0021 adds hold_created_at/hold_expires_at for new guest checkout holds.
+The shared occupancy predicate and locked payment confirmation use the same
+absolute deadline; legacy fields/records retain their fallback. No new allocator,
+clock override or browser-owned expiry is introduced. See [checkout expiry](CHECKOUT-EXPIRY.md).

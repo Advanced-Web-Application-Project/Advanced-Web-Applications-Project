@@ -57,13 +57,13 @@ With this interpretation, the 100-seat screen has labels through 101 and the 200
 - Authorised administrators set one global adult base ticket price in EUR (confirmed 20 November 2026). Child prices are server-derived; positive half cents round up.
 - A child ticket, for a customer aged 12 or under, is priced at 50% of the adult price. This is the normal child category price.
 - No premiere surcharge (confirmed 20 November 2026).
-- Confirming a seat selection creates a five-minute checkout hold with a stored expiry deadline; merely choosing seats creates no allocation. Revalidate and allocate atomically at confirmation (confirmed 16 November 2026).
+- Confirming a seat selection creates a five-minute checkout hold with a stored expiry deadline; merely choosing seats creates no allocation. Revalidate and allocate atomically at confirmation (confirmed 16 November 2026). The #63 correction uses absolute guest hold instants to preserve five actual minutes across clock changes; see [checkout expiry](CHECKOUT-EXPIRY.md).
 - Guest customers can buy without registration or login.
 - Online customer pay-later reservations require an account. Authenticated staff may assist an eligible customer using contact email without customer login (confirmed 20 November 2026).
 - A booking of six or more total attendee places, including wheelchair spaces, requires immediate payment (confirmed 20 November 2026). Both online customer and staff unpaid flows accept only 1–5.
 - Pay-later reservations are allowed at least three hours before the screening; bookings less than three hours before it require immediate payment (confirmed 16 November 2026).
 - Unpaid customer reservations expire two hours before the screening and release their places. Store the deadline and compare it with the current time rather than recalculating it. Legacy records retain `expiry_time`; new staff/customer reservations use exact `staff_expires_at`/`customer_expires_at` instants with the shared fallback predicate. Paid bookings are unaffected (confirmed 16 November 2026).
-- Stripe handles online payments. Pay-at-cinema recording and the deadline/payment race require refinement.
+- Stripe handles online payments. Late payment keeps the booking expired and automatically refunds collected funds; released places are never reclaimed (confirmed 5 December 2026). Pay-at-cinema recording remains separate.
 
 ### Company bookings
 
