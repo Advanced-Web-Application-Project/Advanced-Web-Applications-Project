@@ -20,6 +20,7 @@ export const APPLICATION_TABLES = [
   "staff_login_attempts",
   "staff_sessions",
   "tickets",
+  "ticket_confirmations",
   "users",
 ];
 

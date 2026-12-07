@@ -6,7 +6,13 @@ import { createPaymentsService } from "./paymentsService.js";
 import { createBookingsService } from "../bookings/bookingsService.js";
 import { createBookingsRepository } from "../bookings/bookingsRepository.js";
 
-export function registerPayments(app, pool, config, frontendUrl) {
+export function registerPayments(
+  app,
+  pool,
+  config,
+  frontendUrl,
+  confirmations,
+) {
   const provider = config
     ? (config.client ??
       new Stripe(config.secretKey, {
@@ -21,12 +27,14 @@ export function registerPayments(app, pool, config, frontendUrl) {
         bookings: createBookingsService(createBookingsRepository(pool)),
         stripe: provider,
         frontendUrl,
+        confirmations,
       })
     : null;
   const controller = createPaymentsController({
     service,
     provider,
     webhookSecret: config?.webhookSecret,
+    confirmations,
     frontendUrl,
   });
   app.get("/api/payments/config", controller.configuration);
@@ -41,6 +49,7 @@ export function registerPayments(app, pool, config, frontendUrl) {
     controller.start,
   );
   app.post("/api/payments/guest/:id/resume", controller.resume);
+  app.post("/api/payments/guest/:id/confirmation", controller.sendConfirmation);
   app.get("/api/payments/guest/:id", controller.receipt);
   return service;
 }
@@ -50,13 +59,24 @@ export function registerCustomerPaymentRoutes(
   service,
   customerAuth,
   frontendUrl,
+  confirmations,
 ) {
-  const controller = createPaymentsController({ service, frontendUrl });
+  const controller = createPaymentsController({
+    service,
+    frontendUrl,
+    confirmations,
+  });
   app.post(
     "/api/customer/payments",
     ...customerAuth.requireSession,
     customerAuth.requireCsrf,
     controller.customerStart,
+  );
+  app.post(
+    "/api/customer/payments/:id/confirmation",
+    ...customerAuth.requireSession,
+    customerAuth.requireCsrf,
+    controller.customerSendConfirmation,
   );
   app.get(
     "/api/customer/payments/:id",

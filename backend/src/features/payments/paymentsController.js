@@ -7,6 +7,7 @@ export function createPaymentsController({
   provider,
   webhookSecret,
   frontendUrl,
+  confirmations,
 }) {
   const unavailable = (res) =>
     res.status(503).json({
@@ -54,7 +55,32 @@ export function createPaymentsController({
       .find((v) => v.startsWith(`rio_payment_${req.params.id}=`));
     return cookie?.split("=")[1];
   }
+  async function delivery(receipt) {
+    return {
+      ...receipt,
+      confirmation:
+        receipt.state === "paid"
+          ? await confirmations?.status(receipt.id)
+          : undefined,
+    };
+  }
+  async function send(receipt) {
+    if (receipt.state !== "paid")
+      throw new PaymentError(
+        409,
+        "TICKET_NOT_PAID",
+        "Only a confirmed paid booking has a ticket confirmation.",
+      );
+    return confirmations.request(receipt.id);
+  }
   return {
+    sendConfirmation: handle(async (req) => {
+      requireOrigin(req);
+      return send(await service.receipt(req.params.id, receiptToken(req)));
+    }),
+    customerSendConfirmation: handle(async (req) =>
+      send(await service.customerReceipt(req.params.id, req.customerActor)),
+    ),
     customerStart: handle((req) => {
       if (
         !req.body ||
@@ -69,8 +95,8 @@ export function createPaymentsController({
         );
       return service.startCustomer(req.body.bookingId, req.customerActor);
     }),
-    customerReceipt: handle((req) =>
-      service.customerReceipt(req.params.id, req.customerActor),
+    customerReceipt: handle(async (req) =>
+      delivery(await service.customerReceipt(req.params.id, req.customerActor)),
     ),
     customerResume: handle((req) =>
       service.resumeCustomer(req.params.id, req.customerActor),
@@ -135,6 +161,8 @@ export function createPaymentsController({
       requireOrigin(req);
       return service.resume(req.params.id, receiptToken(req));
     }),
-    receipt: handle((req) => service.receipt(req.params.id, receiptToken(req))),
+    receipt: handle(async (req) =>
+      delivery(await service.receipt(req.params.id, receiptToken(req))),
+    ),
   };
 }

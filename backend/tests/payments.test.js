@@ -1,3 +1,5 @@
+import { startSmtpFixture } from "./helpers/smtpFixture.js";
+import { createTicketConfirmations } from "../src/features/tickets/ticketConfirmations.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
@@ -55,9 +57,19 @@ test(
     await admin.query(`CREATE DATABASE ${name}`);
     const target = { databaseUrl: url.href, mode };
     let server, app, c, pool;
+    const smtp = await startSmtpFixture();
+    smtp.reject(true);
+    const confirmationConfig = {
+      origin,
+      secret: key(),
+      secureCookies: false,
+      trustProxyHops: 0,
+      mail: smtp.config,
+    };
     t.after(async () => {
       await app?.locals.closeAuth();
       if (server) await new Promise((r) => server.close(r));
+      await smtp.close();
       await pool?.end();
       await c?.end();
       await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
@@ -149,6 +161,7 @@ test(
     app = createApp({
       pool,
       frontendUrl: origin,
+      customer: confirmationConfig,
       payments: { client: stripe, webhookSecret: signingSecret },
     });
     server = await new Promise((r) => {
@@ -328,6 +341,172 @@ test(
         )
       ).rows,
       tickets,
+    );
+    await t.test(
+      "paid confirmation survives SMTP failure/restart; private cross-browser receipt, replay and expiry",
+      async () => {
+        const queued = (
+          await c.query(
+            "SELECT * FROM ticket_confirmations WHERE payment_id=$1",
+            [id],
+          )
+        ).rows;
+        assert.equal(
+          queued.length,
+          1,
+          "Duplicate provider events must not duplicate confirmation jobs",
+        );
+        await app.locals.confirmations.recover();
+        assert.equal(
+          await booking(h.bookingId),
+          "paid",
+          "SMTP failure cannot reverse payment",
+        );
+        assert.equal(
+          (
+            await c.query(
+              "SELECT state FROM ticket_confirmations WHERE payment_id=$1",
+              [id],
+            )
+          ).rows[0].state,
+          "queued",
+        );
+        assert.equal(smtp.messages.length, 0);
+        await app.locals.confirmations.close();
+        smtp.reject(false);
+        await c.query(
+          "UPDATE ticket_confirmations SET next_attempt_at=clock_timestamp() WHERE payment_id=$1",
+          [id],
+        );
+        const worker = createTicketConfirmations({
+          pool,
+          origin,
+          config: confirmationConfig,
+        });
+        const otherWorker = createTicketConfirmations({
+          pool,
+          origin,
+          config: confirmationConfig,
+        });
+        try {
+          await Promise.all([worker.recover(), otherWorker.recover()]);
+        } finally {
+          await worker.close();
+          await otherWorker.close();
+        }
+        assert.equal(
+          smtp.messages.length,
+          1,
+          "Competing workers claim a single delivery",
+        );
+        const raw = smtp.messages[0],
+          body = Buffer.from(
+            raw.slice(raw.indexOf("\r\n\r\n") + 4).replace(/\s/g, ""),
+            "base64",
+          ).toString("utf8");
+        const link =
+          /http[^\s]+#ticket=([0-9a-f-]{36}\.[A-Za-z0-9_-]{43})/.exec(
+            body,
+          )?.[1];
+        assert.ok(link);
+        assert.ok(
+          !JSON.stringify(queued[0]).includes(link.split(".")[1]),
+          "Bearer proof is not stored in plaintext",
+        );
+        assert.match(raw, /fixture@example.invalid/);
+        const [receiptId] = link.split(".");
+        assert.equal(
+          (await req(`/tickets/${receiptId}`)).status,
+          404,
+          "Reference alone never grants access",
+        );
+        assert.equal(
+          (
+            await req("/tickets/open", {
+              method: "POST",
+              body: { token: receiptId + "." + key() },
+            })
+          ).status,
+          404,
+        );
+        assert.equal(
+          (
+            await req("/tickets/open", {
+              method: "POST",
+              body: { token: link },
+              requestOrigin: "https://other.invalid",
+            })
+          ).status,
+          403,
+        );
+        const opened = await req("/tickets/open", {
+          method: "POST",
+          body: { token: link },
+        });
+        assert.equal(opened.status, 200);
+        assert.match(opened.cookie, /HttpOnly/);
+        const privateCookie = opened.cookie.split(";")[0];
+        const read = await req(`/tickets/${receiptId}`, {
+          cookie: privateCookie,
+        });
+        assert.equal(read.status, 200);
+        assert.equal(read.body.data.bookingId, h.bookingId);
+        assert.equal(read.body.data.amountCents, 1800);
+        assert.equal(read.body.data.tickets.length, 2);
+        assert.ok(
+          !JSON.stringify(read.body).includes("fixture@example.invalid"),
+        );
+        assert.equal(
+          (
+            await req(`/tickets/${crypto.randomUUID()}`, {
+              cookie: privateCookie,
+            })
+          ).status,
+          404,
+        );
+        assert.equal(
+          (await req(`/payments/guest/${id}/confirmation`, { method: "POST" }))
+            .status,
+          404,
+        );
+        assert.equal(
+          (
+            await req(`/payments/guest/${id}/confirmation`, {
+              method: "POST",
+              cookie,
+            })
+          ).status,
+          200,
+        );
+        assert.equal(
+          (
+            await c.query(
+              "SELECT count(*)::int AS n FROM ticket_confirmations WHERE payment_id=$1",
+              [id],
+            )
+          ).rows[0].n,
+          1,
+        );
+        await c.query(
+          "UPDATE ticket_confirmations SET expires_at=clock_timestamp()-interval '1 second' WHERE payment_id=$1",
+          [id],
+        );
+        assert.equal(
+          (await req(`/tickets/${receiptId}`, { cookie: privateCookie }))
+            .status,
+          404,
+        );
+        assert.equal(
+          (
+            await req("/tickets/open", {
+              method: "POST",
+              body: { token: link },
+            })
+          ).status,
+          404,
+        );
+        assert.equal(await booking(h.bookingId), "paid");
+      },
     );
     const late = await hold(),
       lateStart = await begin(late),

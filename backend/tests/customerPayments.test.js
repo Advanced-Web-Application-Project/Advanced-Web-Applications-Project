@@ -151,6 +151,7 @@ test(
         },
       },
     };
+    const confirmationMessages = [];
     app = createApp({
       pool,
       frontendUrl: origin,
@@ -159,6 +160,12 @@ test(
         secret: key(),
         secureCookies: false,
         trustProxyHops: 0,
+        confirmationTransport: {
+          async sendMail(message) {
+            confirmationMessages.push(message);
+            return { accepted: [message.to.address], rejected: [] };
+          },
+        },
       },
       payments: { client: stripe, webhookSecret: secret },
     });
@@ -383,6 +390,53 @@ test(
         await req("/customer/reservations", { session: owner })
       ).body.data.reservations.find((r) => r.bookingId === first.id).status,
       "paid",
+    );
+    await t.test(
+      "account confirmation requires owner/session/CSRF and emails an authenticated receipt route",
+      async () => {
+        await app.locals.confirmations.recover();
+        const mail = confirmationMessages.find((m) =>
+          m.text.includes(`reservationPayment=${id}`),
+        );
+        assert.ok(mail);
+        assert.equal(mail.to.address, users[0].email);
+        assert.ok(!mail.text.includes("#ticket="));
+        assert.equal(
+          (
+            await req(`/customer/payments/${id}/confirmation`, {
+              method: "POST",
+              session: other,
+            })
+          ).status,
+          404,
+        );
+        assert.equal(
+          (
+            await req(`/customer/payments/${id}/confirmation`, {
+              method: "POST",
+              session: owner,
+              csrf: false,
+            })
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await req(`/customer/payments/${id}/confirmation`, {
+              method: "POST",
+              session: owner,
+            })
+          ).status,
+          200,
+        );
+        const proof = (
+          await c.query(
+            "SELECT id FROM ticket_confirmations WHERE payment_id=$1",
+            [id],
+          )
+        ).rows[0];
+        assert.equal((await req(`/tickets/${proof.id}`)).status, 404);
+      },
     );
     // Creation cutoff has passed, but the original reservation still has thirty minutes to pay.
     const cutoff = await reservation(1800);

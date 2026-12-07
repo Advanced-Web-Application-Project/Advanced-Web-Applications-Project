@@ -1,3 +1,5 @@
+import { createTicketConfirmations } from "./features/tickets/ticketConfirmations.js";
+import { registerTicketRoutes } from "./features/tickets/ticketsRoutes.js";
 import express from "express";
 import {
   registerPayments,
@@ -36,26 +38,46 @@ export function createApp({
       exposedHeaders: ["Retry-After"],
     }),
   );
-  const paymentService = registerPayments(app, pool, payments, frontendUrl);
+  const confirmations = createTicketConfirmations({
+    pool,
+    origin: frontendUrl,
+    config: customer,
+  });
+  registerTicketRoutes(app, confirmations, frontendUrl);
+  const paymentService = registerPayments(
+    app,
+    pool,
+    payments,
+    frontendUrl,
+    confirmations,
+  );
+  app.locals.confirmations = confirmations;
   app.locals.payments = paymentService;
   app.use("/api/customer", express.json({ limit: "4kb" }));
   app.use("/api/staff", express.json({ limit: "4kb" }));
   app.use(express.json());
   const staffAuth = registerStaffAuthRoutes(app, pool, staff);
   const customerAuth = registerCustomerAuthRoutes(app, pool, customer);
-  registerCustomerPaymentRoutes(app, paymentService, customerAuth, frontendUrl);
+  registerCustomerPaymentRoutes(
+    app,
+    paymentService,
+    customerAuth,
+    frontendUrl,
+    confirmations,
+  );
   app.locals.closeStaffAuth = staffAuth.close;
   app.locals.closeAuth = async () => {
     await Promise.all([
       staffAuth.close(),
       customerAuth.close(),
       paymentService?.close(),
+      confirmations.close(),
     ]);
   };
   registerApiRoutes(app, pool, { staffAuth, customerAuth });
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
-    if (/^\/api\/(customer|staff|payments)(\/|$)/.test(req.path))
+    if (/^\/api\/(customer|staff|payments|tickets)(\/|$)/.test(req.path))
       res.set("Cache-Control", "no-store");
     const status =
       error.type === "entity.parse.failed"

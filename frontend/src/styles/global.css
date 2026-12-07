@@ -925,3 +925,42 @@ h3 {
   outline: 3px solid #efc56f;
   outline-offset: 0.25rem;
 }
+
+.receipt-actions {
+  margin-block: 1.5rem;
+}
+.printable-ticket {
+  overflow-wrap: anywhere;
+}
+.printable-ticket h3 {
+  font-size: 1.25rem;
+}
+@media print {
+  body:has(.printable-ticket) {
+    background: white;
+    color: black;
+  }
+  body:has(.printable-ticket) * {
+    visibility: hidden;
+  }
+  body:has(.printable-ticket) .printable-ticket,
+  body:has(.printable-ticket) .printable-ticket * {
+    visibility: visible;
+    color: black;
+    background: white;
+  }
+  body:has(.printable-ticket) .printable-ticket {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 1rem;
+    box-sizing: border-box;
+  }
+  body:has(.printable-ticket) .site-header,
+  body:has(.printable-ticket) .site-footer,
+  body:has(.printable-ticket) .hero,
+  body:has(.printable-ticket) .receipt-actions,
+  body:has(.printable-ticket) .seat-selection-actions {
+    display: none;
+  }
+}

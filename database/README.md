@@ -460,3 +460,10 @@ renames the payment ledger in place; applied0018 is unchanged. On 6 December 202
 the user authorized the retained local upgrade to0019. A private backup was restored
 and migrated first; all existing records, sequence values and earlier ledger entries
 were preserved, and a rerun was a no-op. Shared/CSC databases remain untouched.
+
+## Ticket confirmation (#64)
+
+Migration 0020_ticket_confirmations.sql adds the private receipt/delivery outbox;
+applied migrations through 0019 remain unchanged. Upgrade testing uses isolated
+databases. Retained rio_dev is still at0019; shared/CSC changes require a separate
+approved backup and upgrade. See [confirmation setup and recovery](../docs/TICKET-CONFIRMATION.md).

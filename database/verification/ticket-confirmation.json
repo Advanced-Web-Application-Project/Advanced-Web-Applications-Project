@@ -1,0 +1,54 @@
+{
+  "verifiedOn": "2026-12-07",
+  "branch": "feature/64-ticket-confirmation",
+  "backend": {
+    "passed": 242,
+    "failed": 0,
+    "skipped": 0,
+    "realIsolatedPostgres": true,
+    "realLocalSmtpCapture": true,
+    "stripeResponses": "simulated",
+    "duplicateEventsOneJob": true,
+    "smtpFailureRetainsPaidBooking": true,
+    "workerRestartRecovery": true,
+    "competingWorkersSingleClaim": true,
+    "privateGuestAccessAndExpiry": true,
+    "accountOwnershipAndCsrf": true
+  },
+  "frontend": {
+    "passed": 135,
+    "unitTransportPassed": 27,
+    "reactPassed": 108,
+    "lintPassed": true,
+    "productionBuildPassed": true,
+    "verifiedFromExactTemporaryCopy": true,
+    "reason": "Cloud placeholders caused empty source reads and slow filesystem timeouts; verification copied Git HEAD and exact current edits without credentials.",
+    "samePagePrivateLinkAndDeliveryFailureRecovery": true
+  },
+  "localBrowser": {
+    "smtpEmailLinkOpened": true,
+    "proofRemovedFromAddress": true,
+    "cookieReloadRecovered": true,
+    "samePaidBookingAndStoredTotal": true,
+    "totalCents": 1800,
+    "capacity": 200,
+    "places": ["2", "W1"],
+    "emailResendQueuedThenAccepted": true,
+    "narrowViewportWidth": 390,
+    "horizontalOverflow": false,
+    "printButtonInvocationComponentTest": true,
+    "nativePrintDialogOrSavedPdfVerified": false
+  },
+  "migration": {
+    "name": "0020_ticket_confirmations.sql",
+    "freshSchemaAndRerunVerified": true,
+    "priorGuestPaymentUpgradeFixturePreserved": true,
+    "oldMigrationsEdited": false,
+    "retainedLocalDatabaseChanged": false,
+    "sharedOrDeployedDatabaseChanged": false
+  },
+  "externalSmtpDeliveryVerified": false,
+  "freshExternalStripeVerification": false,
+  "deployedVerified": false,
+  "teacherAdmissionTimingCopyIncluded": false
+}

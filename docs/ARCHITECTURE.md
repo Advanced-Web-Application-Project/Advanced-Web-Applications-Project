@@ -296,3 +296,10 @@ bookings transaction's ownership/deadline checks. Migration0019 generalizes the
 ledger in place and retains closed attempts. The existing reservation receipt
 composes Pay now; a session-aware wrapper reuses the shared payment receipt.
 See [contracts, upgrade and verification](CUSTOMER-PAYMENTS.md).
+
+## Ticket confirmation (#64)
+
+The tickets feature owns private receipt retrieval and durable SMTP confirmation
+delivery. It reuses shared payment settlement and stored snapshots, with one job
+per paid payment and no second allocation path. Customer account mail and receipt
+mail share a bounded server-only transport. See [ticket confirmation](TICKET-CONFIRMATION.md).
