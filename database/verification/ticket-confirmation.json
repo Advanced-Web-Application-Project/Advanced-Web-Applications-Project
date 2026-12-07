@@ -44,11 +44,51 @@
     "freshSchemaAndRerunVerified": true,
     "priorGuestPaymentUpgradeFixturePreserved": true,
     "oldMigrationsEdited": false,
-    "retainedLocalDatabaseChanged": false,
+    "retainedLocalDatabaseChanged": true,
     "sharedOrDeployedDatabaseChanged": false
   },
-  "externalSmtpDeliveryVerified": false,
-  "freshExternalStripeVerification": false,
+  "externalSmtpDeliveryVerified": true,
+  "freshExternalStripeVerification": true,
   "deployedVerified": false,
-  "teacherAdmissionTimingCopyIncluded": false
+  "teacherAdmissionTimingCopyIncluded": false,
+  "retainedLocalUpgrade": {
+    "verifiedOn": "2026-12-07",
+    "database": "rio_dev",
+    "postgresVersion": "18.7",
+    "migration": "0020_ticket_confirmations.sql",
+    "backupRestoredAndRehearsed": true,
+    "existingRowsAndSequencesPreserved": true,
+    "earlierLedgerPreserved": true,
+    "bookings": 271,
+    "tickets": 284,
+    "ledgerEntriesIncludingAlternateHistory": 21,
+    "initialConfirmationJobs": 0,
+    "rerunNoOp": true,
+    "sharedOrDeployedDatabaseChanged": false
+  },
+  "finalLocalAcceptance": {
+    "verifiedOn": "2026-12-07",
+    "actualStripeSandboxRead": {
+      "checkoutLiveMode": false,
+      "paymentIntentLiveMode": false,
+      "checkoutStatus": "complete",
+      "paymentIntentStatus": "succeeded",
+      "paymentStatus": "paid",
+      "amountCents": 7200,
+      "currency": "EUR"
+    },
+    "localBookingStatus": "paid",
+    "localPaymentStatus": "paid",
+    "places": 3,
+    "storedTicketTotalMatchesProvider": true,
+    "recordedCompletionEventCount": 1,
+    "smtpAccepted": true,
+    "smtpAttempts": 1,
+    "userConfirmed": {
+      "emailReceived": true,
+      "privateReceiptLinkOpened": true,
+      "readablePdfSaved": true
+    },
+    "deployedVerified": false
+  }
 }

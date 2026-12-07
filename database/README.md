@@ -465,5 +465,4 @@ were preserved, and a rerun was a no-op. Shared/CSC databases remain untouched.
 
 Migration 0020_ticket_confirmations.sql adds the private receipt/delivery outbox;
 applied migrations through 0019 remain unchanged. Upgrade testing uses isolated
-databases. Retained rio_dev is still at0019; shared/CSC changes require a separate
-approved backup and upgrade. See [confirmation setup and recovery](../docs/TICKET-CONFIRMATION.md).
+databases. The user authorized the retained local upgrade on 7 December 2026; a private backup was restored and rehearsed first. All existing records, sequence values and earlier ledger entries were preserved, the new outbox was empty, and rerunning was a no-op. Shared/CSC changes require a separate approved backup and upgrade. See [confirmation setup and recovery](../docs/TICKET-CONFIRMATION.md).

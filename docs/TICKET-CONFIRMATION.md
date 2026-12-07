@@ -72,7 +72,7 @@ Apply additive migration 0020_ticket_confirmations.sql through the ordered runne
 on an explicitly approved local database after backup and restored-copy rehearsal.
 Applied migrations through 0019 are unchanged. The new table is empty on upgrade;
 existing booking/payment/event/ticket rows, charged amounts and IDs are untouched.
-Retained rio_dev is still at 0019: this milestone only upgrades disposable tests.
+The user authorized the retained local upgrade to0020 on 7 December 2026. A private full backup was restored and migrated first; the source upgrade preserved every existing row fingerprint, sequence value and earlier ledger entry, and its rerun was a no-op. The new confirmation outbox was empty; no historical emails were queued.
 Shared/CSC database changes and Rahti rollout remain separate operator work.
 
 Reuse CUSTOMER_SMTP_* and CUSTOMER_MAIL_FROM plus CUSTOMER_SESSION_SECRET and the
@@ -128,15 +128,29 @@ those requirements complete.
   from the address, stored €18 and seat2/W1 retained, 390px without horizontal
   overflow. Original receipt email resend progressed queued → SMTP accepted.
 - Print button invocation is component-tested. Native print/save dialog inspection
-  and an actual saved PDF remain unverified; browser control could not inspect the
-  native print surface. This is a manual review check, not a claimed PDF artifact.
+  and an actual saved PDF were unverified during the initial automated run because
+  browser control could not inspect the native print surface. The user subsequently
+  confirmed receiving the email, opening its receipt link and saving a readable
+  PDF on 7 December 2026; this is user-verified manual acceptance.
 - No real mail was sent, no fresh Stripe-provider call was made, and no retained
-  local, shared/CSC database or deployment changed. Migration0020 is not applied
-  to rio_dev. Door/admission wording and actual admission validation are deferred.
+  local/shared/CSC database or deployment changed during feature verification. The subsequent user-authorized local upgrade to0020 is recorded above. Door/admission wording and actual admission validation are deferred.
 - Installing the unchanged lockfiles reported existing transitive dependency
   advisories (including cross-spawn in frontend development tooling). Dependency
   upgrades remain separate maintenance; no forced audit fix or lockfile rewrite
   was made during this feature.
 
-Use Refs #64 until its remaining review/verification and unresolved timing-copy
-boundary are accepted; do not infer issue completion from a merge.
+## Final local acceptance — 7 December 2026
+
+A read-only check of the actual latest Stripe sandbox session and PaymentIntent
+confirmed livemode=false, completed/succeeded payment, EUR7200 cents, and a matching
+local paid booking/payment for three places. Stored ticket amounts match, with one
+recorded checkout.session.completed event. SMTP accepted the confirmation on its
+first attempt. The user confirmed receipt of the actual email, opening its private
+receipt link and saving a readable PDF. No real-money payment or deployment is
+claimed. These outcomes supersede the initial external-delivery/PDF verification
+limits above; detailed provenance remains in the verification JSON.
+
+The scoped #64 acceptance checks have passed. Use Closes #64 when the reviewed
+implementation and final evidence update merge. Rahti, admission scanning and
+teacher door/advertising wording remain separate; no unsupported timing copy was
+introduced.
