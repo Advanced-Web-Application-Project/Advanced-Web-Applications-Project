@@ -20,10 +20,8 @@ function assertAdministrator(actor) {
 
 function parseStrictPositiveInteger(value, message, max = 2147483647) {
   if (
-    value === undefined ||
-    value === null ||
-    typeof value === "boolean" ||
-    (typeof value === "string" && value.trim() === "")
+    (typeof value !== "number" && typeof value !== "string") ||
+    (typeof value === "string" && !/^\d+$/.test(value.trim()))
   ) {
     const error = new Error(message);
     error.status = 400;
@@ -64,16 +62,18 @@ function formatFilm(film, { includeAudit = false } = {}) {
   return formatted;
 }
 
-function validateFilmInput(payload, {requireExpectedVersion = false}={}){
-  if(!payload || typeof payload !== "object" || Array.isArray(payload)) {
+function validateFilmInput(payload, { requireExpectedVersion = false } = {}) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     const error = new Error("Invalid film payload");
     error.status = 400;
     throw error;
   }
 
   const title = typeof payload.title === "string" ? payload.title.trim() : "";
-  if(!title || title.length > 200) {
-    const error = new Error("Film title is required and must be at most 200 characters");
+  if (!title || title.length > 200) {
+    const error = new Error(
+      "Film title is required and must be at most 200 characters",
+    );
     error.status = 400;
     throw error;
   }
@@ -82,13 +82,12 @@ function validateFilmInput(payload, {requireExpectedVersion = false}={}){
     payload.runtimeMinutes ?? payload.runtime_minutes,
     "Film runtime must be between 1 and 1000",
     1000,
-  )
-  
+  );
 
   let description = null;
-  if (payload.description !== undefined && payload.description !== null){
-    if(typeof payload.description !== "string"){
-      const error = new Error("Description must be a string")
+  if (payload.description !== undefined && payload.description !== null) {
+    if (typeof payload.description !== "string") {
+      const error = new Error("Description must be a string");
       error.status = 400;
       throw error;
     }
@@ -109,110 +108,116 @@ function validateFilmInput(payload, {requireExpectedVersion = false}={}){
       error.status = 400;
       throw error;
     }
-  
-  const trimmed = rawArtwork.trim();
-  if(trimmed.length > 0) {
-    let isSafeUrl = trimmed.startsWith("/") && !trimmed.startsWith("//") && !trimmed.includes("\\");
-  if(!isSafeUrl && !trimmed.startsWith("/")) {
-    try{
-      const parsed = new URL(trimmed);
-      isSafeUrl = (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-      Boolean(parsed.hostname) &&
-      !parsed.username &&
-      !parsed.password;
-    }catch{
-      isSafeUrl = false;
+
+    const trimmed = rawArtwork.trim();
+    if (trimmed.length > 0) {
+      let isSafeUrl =
+        trimmed.startsWith("/") &&
+        !trimmed.startsWith("//") &&
+        !trimmed.includes("\\");
+      if (!isSafeUrl && !trimmed.startsWith("/")) {
+        try {
+          const parsed = new URL(trimmed);
+          isSafeUrl =
+            (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+            Boolean(parsed.hostname) &&
+            !parsed.username &&
+            !parsed.password;
+        } catch {
+          isSafeUrl = false;
+        }
+      }
+      if (!isSafeUrl) {
+        const error = new Error("invalid artwork URL");
+        error.status = 400;
+        throw error;
+      }
+      artworkUrl = trimmed;
     }
   }
-    if(!isSafeUrl) {
-    const error = new Error("invalid artwork URL");
-    error.status = 400;
-    throw error;
-    }
-    artworkUrl = trimmed;
-    
-  }
-  
-  }
-  
 
   let expectedVersion = null;
-  if(requireExpectedVersion){
+  if (requireExpectedVersion) {
     expectedVersion = parseStrictPositiveInteger(
       payload.expectedVersion ?? payload.expected_version,
-      "valid expected version is required"
-    )
+      "valid expected version is required",
+    );
   }
-  return {title, runtimeMinutes, description, artworkUrl, expectedVersion}
+  return { title, runtimeMinutes, description, artworkUrl, expectedVersion };
 }
 
- export function createFilmsService(repository) {
+export function createFilmsService(repository) {
   return {
-   async listFilms({includeAudit = false} = {}){
-    const films = await repository.findFilms({includeAudit});
-    return Array.isArray(films)
-    ?films.map((film) => formatFilm(film, {includeAudit}))
-    : films;
-   },
+    async listFilms({ includeAudit = false } = {}) {
+      const films = await repository.findFilms({ includeAudit });
+      return Array.isArray(films)
+        ? films.map((film) => formatFilm(film, { includeAudit }))
+        : films;
+    },
 
+    async getFilm(id, { includeAudit = false } = {}) {
+      const filmId = parseDatabaseId(id);
+      const film = await repository.findFilm(filmId, { includeAudit });
+      if (film === undefined) return undefined;
+      return formatFilm(film, { includeAudit });
+    },
 
-   async getFilm(id, {includeAudit = false } ={}) {
-    const filmId = parseDatabaseId(id);
-    const film = await repository.findFilm(filmId, { includeAudit });
-    if (film === undefined) return undefined;
-    return formatFilm(film, {includeAudit})
-   },
+    async listStaffFilms(actor) {
+      assertAdministrator(actor);
+      const films = await repository.findFilms({ includeAudit: true });
+      return Array.isArray(films)
+        ? films.map((film) => formatFilm(film, { includeAudit: true }))
+        : films;
+    },
 
-   async listStaffFilms(actor){
-    assertAdministrator(actor);
-    const films = await repository.findFilms({includeAudit: true});
-    return Array.isArray(films)
-    ? films.map((film) => formatFilm(film, {includeAudit: true}))
-    :films;
-   },
+    async getStaffFilm(id, actor) {
+      assertAdministrator(actor);
+      const filmId = parseDatabaseId(id);
+      const film = await repository.findFilm(filmId, { includeAudit: true });
+      if (film === undefined) return undefined;
+      return formatFilm(film, { includeAudit: true });
+    },
 
-   async getStaffFilm(id, actor){
-    assertAdministrator(actor);
-    const filmId = parseDatabaseId(id)
-    const film = await repository.findFilm(filmId, {includeAudit: true});
-    if (film === undefined) return undefined;
-    return formatFilm(film, {includeAudit: true})
-   },
+    async createFilm(payload, actor) {
+      assertAdministrator(actor);
+      const input = validateFilmInput(payload, {
+        requireExpectedVersion: false,
+      });
+      const created = await repository.createFilm({ ...input, actor });
+      return formatFilm(created, { includeAudit: true });
+    },
 
-  async createFilm(payload, actor){
-  assertAdministrator(actor);
-  const input = validateFilmInput(payload, {requireExpectedVersion: false});
-  const created = await repository.createFilm({...input, actor});
-  return formatFilm(created, { includeAudit: true})
-},
+    async updateFilm(id, payload, actor) {
+      assertAdministrator(actor);
+      const filmId = parseDatabaseId(id);
+      const input = validateFilmInput(payload, {
+        requireExpectedVersion: true,
+      });
+      const result = await repository.updateFilm(filmId, { ...input, actor });
 
- async updateFilm(id, payload, actor){
-  assertAdministrator(actor);
-  const filmId = parseDatabaseId(id);
-  const input = validateFilmInput(payload, {requireExpectedVersion: true});
-  const result = await repository.updateFilm(filmId,{...input, actor});
+      if (result.status === "not_found") {
+        const error = new Error("Film not found");
+        error.status = 404;
+        throw error;
+      }
 
-  if (result.status === "not_found") {
-    const error = new Error("Film not found");
-    error.status= 404;
-    throw error;
-  }
+      if (result.status === "conflict") {
+        const error = new Error("Film was modified by another update");
+        error.status = 409;
+        error.code = "STALE_FILM_EDIT";
+        throw error;
+      }
 
-  if (result.status === "conflict"){
-    const error = new Error("Film was modified by another update")
-    error.status = 409;
-    error.code = "STALE_FILM_EDIT";
-    throw error;
-  }
+      if (result.status === "screening_conflict") {
+        const error = new Error(
+          "Runtime cannot change while this film has future screenings. Keep its current runtime until scheduling is resolved.",
+        );
+        error.code = "SCREENING_RUNTIME_CONFLICT";
+        error.status = 409;
+        throw error;
+      }
 
-  if (result.status === "screening_conflict"){
-    const error = new Error("Updated runtime conflict with scheduled screenings");
-    error.code = "SCREENING_RUNTIME_CONFLICT";
-    error.status = 409;
-    throw error;
-  }
-
-  return formatFilm(result.film,{includeAudit:true});
- },
- }
+      return formatFilm(result.film, { includeAudit: true });
+    },
+  };
 }

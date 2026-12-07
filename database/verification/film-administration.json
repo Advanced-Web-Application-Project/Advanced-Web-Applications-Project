@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-08",
+  "environment": "disposable local PostgreSQL 18 + Express + staff browser",
+  "film": {
+    "id": 3,
+    "title": "RIO concurrent winner",
+    "runtime_minutes": 103,
+    "version": 3,
+    "staff_managed_text": true
+  },
+  "events": [
+    {
+      "film_version": 1,
+      "title": "RIO film verification"
+    },
+    {
+      "film_version": 2,
+      "title": "RIO film verification updated"
+    },
+    {
+      "film_version": 3,
+      "title": "RIO concurrent winner"
+    }
+  ],
+  "publicRead": {
+    "status": 200,
+    "title": "RIO concurrent winner",
+    "auditRedacted": true
+  },
+  "browser": [
+    "real staff sign-in",
+    "create version 1",
+    "edit version 2",
+    "reload persisted film",
+    "second-tab edit version 3",
+    "stale first-tab save rejected; input retained",
+    "reload loads current version"
+  ],
+  "providers": "No live TMDB/media request; importer tests use simulated provider responses",
+  "retainedDevelopmentDatabaseChanged": false,
+  "tests": {
+    "backend": {
+      "passed": 251,
+      "failed": 0,
+      "skipped": 0
+    },
+    "staffUnit": 43,
+    "staffComponents": 64,
+    "customerUnit": 27,
+    "customerComponents": 111
+  },
+  "checks": {
+    "staffLint": "passed",
+    "staffBuild": "passed",
+    "changedFileFormatting": "passed",
+    "wholeStaffFormatting": "pre-existing unchanged tests/session.test.js warning"
+  },
+  "limitations": [
+    "No live TMDB/media-provider verification",
+    "Persistent poster requirements remain incomplete",
+    "Scheduling administration remains #60",
+    "Hosted acceptance remains separate"
+  ]
+}

@@ -23,7 +23,10 @@ export function validateFilmFormInput({
   else if (cleanTitle.length > 200)
     errors.title = "Film title must be 200 characters or fewer";
 
-  const rawRunTime = String(runtimeMinutes ?? "").trim();
+  const rawRunTime =
+    typeof runtimeMinutes === "number" || typeof runtimeMinutes === "string"
+      ? String(runtimeMinutes).trim()
+      : "";
   const minutes = Number(rawRunTime);
   if (!rawRunTime) errors.runtimeMinutes = "Runtime in minutes is required";
   else if (!/^\d+$/.test(rawRunTime) || minutes <= 0 || minutes > MAX_RUNTIME)
@@ -94,7 +97,7 @@ export function normalizeFilmData(raw) {
       : null;
 
   const version =
-    Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : 1;
+    Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : null;
 
   const hasMissingRuntime =
     typeof (raw.has_missing_runtime ?? raw.hasMissingRuntime) === "boolean"
@@ -143,7 +146,7 @@ export function getFilmErrorMessage(error, fallback) {
     return "This film changed while you were editing. Reload the latest data before saving";
   }
   if (error.code === "SCREENING_RUNTIME_CONFLICT") {
-    return "Changing the runtime  conflicts with scheduled screenings";
+    return "Runtime cannot change while this film has future screenings. Keep its current runtime until scheduling is resolved.";
   }
   if (error.status === 409) {
     return "A save conflict occurred. Reload the latest film data and review your changes before saving.";
@@ -158,6 +161,25 @@ export function getFilmErrorMessage(error, fallback) {
     return "Your session expired. Sign in again and retry.";
   }
   return error.message || fallback;
+}
+
+function confirmedFilm(data, { id, version } = {}) {
+  const film = normalizeFilmData(data?.film ?? data);
+  if (
+    !film ||
+    film.version === null ||
+    !film.title.trim() ||
+    (id !== undefined && film.id !== id) ||
+    (version !== undefined && film.version !== version)
+  ) {
+    const error = new Error(
+      "The save could not be confirmed. Reload films and check the result before trying again.",
+    );
+    error.code = "FILM_SAVE_UNCONFIRMED";
+    error.status = 0;
+    throw error;
+  }
+  return film;
 }
 
 export function createFilmAdminService(model) {
@@ -188,7 +210,7 @@ export function createFilmAdminService(model) {
       return record;
     },
     createFilm: async (input, signal) =>
-      normalizeFilmData(
+      confirmedFilm(
         await model.request("/films", {
           method: "POST",
           signal,
@@ -207,7 +229,10 @@ export function createFilmAdminService(model) {
           expected_version: expectedVersion,
         }),
       });
-      return normalizeFilmData(data?.film ?? data);
+      return confirmedFilm(data, {
+        id: Number(filmId),
+        version: expectedVersion + 1,
+      });
     },
   };
 }

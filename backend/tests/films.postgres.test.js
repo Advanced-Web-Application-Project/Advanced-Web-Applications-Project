@@ -12,6 +12,8 @@ import {
   assertConnectedLocalTarget,
 } from "../scripts/database/connection.js";
 import { startServer } from "../src/server.js";
+import { createFilmsRepository } from "../src/features/films/filmsRepository.js";
+import { createStaffActor } from "../src/features/staff/staffAccess.js";
 import { createFilmImportRepository } from "../src/features/films/filmImportRepository.js";
 import { importTmdbFilms } from "../src/features/films/filmImportService.js";
 
@@ -82,7 +84,10 @@ test(
     });
 
     const base = `http://127.0.0.1:${runtime.server.address().port}/api`;
-    async function request(path, { method = "GET", body, session, headers = {} } = {}) {
+    async function request(
+      path,
+      { method = "GET", body, session, headers = {} } = {},
+    ) {
       const res = await fetch(base + path, {
         method,
         headers: {
@@ -116,11 +121,22 @@ test(
     const cashierSession = await login("cashier");
 
     assert.equal(
-      (await request("/films", { method: "POST", body: { title: "A", runtimeMinutes: 90 } })).status,
+      (
+        await request("/films", {
+          method: "POST",
+          body: { title: "A", runtimeMinutes: 90 },
+        })
+      ).status,
       401,
     );
     assert.equal(
-      (await request("/films", { method: "POST", session: cashierSession, body: { title: "A", runtimeMinutes: 90 } })).status,
+      (
+        await request("/films", {
+          method: "POST",
+          session: cashierSession,
+          body: { title: "A", runtimeMinutes: 90 },
+        })
+      ).status,
       403,
     );
 
@@ -139,6 +155,26 @@ test(
     });
     assert.equal(updated.status, 200);
     assert.equal(updated.body.data.version, 2);
+    const auditRows = (
+      await c.query(
+        "SELECT * FROM film_change_events WHERE film_id=$1 ORDER BY id",
+        [filmId],
+      )
+    ).rows;
+    assert.equal(auditRows.length, 2);
+    assert.deepEqual(
+      auditRows.map((row) => row.film_version),
+      [1, 2],
+    );
+    assert.equal(auditRows[1].title, "Manual Film 2");
+    assert.equal(
+      (
+        await c.query("SELECT staff_managed_text FROM films WHERE id=$1", [
+          filmId,
+        ])
+      ).rows[0].staff_managed_text,
+      true,
+    );
 
     const stale = await request(`/films/${filmId}`, {
       method: "PUT",
@@ -148,8 +184,11 @@ test(
     assert.equal(stale.status, 409);
     assert.equal(stale.body.code, "STALE_FILM_EDIT");
 
-    const screen = (await c.query("SELECT id FROM screens ORDER BY id LIMIT 1")).rows[0];
-    const other = (await c.query("SELECT id FROM films WHERE id <> $1 LIMIT 1", [filmId])).rows[0];
+    const screen = (await c.query("SELECT id FROM screens ORDER BY id LIMIT 1"))
+      .rows[0];
+    const other = (
+      await c.query("SELECT id FROM films WHERE id <> $1 LIMIT 1", [filmId])
+    ).rows[0];
     const show = (
       await c.query(
         "INSERT INTO screenings (film_id, screen_id, screening_time) VALUES ($1, $2, (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Helsinki') + INTERVAL '5 days') RETURNING id, screening_time",
@@ -180,10 +219,20 @@ test(
       filmImportRepository: importRepo,
       tmdbClient: {
         async fetchConfiguration() {
-          return { images: { secure_base_url: "https://image.tmdb.org/t/p/", poster_sizes: ["w500"] } };
+          return {
+            images: {
+              secure_base_url: "https://image.tmdb.org/t/p/",
+              poster_sizes: ["w500"],
+            },
+          };
         },
         async fetchMovieDetails() {
-          return { id: 550, title: "Fight Club", overview: "Overview", poster_path: "/p.jpg" };
+          return {
+            id: 550,
+            title: "Fight Club",
+            overview: "Overview",
+            poster_path: "/p.jpg",
+          };
         },
       },
     });
@@ -192,7 +241,13 @@ test(
     await request(`/films/${tmdbId}`, {
       method: "PUT",
       session: adminSession,
-      body: { title: "Fight Club", runtimeMinutes: 139, expectedVersion: 1 },
+      body: {
+        title: "Staff title",
+        description: "Staff description",
+        artworkUrl: "/posters/manual.jpg",
+        runtimeMinutes: 139,
+        expectedVersion: 1,
+      },
     });
 
     await importTmdbFilms({
@@ -200,16 +255,122 @@ test(
       filmImportRepository: importRepo,
       tmdbClient: {
         async fetchConfiguration() {
-          return { images: { secure_base_url: "https://image.tmdb.org/t/p/", poster_sizes: ["w500"] } };
+          return {
+            images: {
+              secure_base_url: "https://image.tmdb.org/t/p/",
+              poster_sizes: ["w500"],
+            },
+          };
         },
         async fetchMovieDetails() {
-          return { id: 550, title: "Fight Club Updated", overview: "Overview", poster_path: "/p.jpg" };
+          return {
+            id: 550,
+            title: "Fight Club Updated",
+            overview: "Overview",
+            poster_path: "/p.jpg",
+          };
         },
       },
     });
 
-    const staffTmdb = await request(`/staff/films/${tmdbId}`, { session: adminSession });
+    const staffTmdb = await request(`/staff/films/${tmdbId}`, {
+      session: adminSession,
+    });
     assert.equal(staffTmdb.body.data.runtime_minutes, 139);
+    assert.equal(staffTmdb.body.data.title, "Staff title");
+    assert.equal(staffTmdb.body.data.description, "Staff description");
+    assert.equal(staffTmdb.body.data.artwork_url, "/posters/manual.jpg");
+    assert.equal(
+      (
+        await c.query(
+          "SELECT count(*)::int AS n FROM film_change_events WHERE film_id=$1",
+          [tmdbId],
+        )
+      ).rows[0].n,
+      1,
+    );
+
+    // A runtime change remains blocked even without an actual overlap. This is
+    // the conservative database contract until #60, not a broken 500 response.
+    const guarded = await request(`/films/${filmId}`, {
+      method: "PUT",
+      session: adminSession,
+      body: { title: "Manual Film 2", runtimeMinutes: 121, expectedVersion: 2 },
+    });
+    assert.equal(guarded.status, 409);
+    assert.match(guarded.body.error, /future screenings/i);
+    assert.equal(
+      (
+        await c.query(
+          "SELECT count(*)::int AS n FROM film_change_events WHERE film_id=$1",
+          [filmId],
+        )
+      ).rows[0].n,
+      2,
+    );
+
+    const repo = createFilmsRepository(pool);
+    const concurrentFilm = await request("/films", {
+      method: "POST",
+      session: adminSession,
+      body: { title: "Concurrent film", runtimeMinutes: 90 },
+    });
+    const concurrentId = concurrentFilm.body.data.id;
+    const saves = await Promise.all(
+      ["First", "Second"].map((title) =>
+        request(`/films/${concurrentId}`, {
+          method: "PUT",
+          session: adminSession,
+          body: { title, runtimeMinutes: 90, expectedVersion: 1 },
+        }),
+      ),
+    );
+    assert.deepEqual(saves.map((result) => result.status).sort(), [200, 409]);
+    assert.equal(
+      (
+        await c.query(
+          "SELECT count(*)::int AS n FROM film_change_events WHERE film_id=$1",
+          [concurrentId],
+        )
+      ).rows[0].n,
+      2,
+    );
+
+    const actorRow = (
+      await c.query("SELECT * FROM users WHERE login_email=$1", [
+        accounts.admin.email,
+      ])
+    ).rows[0];
+    const staleActor = createStaffActor(actorRow);
+    await c.query(
+      "UPDATE users SET session_version=session_version+1 WHERE id=$1",
+      [actorRow.id],
+    );
+    const countBefore = (await c.query("SELECT count(*)::int AS n FROM films"))
+      .rows[0].n;
+    await assert.rejects(
+      () =>
+        repo.createFilm({
+          title: "Revoked write",
+          runtimeMinutes: 90,
+          actor: staleActor,
+        }),
+      (e) => e.status === 403,
+    );
+    await assert.rejects(
+      () =>
+        repo.updateFilm(filmId, {
+          title: "Revoked edit",
+          runtimeMinutes: 120,
+          expectedVersion: 2,
+          actor: staleActor,
+        }),
+      (e) => e.status === 403,
+    );
+    assert.equal(
+      (await c.query("SELECT count(*)::int AS n FROM films")).rows[0].n,
+      countBefore,
+    );
     assert.equal(staffTmdb.body.data.metadata_api_id, "tmdb:550");
 
     await assert.rejects(() =>

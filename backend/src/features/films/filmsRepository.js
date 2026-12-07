@@ -1,160 +1,152 @@
-const FILM_FIELDS =   `
+import { StaffAuthError } from "../staff/staffAuthError.js";
+
+const FILM_FIELDS = `
   id, title, metadata_api_id, description, artwork_url,
   runtime_minutes, version, updated_at, updated_by_user_id, updated_by_email,
   poster_media_key, poster_source_url
 `;
 
-async function resolveActorAudit(queryable, actor){
-  const actorId = actor?.userId ?? actor?.id ?? null;
-  let email = 
-      typeof actor?.email === "string" && actor.email.trim()
-      ? actor.email.trim()
-      : null
+// Keep revocation/reset/role changes serialized with the actual write, not just
+// the middleware check. Never trust a client-supplied actor or audit email.
+async function lockAdministrator(client, actor) {
+  const { rows } = await client.query(
+    `SELECT id, email FROM public.users
+     WHERE id=$1 AND session_version=$2 AND role='administrator'
+       AND permitted_city_id IS NULL AND is_enabled FOR SHARE`,
+    [actor.userId, actor.sessionVersion],
+  );
+  if (!rows[0]) {
+    throw new StaffAuthError(
+      403,
+      "STAFF_FORBIDDEN",
+      "This staff action is not permitted.",
+    );
+  }
+  return rows[0];
+}
 
-      if(!actorId) {
-      return{ userId: null, email}
-      }
+async function recordEdit(client, film, actor) {
+  await client.query(
+    `INSERT INTO public.film_change_events
+       (film_id,actor_user_id,film_version,title,description,runtime_minutes)
+     VALUES ($1,$2,$3,$4,$5,$6)`,
+    [
+      film.id,
+      actor.id,
+      film.version,
+      film.title,
+      film.description,
+      film.runtime_minutes,
+    ],
+  );
+}
 
-      try{
-        const {rows} = await queryable.query(
-          "SELECT email FROM users WHERE id = $1 LIMIT 1",
-          [actorId],
-        )
-        if (rows[0]?.email){
-          email = rows[0].email
-        }
-      }catch{
-
-      }
-      return {userId: actorId, email}
-    }
-  
-  
 export function createFilmsRepository(pool) {
-  return {
-    async findFilms() {
-        const { rows } = await pool.query(`SELECT ${FILM_FIELDS} FROM films ORDER BY id`)
-        return rows;
-    },
-
-    async findFilm(id) {
-      const { rows } = await pool.query(`SELECT ${FILM_FIELDS} FROM films WHERE films.id = $1 LIMIT 1`, [id])
-      return rows[0];
-    },
-
-    async createFilm({ title, runtimeMinutes, description, artworkUrl, actor}) {
-
-      const audit = await resolveActorAudit(pool, actor);
-
-      const { rows } = await pool.query(`
-        INSERT INTO films (
-        title, runtime_minutes, description, artwork_url, version, updated_at, updated_by_user_id, updated_by_email)
-        VALUES ($1, $2, $3, $4, 1, NOW(), $5, $6)
-        RETURNING ${FILM_FIELDS}`,
-        [
-          title, 
-          runtimeMinutes, 
-          description ?? null, 
-          artworkUrl ?? null, 
-          audit.userId, 
-          audit.email,
-        ]
-      )
-        return rows[0]
-},
-//check that if the film's length doesnt over lap a starting film
-
-    async updateFilm(id, {title, runtimeMinutes, description, artworkUrl, expectedVersion, actor}){
-      const client = await pool.connect();
-      try{
-        await client.query("BEGIN");
-
-        const { rows } = await client.query(
-          "SELECT runtime_minutes, version FROM films WHERE id = $1 FOR UPDATE",[id]
-        )
-          if(!rows[0]){
-          await client.query("ROLLBACK");
-          return {status : "not_found"}
-        }
-
-
-        if(rows[0].version !== expectedVersion){
-          await client.query("ROLLBACK");
-          return {status : "conflict"}
-        }
-
-        if (rows[0].runtime_minutes !== runtimeMinutes){
-          const conflict = await client.query(
-            `
-              SELECT 1
-              FROM screenings s1
-              JOIN screenings s2
-              ON s2.screen_id = s1.screen_id
-              AND s2.id <> s1.id
-              AND s2.screening_time >= s1.screening_time
-              AND s2.screening_time  < (s1.screening_time + ($2::integer * INTERVAL '1 minute'))
-              WHERE s1.film_id = $1
-              AND s1.screening_time > (statement_timestamp() AT TIME ZONE 'Europe/Helsinki')
-              LIMIT 1
-            `,[id, runtimeMinutes]
-
-          );
-          if(conflict.rowCount > 0){
-            await client.query("ROLLBACK");
-            return {status: "screening_conflict"}
-          }
-        }
-        
-        const audit = await resolveActorAudit(client, actor);
-
-        const updated = await client.query(`
-          UPDATE films
-          SET
-            title = $2,
-            runtime_minutes = $3,
-            description = $4,
-            artwork_url = $5,
-            version = version + 1,
-            updated_at = NOW(),
-            updated_by_user_id = $6,
-            updated_by_email = $7
-            WHERE id = $1 AND version = $8
-            RETURNING ${FILM_FIELDS}
-          `,[
-
-          id,
-          title,
-          runtimeMinutes,
-          description ?? null,
-          artworkUrl ?? null,
-          audit.userId,
-          audit.email,
-          expectedVersion,
-          ]
-        );
-
-        if(updated.rowCount === 0){
-          await client.query("ROLLBACK");
-          return {status: "conflict"};
-        }
-
-        await client.query("COMMIT");
-        return { status: "ok", film: updated.rows[0] };
-
-      }catch(error){
-        try{
-      await client.query("ROLLBACK")
-        }catch{
-
-        }
-        if (error?.code === "P0014") {
-          return { status: "screening_conflict" };
-        }
+  async function transaction(actor, run) {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SET LOCAL lock_timeout = '5s'");
+      await client.query("SET LOCAL statement_timeout = '15s'");
+      const currentActor = await lockAdministrator(client, actor);
+      const result = await run(client, currentActor);
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
       throw error;
-    }finally{
+    } finally {
       client.release();
     }
-
-    }
   }
+
+  return {
+    async findFilms() {
+      return (
+        await pool.query(`SELECT ${FILM_FIELDS} FROM public.films ORDER BY id`)
+      ).rows;
+    },
+    async findFilm(id) {
+      return (
+        await pool.query(
+          `SELECT ${FILM_FIELDS} FROM public.films WHERE id=$1`,
+          [id],
+        )
+      ).rows[0];
+    },
+    async createFilm({
+      title,
+      runtimeMinutes,
+      description,
+      artworkUrl,
+      actor,
+    }) {
+      return transaction(actor, async (client, audit) => {
+        const { rows } = await client.query(
+          `INSERT INTO public.films
+             (title,runtime_minutes,description,artwork_url,updated_at,
+              updated_by_user_id,updated_by_email,staff_managed_text)
+           VALUES ($1,$2,$3,$4,clock_timestamp(),$5,$6,true)
+           RETURNING ${FILM_FIELDS}`,
+          [
+            title,
+            runtimeMinutes,
+            description,
+            artworkUrl,
+            audit.id,
+            audit.email,
+          ],
+        );
+        await recordEdit(client, rows[0], audit);
+        return rows[0];
+      });
+    },
+    async updateFilm(
+      id,
+      {
+        title,
+        runtimeMinutes,
+        description,
+        artworkUrl,
+        expectedVersion,
+        actor,
+      },
+    ) {
+      try {
+        return await transaction(actor, async (client, audit) => {
+          const { rows } = await client.query(
+            "SELECT runtime_minutes,version FROM public.films WHERE id=$1 FOR UPDATE",
+            [id],
+          );
+          if (!rows[0]) return { status: "not_found" };
+          if (rows[0].version !== expectedVersion)
+            return { status: "conflict" };
+          // The existing database guard is deliberately conservative until #60
+          // supplies shared runtime + turnaround scheduling locks and checks.
+          const updated = await client.query(
+            `UPDATE public.films SET title=$2,runtime_minutes=$3,description=$4,
+               artwork_url=$5,updated_by_user_id=$6,updated_by_email=$7,
+               staff_managed_text=true
+             WHERE id=$1 AND version=$8 RETURNING ${FILM_FIELDS}`,
+            [
+              id,
+              title,
+              runtimeMinutes,
+              description,
+              artworkUrl,
+              audit.id,
+              audit.email,
+              expectedVersion,
+            ],
+          );
+          if (!updated.rows[0]) return { status: "conflict" };
+          await recordEdit(client, updated.rows[0], audit);
+          return { status: "ok", film: updated.rows[0] };
+        });
+      } catch (error) {
+        if (error.code === "P0014") return { status: "screening_conflict" };
+        throw error;
+      }
+    },
+  };
 }

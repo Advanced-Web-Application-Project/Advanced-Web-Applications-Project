@@ -4,7 +4,6 @@ import {
   createFilmAdminService,
   formatFilmTimestamp,
   getFilmErrorMessage,
-  normalizeFilmData,
   validateFilmFormInput,
 } from "../services/filmAdmin.js";
 
@@ -92,6 +91,7 @@ export default function AdminFilmsView() {
           if (updated) setForm(filmToForm(updated));
         }
         setNeedsReload(false);
+        setSubmitError("");
       } catch (error) {
         if (signal?.aborted || !alive.current || error?.name === "AbortError")
           return;
@@ -173,7 +173,7 @@ export default function AdminFilmsView() {
   async function handleSubmit(event) {
     event.preventDefault();
     if (busy.current || loading) return;
-    if (needsReload && selectedFilm) {
+    if (needsReload) {
       setSubmitError(
         "Reload the latest film data before saving again after a conflict or unconfirmed save.",
       );
@@ -202,20 +202,7 @@ export default function AdminFilmsView() {
           expectedVersion: selectedFilm.version,
         });
         if (!alive.current) return;
-        const saved =
-          normalizeFilmData(savedRaw) ??
-          normalizeFilmData({
-            ...selectedFilm,
-            id: selectedFilm.id,
-            title: validation.payload.title,
-            runtime_minutes: validation.payload.runtimeMinutes,
-            description: validation.payload.description,
-            artwork_url: validation.payload.artworkUrl,
-            has_missing_runtime: !Number.isInteger(
-              validation.payload.runtimeMinutes,
-            ),
-            version: selectedFilm.version + 1,
-          });
+        const saved = savedRaw;
         setFilms((prev) =>
           prev.map((item) => (item.id === saved.id ? saved : item)),
         );
@@ -228,18 +215,12 @@ export default function AdminFilmsView() {
       } else {
         const createdRaw = await service.createFilm(validation.payload);
         if (!alive.current) return;
-        const created = normalizeFilmData(createdRaw);
-        if (created) {
-          setFilms((prev) => [created, ...prev]);
-          setSelectedId(created.id);
-          setForm(filmToForm(created));
-        } else {
-          setForm({ ...EMPTY_FORM });
-        }
+        const created = createdRaw;
+        setFilms((prev) => [created, ...prev]);
+        setSelectedId(created.id);
+        setForm(filmToForm(created));
         setNeedsReload(false);
-        setStatusMessage(
-          `Created "${created?.title || validation.payload.title}".`,
-        );
+        setStatusMessage(`Created "${created.title}".`);
       }
     } catch (error) {
       if (!alive.current) return;
@@ -250,7 +231,6 @@ export default function AdminFilmsView() {
         ),
       );
       if (
-        selectedFilm &&
         error?.code !== "SCREENING_RUNTIME_CONFLICT" &&
         (error?.status === 409 ||
           error?.code === "STALE_FILM_EDIT" ||
@@ -489,16 +469,11 @@ export default function AdminFilmsView() {
         )}
 
         <div className="form-actions">
-          <button
-            type="submit"
-            disabled={
-              saving || loading || (needsReload && Boolean(selectedFilm))
-            }
-          >
+          <button type="submit" disabled={saving || loading || needsReload}>
             {saving ? "Saving…" : selectedFilm ? "Save changes" : "Create film"}
           </button>
 
-          {needsReload && selectedFilm && (
+          {needsReload && (
             <button
               type="button"
               className="secondary"

@@ -8,9 +8,9 @@ const UPSERT_TMDB_FILM_SQL = `
   ON CONFLICT (metadata_api_id)
   WHERE metadata_api_id IS NOT NULL AND metadata_api_id LIKE 'tmdb:%'
   DO UPDATE SET
-    title = EXCLUDED.title,
-    description = COALESCE(EXCLUDED.description, films.description),
-    ${ARTWORK_COLUMN} = COALESCE(EXCLUDED.${ARTWORK_COLUMN}, films.${ARTWORK_COLUMN})
+    title = CASE WHEN films.staff_managed_text THEN films.title ELSE EXCLUDED.title END,
+    description = CASE WHEN films.staff_managed_text THEN films.description ELSE COALESCE(EXCLUDED.description, films.description) END,
+    ${ARTWORK_COLUMN} = CASE WHEN films.staff_managed_text OR films.poster_media_key IS NOT NULL THEN films.${ARTWORK_COLUMN} ELSE COALESCE(EXCLUDED.${ARTWORK_COLUMN}, films.${ARTWORK_COLUMN}) END
   RETURNING
     id,
     title,

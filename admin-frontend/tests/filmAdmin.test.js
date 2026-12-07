@@ -57,7 +57,9 @@ describe("filmAdmin validation and normalization", () => {
     assert.equal(film.hasMissingRuntime, true);
     assert.equal(film.version, 3);
 
-    const list = normalizeFilmList({ films: [{ id: 12, title: "Dune" }, null] });
+    const list = normalizeFilmList({
+      films: [{ id: 12, title: "Dune" }, null],
+    });
     assert.equal(list.length, 1);
   });
 
@@ -71,7 +73,7 @@ describe("filmAdmin validation and normalization", () => {
         { code: "SCREENING_RUNTIME_CONFLICT", status: 409 },
         "Fallback",
       ),
-      /conflicts with scheduled screenings/i,
+      /future screenings/i,
     );
     assert.equal(formatFilmTimestamp(""), "Not recorded");
   });
@@ -93,7 +95,9 @@ describe("createFilmAdminService", () => {
             },
           };
         }
-        return [{ id: 7, title: "Original Film", runtime_minutes: 120, version: 1 }];
+        return [
+          { id: 7, title: "Original Film", runtime_minutes: 120, version: 1 },
+        ];
       },
     };
 
@@ -148,5 +152,52 @@ describe("createFilmAdminService", () => {
     assert.ok(credUrl.errors.runtimeMinutes);
     assert.ok(credUrl.errors.artworkUrl);
   });
-  
+});
+
+describe("unconfirmed film writes", () => {
+  it("rejects malformed or missing server versions instead of inventing a saved film", async () => {
+    for (const response of [
+      null,
+      {},
+      { id: 7, title: "Film" },
+      { id: 7, title: "Film", version: 0 },
+    ]) {
+      const service = createFilmAdminService({ request: async () => response });
+      await assert.rejects(
+        () => service.createFilm({ title: "Film", runtimeMinutes: 90 }),
+        (e) => e.code === "FILM_SAVE_UNCONFIRMED",
+      );
+      await assert.rejects(
+        () =>
+          service.updateFilm(7, {
+            payload: { title: "Film", runtimeMinutes: 90 },
+            expectedVersion: 1,
+          }),
+        (e) => e.code === "FILM_SAVE_UNCONFIRMED",
+      );
+    }
+  });
+  it("rejects array runtimes consistently with the backend", () => {
+    assert.equal(
+      validateFilmFormInput({ title: "Film", runtimeMinutes: [90] }).valid,
+      false,
+    );
+  });
+});
+
+it("does not accept an update response for a different film or revision", async () => {
+  for (const response of [
+    { id: 8, title: "Wrong film", version: 2 },
+    { id: 7, title: "Old revision", version: 1 },
+  ]) {
+    const service = createFilmAdminService({ request: async () => response });
+    await assert.rejects(
+      () =>
+        service.updateFilm(7, {
+          payload: { title: "Film", runtimeMinutes: 90 },
+          expectedVersion: 1,
+        }),
+      (e) => e.code === "FILM_SAVE_UNCONFIRMED",
+    );
+  }
 });
