@@ -1,3 +1,5 @@
+import TicketDetails from "../../tickets/components/TicketDetails.jsx";
+import ReceiptActions from "../../tickets/components/ReceiptActions.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
   readPayment,
@@ -54,7 +56,8 @@ export default function PaymentReceipt({
         setError("");
         if (
           !["paid", "refunded"].includes(result.state) ||
-          result.reservationActive
+          result.reservationActive ||
+          ["queued", "sending"].includes(result.confirmation)
         )
           timer = setTimeout(refresh, 3000);
       } catch (error) {
@@ -119,42 +122,57 @@ export default function PaymentReceipt({
       </h2>
       {data && (
         <>
-          <p>
-            Booking reference: <strong>{data.bookingId}</strong>
-          </p>
-          {data.visit?.filmTitle && (
-            <p>
-              {data.visit.filmTitle} · {data.visit.cityName} ·{" "}
-              {data.visit.capacity}-seat screen
-            </p>
+          {data.state === "paid" ? (
+            <TicketDetails data={data} />
+          ) : (
+            <>
+              <p>
+                Booking reference: <strong>{data.bookingId}</strong>
+              </p>
+              {data.visit?.filmTitle && (
+                <p>
+                  {data.visit.filmTitle} · {data.visit.cityName} ·{" "}
+                  {data.visit.capacity}-seat screen
+                </p>
+              )}
+              {data.visit?.startsAt && (
+                <p>
+                  {new Intl.DateTimeFormat("en-GB", {
+                    timeZone: "Europe/Helsinki",
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(new Date(data.visit.startsAt))}{" "}
+                  (Helsinki)
+                </p>
+              )}
+              <p>
+                Total:{" "}
+                <strong>
+                  {new Intl.NumberFormat("en-GB", {
+                    style: "currency",
+                    currency: "EUR",
+                  }).format(data.amountCents / 100)}
+                </strong>
+              </p>
+              <ul>
+                {data.tickets.map((t) => (
+                  <li key={t.seatId}>
+                    {t.wheelchair ? "Wheelchair" : "Seat"} {t.label ?? t.seatId}{" "}
+                    · {t.category === "child" ? "Child" : "Adult"}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-          {data.visit?.startsAt && (
-            <p>
-              {new Intl.DateTimeFormat("en-GB", {
-                timeZone: "Europe/Helsinki",
-                dateStyle: "medium",
-                timeStyle: "short",
-              }).format(new Date(data.visit.startsAt))}{" "}
-              (Helsinki)
-            </p>
+          {data.state === "paid" && (
+            <ReceiptActions
+              id={id}
+              delivery={data.confirmation}
+              session={session}
+              model={model}
+              onRequested={() => setRevision((n) => n + 1)}
+            />
           )}
-          <p>
-            Total:{" "}
-            <strong>
-              {new Intl.NumberFormat("en-GB", {
-                style: "currency",
-                currency: "EUR",
-              }).format(data.amountCents / 100)}
-            </strong>
-          </p>
-          <ul>
-            {data.tickets.map((t) => (
-              <li key={t.seatId}>
-                {t.wheelchair ? "Wheelchair" : "Seat"} {t.label ?? t.seatId} ·{" "}
-                {t.category === "child" ? "Child" : "Adult"}
-              </li>
-            ))}
-          </ul>
           {data.state === "paid" ? (
             <p role="status">
               Your places are confirmed.{" "}

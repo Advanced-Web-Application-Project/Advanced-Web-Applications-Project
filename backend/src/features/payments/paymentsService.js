@@ -26,6 +26,7 @@ export function createPaymentsService({
   bookings,
   stripe,
   frontendUrl,
+  confirmations,
 }) {
   const withPayment = async (id, run, access = null) => {
     if (!paymentIdValid(id))
@@ -120,6 +121,7 @@ export function createPaymentsService({
           intentId: intent,
           providerState: session.status,
         });
+        if (confirmed) await confirmations?.enqueue(context.client, payment);
       } else {
         if (payment.provider_closed) return;
         const closed =

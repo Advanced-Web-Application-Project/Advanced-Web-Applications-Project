@@ -257,3 +257,11 @@ renames the payment ledger in place; applied0018 is unchanged. On 6 December 202
 the user authorized the retained local upgrade to0019. A private backup was restored
 and migrated first; all existing records, sequence values and earlier ledger entries
 were preserved, and a rerun was a no-op. Shared/CSC databases remain untouched.
+
+## Ticket confirmation (#64)
+
+Paid guest/account receipts offer Print / Save PDF and confirmation email delivery
+status/retry. Guest email links restore private receipt access across browsers;
+account links require the owner to sign in. The shared paid receipt presentation
+preserves stored facts and responsive controls. Requires backend migration0020
+and the existing server-side SMTP settings. See [the full contract](../docs/TICKET-CONFIRMATION.md).

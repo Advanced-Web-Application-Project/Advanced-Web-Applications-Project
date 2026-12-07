@@ -102,6 +102,7 @@ test(
     ).rows;
     assert.deepEqual((await migrateDatabase(target)).applied, [
       "0019_customer_reservation_payments.sql",
+      "0020_ticket_confirmations.sql",
     ]);
     const after = (
       await c.query("SELECT * FROM booking_payments WHERE id=$1", [id])
@@ -137,7 +138,7 @@ test(
     );
     assert.deepEqual(await migrateDatabase(target), {
       applied: [],
-      previouslyApplied: 19,
+      previouslyApplied: 20,
     });
     await assert.rejects(
       c.query(

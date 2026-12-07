@@ -1,5 +1,6 @@
+import PrivateTicket from "../features/tickets/components/PrivateTicket.jsx";
 import CustomerPaymentReceipt from "../features/payments/components/CustomerPaymentReceipt.jsx";
-import { useContext, useState, useCallback } from "react";
+import { useContext, useState, useCallback, useEffect } from "react";
 import CheckoutOptions, {
   CustomerReservationsSlot,
 } from "../features/bookings/components/CheckoutOptions.jsx";
@@ -23,6 +24,40 @@ function CustomerAccountSlot() {
 }
 
 export default function HomePage({ accountLink }) {
+  const [ticketLink, setTicketLink] = useState(() => {
+    const token = /^#ticket=([0-9a-f-]{36}\.[A-Za-z0-9_-]{43})$/.exec(
+      window.location.hash,
+    )?.[1];
+    const id = new URLSearchParams(window.location.search).get("ticket");
+    return token
+      ? { token }
+      : window.location.hash.startsWith("#ticket")
+        ? { invalid: true }
+        : id
+          ? { id }
+          : null;
+  });
+  useEffect(() => {
+    const clearProof = () => {
+      if (window.location.hash.startsWith("#ticket"))
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+    };
+    const receiveLink = () => {
+      if (!window.location.hash.startsWith("#ticket")) return;
+      const token = /^#ticket=([0-9a-f-]{36}\.[A-Za-z0-9_-]{43})$/.exec(
+        window.location.hash,
+      )?.[1];
+      setTicketLink(token ? { token } : { invalid: true });
+      clearProof();
+    };
+    clearProof();
+    window.addEventListener("hashchange", receiveLink);
+    return () => window.removeEventListener("hashchange", receiveLink);
+  }, []);
   const [paymentId, setPaymentId] = useState(() =>
     new URLSearchParams(window.location.search).get("payment"),
   );
@@ -82,7 +117,17 @@ export default function HomePage({ accountLink }) {
             <span className="art-note">Lights down. Stories on.</span>
           </div>
         </section>
-        {reservationPaymentId ? (
+        {ticketLink ? (
+          <PrivateTicket
+            link={ticketLink}
+            onBack={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.delete("ticket");
+              window.history.replaceState(null, "", url);
+              setTicketLink(null);
+            }}
+          />
+        ) : reservationPaymentId ? (
           <CustomerPaymentReceipt
             id={reservationPaymentId}
             onPaid={paymentConfirmed}

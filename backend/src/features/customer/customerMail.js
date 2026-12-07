@@ -1,17 +1,8 @@
-import nodemailer from "nodemailer";
+import { createMailTransport } from "../../shared/mail/mailTransport.js";
 export function createCustomerMailer(config, origin) {
   if (!config) return null;
-  const { from, ...smtp } = config;
-  const transport = nodemailer.createTransport({
-    ...smtp,
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 10000,
-    logger: false,
-    debug: false,
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  });
+  const { from } = config;
+  const transport = createMailTransport(config);
   return {
     async sendLink({ email, token, purpose }) {
       const verification = purpose === "verify_email";
