@@ -599,14 +599,14 @@ test(
           const a = (await book(screen, [id])).data;
           assert.equal((await book(screen, [id])).status, 409);
           await c.query(
-            "UPDATE bookings SET expiry_time=(statement_timestamp() AT TIME ZONE 'Europe/Helsinki')-interval '1 second' WHERE id=$1",
+            "UPDATE bookings SET expiry_time=(statement_timestamp() AT TIME ZONE 'Europe/Helsinki')-interval '1 second',hold_expires_at=statement_timestamp()-interval '1 second',hold_created_at=statement_timestamp()-interval '1 second'-interval '5 minutes' WHERE id=$1",
             [a.bookingId],
           );
           const b = await book(screen, [id]);
           assert.equal(b.status, 201);
           await assert.rejects(
             c.query(
-              "UPDATE bookings SET expiry_time=(statement_timestamp() AT TIME ZONE 'Europe/Helsinki')+interval '5 minutes' WHERE id=$1",
+              "UPDATE bookings SET expiry_time=(statement_timestamp() AT TIME ZONE 'Europe/Helsinki')+interval '5 minutes',hold_expires_at=statement_timestamp()+interval '5 minutes',hold_created_at=statement_timestamp()+interval '5 minutes'-interval '5 minutes' WHERE id=$1",
               [a.bookingId],
             ),
             { code: "23505" },

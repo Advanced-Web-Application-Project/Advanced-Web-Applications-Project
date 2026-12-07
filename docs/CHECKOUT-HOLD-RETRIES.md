@@ -1,5 +1,9 @@
 # Retry-safe guest checkout holds — #62 slice
 
+Current #63 correction: [absolute five-minute guest deadlines](CHECKOUT-EXPIRY.md)
+uses migration0021 while preserving existing history. Dated verification below
+retains its original scope.
+
 A successful hold used to be unrecoverable if the creation response was lost:
 its server-generated private release token was returned only once. The existing
 atomic allocation service now supports an optional **private** `Idempotency-Key`.
@@ -115,7 +119,7 @@ contains IDs, prices, statuses and matching deadlines, never credentials or cont
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Same request returns the same owned hold     | Real HTTP across four screens; equivalent normalized requests; stable stored ticket prices after base-price changes                                 |
 | Lost response is recoverable                 | A local HTTP proxy commits creation then drops its response; direct retry recovers the exact original response and one booking                      |
-| Different input cannot reuse its key         | Screening, email, place and category mismatch checks; booking lists exclude credentials/fingerprints/contact                                         |
+| Different input cannot reuse its key         | Screening, email, place and category mismatch checks; booking lists exclude credentials/fingerprints/contact                                        |
 | No duplicate allocations or deadline renewal | Six concurrent identical calls return one hold/ticket set; release/natural expiry/paid states reject replay; original deadlines match               |
 | Atomic failure and safe schema adoption      | Late ticket failure rolls back booking/tickets/request identity; retry succeeds; duplicate-credential preflight and repaired legacy adoption tested |
 | Expiry is authoritative after waits          | Actual booking-row contention spans its stored deadline; the waiting replay returns `HOLD_EXPIRED`                                                  |

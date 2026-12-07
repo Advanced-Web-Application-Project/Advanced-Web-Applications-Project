@@ -1,5 +1,9 @@
 # Booking API safeguards (#82)
 
+Current guest deadline contract: [checkout expiry #63](CHECKOUT-EXPIRY.md).
+Migration0021 stores new guest holds as absolute instants and keeps legacy wall-time
+records unchanged; this supersedes the earlier timestamp limitation below.
+
 ## Guest checkout update — 20 November 2026
 
 [Guest checkout](GUEST-CHECKOUT.md) adds a non-allocating quote endpoint and optional
@@ -105,7 +109,9 @@ A successful request returns 201 and `data` containing:
 
 `bookingId`, `screeningid`, and the ticket amount fields preserve the prototype
 response names. This is an unpaid hold, not a paid booking or ticket confirmation.
-`expiry_time` stores its five-minute deadline. Each ticket stores its chosen
+New holds store the authoritative five-minute deadline in `hold_expires_at`, with
+`hold_created_at` preserving its origin. `expiry_time` retains a local compatibility
+copy; legacy rows without the new fields keep their historical fallback. Each ticket stores its chosen
 category and charged amount, referring to the authoritative adult base price.
 Child price is exactly half of adult price; conflicting historical child rows
 are ignored. An odd adult cent amount with child tickets returns 503 until a

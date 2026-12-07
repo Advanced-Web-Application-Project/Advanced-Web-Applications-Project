@@ -565,7 +565,7 @@ export function createBookingsService(repository) {
       const unpaidStatus = kind === "guest" ? "hold" : "reserved";
       const deadlineSql =
         kind === "guest"
-          ? "expiry_time > clock_timestamp() AT TIME ZONE 'Europe/Helsinki'"
+          ? "public.booking_blocks_place(bookings,clock_timestamp())"
           : "customer_expires_at > clock_timestamp()";
       const active =
         booking.status === unpaidStatus &&

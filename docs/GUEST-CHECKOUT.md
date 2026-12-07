@@ -1,5 +1,9 @@
 # Guest checkout review and unpaid holds — #29 milestone
 
+Current #63 correction: [absolute five-minute guest deadlines](CHECKOUT-EXPIRY.md)
+uses migration0021 while preserving existing history. Dated verification below
+retains its original scope.
+
 ## Current payment extension
 
 The original milestone below describes the 20 November unpaid-hold delivery.

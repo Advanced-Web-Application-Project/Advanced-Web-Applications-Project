@@ -8,10 +8,10 @@ export function createBookingsRepository(pool) {
           WHERE sc.id=$1 AND ($2::integer IS NULL OR s.city_id=$2)
         ), clock AS (SELECT statement_timestamp() AS as_of), selected AS (
           SELECT b.id AS reference,b.booking_type,b.status,
-            COALESCE(b.customer_expires_at,b.staff_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at,
+            COALESCE(b.customer_expires_at,b.staff_expires_at,b.hold_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at,
             public.booking_blocks_place(b,clock.as_of) AS blocks_places,
             (b.status IN ('hold','reserved') AND b.booking_type <> 'ceo'
-              AND COALESCE(b.customer_expires_at,b.staff_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') IS NOT NULL AND NOT public.booking_blocks_place(b,clock.as_of)) AS deadline_elapsed,
+              AND COALESCE(b.customer_expires_at,b.staff_expires_at,b.hold_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') IS NOT NULL AND NOT public.booking_blocks_place(b,clock.as_of)) AS deadline_elapsed,
             (SELECT sum(t.amount_charged) FROM tickets t WHERE t.booking_id=b.id) AS total_cents,
             (SELECT count(*)::integer FROM tickets t WHERE t.booking_id=b.id) AS place_count,
             CASE WHEN $3::integer IS NOT NULL THEN
@@ -223,7 +223,7 @@ export function createBookingsRepository(pool) {
             return (
               (
                 await client.query(
-                  "SELECT expiry_time > clock_timestamp() AT TIME ZONE 'Europe/Helsinki' AS active FROM bookings WHERE id=$1",
+                  "SELECT public.booking_blocks_place(b,clock_timestamp()) AS active FROM bookings b WHERE id=$1",
                   [id],
                 )
               ).rows[0]?.active === true
@@ -232,7 +232,7 @@ export function createBookingsRepository(pool) {
           async isPaymentBookingActive(id, kind) {
             const condition =
               kind === "guest"
-                ? "expiry_time > clock_timestamp() AT TIME ZONE 'Europe/Helsinki'"
+                ? "public.booking_blocks_place(bookings,clock_timestamp())"
                 : "customer_expires_at > clock_timestamp()";
             return (
               (
@@ -306,7 +306,7 @@ export function createBookingsRepository(pool) {
             return (
               (
                 await client.query(
-                  `SELECT *, expiry_time AT TIME ZONE 'Europe/Helsinki' AS expires_at
+                  `SELECT *, COALESCE(hold_expires_at,expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at
                    FROM bookings WHERE id=$1 FOR NO KEY UPDATE`,
                   [id],
                 )
@@ -323,10 +323,11 @@ export function createBookingsRepository(pool) {
           async insertHold(screeningId, email, hash, fingerprint = null) {
             return (
               await client.query(
-                `INSERT INTO bookings (screening_id,guest_email,status,booking_time,expiry_time,hold_token_hash,hold_request_fingerprint)
-              VALUES ($1,$2,'hold',statement_timestamp() AT TIME ZONE 'Europe/Helsinki',
-                (statement_timestamp()+interval '5 minutes') AT TIME ZONE 'Europe/Helsinki',$3,$4)
-              RETURNING id,screening_id,expiry_time AT TIME ZONE 'Europe/Helsinki' AS expires_at`,
+                `WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS created_at)
+              INSERT INTO bookings (screening_id,guest_email,status,booking_time,expiry_time,hold_token_hash,hold_request_fingerprint,hold_created_at,hold_expires_at)
+              SELECT $1,$2,'hold',created_at AT TIME ZONE 'Europe/Helsinki',
+                (created_at+interval '5 minutes') AT TIME ZONE 'Europe/Helsinki',$3,$4,created_at,created_at+interval '5 minutes' FROM clock
+              RETURNING id,screening_id,hold_expires_at AS expires_at`,
                 [screeningId, email, hash, fingerprint],
               )
             ).rows[0];

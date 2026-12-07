@@ -115,6 +115,7 @@ test(
         "0018_guest_payments.sql",
         "0019_customer_reservation_payments.sql",
         "0020_ticket_confirmations.sql",
+        "0021_absolute_checkout_expiry.sql",
       ],
     });
     const after = await snapshot();
@@ -125,7 +126,10 @@ test(
     for (const film of after.films) delete film.staff_managed_text;
     for (const booking of after.bookings)
       for (const key of Object.keys(booking))
-        if (key.startsWith("customer_")) {
+        if (
+          key.startsWith("customer_") ||
+          ["hold_created_at", "hold_expires_at"].includes(key)
+        ) {
           assert.equal(booking[key], null);
           delete booking[key];
         }
@@ -140,7 +144,7 @@ test(
       1357,
     );
     assert.deepEqual(await migrateDatabase(target), {
-      previouslyApplied: 20,
+      previouslyApplied: 21,
       applied: [],
     });
   },

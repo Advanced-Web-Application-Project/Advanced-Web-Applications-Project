@@ -512,7 +512,7 @@ test(
       lateStart = await begin(late),
       lateId = lateStart.body.data.id;
     await c.query(
-      "UPDATE bookings SET expiry_time=(clock_timestamp() AT TIME ZONE 'Europe/Helsinki')-interval '1 second' WHERE id=$1",
+      "UPDATE bookings SET expiry_time=(statement_timestamp() AT TIME ZONE 'Europe/Helsinki')-interval '1 second',hold_expires_at=statement_timestamp()-interval '1 second',hold_created_at=statement_timestamp()-interval '1 second'-interval '5 minutes' WHERE id=$1",
       [late.bookingId],
     );
     assert.equal((await begin(late)).status, 409);

@@ -1,0 +1,93 @@
+{
+  "verifiedOn": "2026-12-07",
+  "issue": 63,
+  "branch": "fix/63-absolute-checkout-expiry",
+  "backend": {
+    "passed": 250,
+    "failed": 0,
+    "skipped": 0,
+    "realIsolatedPostgres": true,
+    "realHttp": true,
+    "providerResponses": "simulated",
+    "populated0020UpgradePreserved": true,
+    "migrationRerunNoOp": true,
+    "dstCases": [
+      "winter",
+      "summer",
+      "spring jump",
+      "first autumn hour",
+      "autumn rollback crossing",
+      "second autumn hour"
+    ],
+    "eachHoldDurationSeconds": 300,
+    "exactDeadlineExpired": true,
+    "expiredHoldNeverRevives": true,
+    "expiredRetriesDoNotRenew": true,
+    "repeatedReleaseRetainsHistory": true,
+    "paidAndCompanyProtection": true,
+    "databaseOverlapGuardsRemainEnabled": true,
+    "concurrentPaymentExpiryRefundRegressionPassed": true
+  },
+  "frontend": {
+    "passed": 138,
+    "unitTransportPassed": 27,
+    "reactPassed": 111,
+    "lintPassed": true,
+    "formatPassed": true,
+    "productionBuildPassed": true,
+    "clockRollbackAndDstCasesPassed": true,
+    "productionUiChanged": false,
+    "verificationCopyMatchesSource": true
+  },
+  "browserWorkflow": {
+    "verifiedOn": "2026-12-07",
+    "isolatedDatabase": true,
+    "capacity": 100,
+    "places": ["2", "W1"],
+    "categories": ["adult", "child"],
+    "totalCents": 1800,
+    "durationSeconds": 300,
+    "naturalExpiry": true,
+    "deadlineChanged": false,
+    "clockChanged": false,
+    "expiredPlacesAvailableBeforeCancellation": true,
+    "replacementCreated": true,
+    "originalTicketsAndDeadlineRetained": true,
+    "externalProviderUsed": false
+  },
+  "acceptance": {
+    "expiredPlacesFreeInReadsAndAllocation": true,
+    "idempotentReleasePreservesPaidAndCompany": true,
+    "paymentExpiryProducesConsistentOutcome": true,
+    "serverCountdownAndClockBoundaries": true
+  },
+  "migration": {
+    "name": "0021_absolute_checkout_expiry.sql",
+    "legacyRowsBackfilled": false,
+    "appliedMigrationsEdited": false,
+    "retainedLocalDatabaseChanged": true,
+    "sharedOrDeployedDatabaseChanged": false
+  },
+  "freshExternalProviderVerification": false,
+  "deployedVerified": false,
+  "retainedLocalUpgrade": {
+    "verifiedOn": "2026-12-07",
+    "database": "rio_dev",
+    "postgresVersion": "18.7",
+    "appliedMigration": "0021_absolute_checkout_expiry.sql",
+    "privateBackupRestoredAndRehearsed": true,
+    "existingRowValuesAndSequencesPreserved": true,
+    "earlierMigrationEntriesPreserved": true,
+    "historicalDeadlinesUnchanged": true,
+    "newFieldsNullForExistingRows": true,
+    "bookings": 272,
+    "tickets": 287,
+    "paymentRows": 1,
+    "paymentEventRows": 1,
+    "confirmationRows": 1,
+    "ledgerEntriesIncludingAlternateHistory": 22,
+    "rerunNoOp": true,
+    "readOnlyInstalledDstChecksPassed": true,
+    "sharedOrDeployedDatabaseChanged": false
+  }
+}
