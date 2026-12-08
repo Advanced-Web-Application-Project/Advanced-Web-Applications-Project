@@ -1,3 +1,4 @@
+import { downloadTmdbPoster } from "./tmdbPosterDownload.js";
 import { FilmImportValidationError } from "./filmImportError.js";
 import { extractImageConfig, mapTmdbMovieToFilm } from "./tmdbFilmMapper.js";
 
@@ -47,6 +48,8 @@ export async function importTmdbFilms({
   rawIds,
   tmdbClient,
   filmImportRepository,
+  posterStorage = null,
+  downloadPoster = downloadTmdbPoster,
 }) {
   const requestedIds = parseAndValidateTmdbIds(rawIds);
 
@@ -58,7 +61,16 @@ export async function importTmdbFilms({
   const mappedFilms = [];
   for (const tmdbId of requestedIds) {
     const moviePayload = await tmdbClient.fetchMovieDetails(tmdbId);
-    mappedFilms.push(mapTmdbMovieToFilm(moviePayload, tmdbId, imageConfig));
+    const film = mapTmdbMovieToFilm(moviePayload, tmdbId, imageConfig);
+    if (posterStorage && film.posterUrl) {
+      film.posterSourceUrl = film.posterUrl;
+      film.posterMediaKey = await posterStorage.storeProviderOriginal(
+        await downloadPoster(film.posterSourceUrl),
+        film.posterSourceUrl,
+      );
+      film.posterUrl = `/api/media/posters/${film.posterMediaKey}`;
+    }
+    mappedFilms.push(film);
   }
 
   // 3. Deterministic lock order prevents deadlocks across concurrent overlapping batches.

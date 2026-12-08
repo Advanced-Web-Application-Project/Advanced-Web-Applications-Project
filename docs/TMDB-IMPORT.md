@@ -102,8 +102,19 @@ See official TMDB [application authentication](https://developer.themoviedb.org/
 [movie details](https://developer.themoviedb.org/reference/movie-details),
 [configuration/image URL construction](https://developer.themoviedb.org/docs/image-basics)
 and [attribution guidance](https://developer.themoviedb.org/docs/faq).
-Before presenting TMDB data/artwork in the UI, add an approved TMDB logo and the
-required notice in an About/Credits section: “This product uses the TMDB API but
-is not endorsed or certified by TMDB.” Keep TMDB branding less prominent than RIO
-and do not imply endorsement. Frontend credits/artwork presentation, commercial
-licensing review, staff editing, catalog sync and deployment are separate tasks.
+Both websites now provide local approved TMDB logos and the required notice in
+Movie data credits. The source and cache-retention policy were verified on
+8 December; see [poster storage](POSTER-STORAGE.md). Actual commercial licensing
+and deployed media/maintenance acceptance remain separate from this course's
+local sandbox verification.
+
+## Persistent posters — 8 December follow-up
+
+The original database-only importer remains available when MEDIA_STORAGE_DIR is
+unset. With an explicit persistent directory configured, imports now download
+and validate posters before atomic database publication and expose RIO media URLs.
+The server-only TMDB key stays private. A separate `npm run db:posters:tmdb`
+command safely backfills existing imports, preserves manual artwork and reports
+per-film outcomes. See [poster storage, current retention policy and verification](POSTER-STORAGE.md).
+The earlier artwork_url table describes the historical external-URL-only path;
+staff-managed text/artwork and managed media references take precedence on refresh.

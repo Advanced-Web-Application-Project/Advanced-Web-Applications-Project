@@ -1,3 +1,4 @@
+import { fireEvent } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -31,7 +32,10 @@ test("retained details load through RIO only, rendering markup as text and no re
   expect(screen.getByText(/<script>/).textContent).toContain(
     "A local synopsis",
   );
-  expect(document.querySelector("script, img, iframe")).toBe(null);
+  expect(document.querySelector("script, iframe")).toBe(null);
+  expect(document.querySelector("img").getAttribute("src")).toBe(
+    "/poster-placeholder.svg",
+  );
   expect(fetch.mock.calls.length).toBe(1);
   expect(fetch.mock.calls[0][0]).toBe("/api/films/31");
 });
@@ -115,4 +119,27 @@ test("late replies cannot replace the currently selected movie", async () => {
   );
   expect(screen.queryByText("Stale synopsis")).toBe(null);
   expect(screen.getByText("Current synopsis")).toBeTruthy();
+});
+
+test("shows retained artwork and falls back locally when it cannot load", async () => {
+  const artwork = "/api/media/posters/" + "a".repeat(64) + ".jpg";
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      response({
+        id: 31,
+        title: "Local film",
+        description: "Retained",
+        artwork_url: artwork,
+      }),
+    ),
+  );
+  render(<MovieDetails filmId={31} />);
+  const image = await screen.findByAltText("Local film poster");
+  expect(image.getAttribute("src")).toBe(artwork);
+  fireEvent.error(image);
+  expect(image.getAttribute("src")).toBe("/poster-placeholder.svg");
+  expect(image.getAttribute("loading")).toBe("lazy");
+  expect(image.getAttribute("width")).toBe("400");
+  expect(image.getAttribute("height")).toBe("600");
 });

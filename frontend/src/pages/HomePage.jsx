@@ -1,3 +1,4 @@
+import MovieCredits from "../shared/components/MovieCredits.jsx";
 import PrivateTicket from "../features/tickets/components/PrivateTicket.jsx";
 import CustomerPaymentReceipt from "../features/payments/components/CustomerPaymentReceipt.jsx";
 import { useContext, useState, useCallback, useEffect } from "react";
@@ -191,6 +192,7 @@ export default function HomePage({ accountLink }) {
           />
         )}
         <CustomerReservationsSlot revision={reservationRevision} />
+        <MovieCredits />
       </main>
       <footer className="site-footer shell">
         <span className="footer-brand">RIO</span>

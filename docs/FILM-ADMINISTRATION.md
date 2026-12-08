@@ -90,17 +90,12 @@ because both applications read the same films.
 
 ## Remaining #59 acceptance
 
-Persistent poster downloading/upload/replacement, content validation, backfill,
-RIO-controlled media delivery, bundled placeholder, third-party-host-blocked
-fresh-browser verification and media persistence across app replacement remain
-separate implementation milestones. Current external artwork URLs do not
-satisfy that scope. Verify provider terms and deployment storage capability
-before choosing the production storage configuration. Trailers remain optional.
-
-Company/loyalty work is deferred by the user's 8 December decision. Revenue
-analytics, CEO release and full staff account-management UI remain outside the
-previously agreed staff MVP unless separately approved. Hosted acceptance remains
-separate from local application verification.
+The [poster milestone](POSTER-STORAGE.md) adds manual upload/replacement,
+configured TMDB downloads/backfill, validated persistent local files and RIO URLs.
+Remaining acceptance includes full external-host-blocked fresh-browser workflows,
+cache refresh/purge operations and actual Rahti persistence. Missing artwork now
+has a bundled local placeholder. This correctness document's results below are
+historical; current poster evidence is recorded separately.
 
 ## Verified result — 8 December 2026
 

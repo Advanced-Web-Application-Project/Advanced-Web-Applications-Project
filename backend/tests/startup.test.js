@@ -28,6 +28,7 @@ function fakePool(rows = []) {
 
 test("configuration requires a PostgreSQL database and an explicit frontend origin", () => {
   assert.deepEqual(readEnvironment(environment), {
+    mediaDirectory: null,
     databaseUrl: environment.DATABASE_URL,
     frontendUrl: environment.FRONTEND_URL,
     staff: null,
@@ -267,4 +268,20 @@ test("CLI configuration errors are actionable and do not print secrets", () => {
   assert.equal(child.status, 1);
   assert.match(String(child.stderr), /DATABASE_URL must be/);
   assert.doesNotMatch(String(child.stderr), /private-password/);
+});
+
+test("media storage requires an explicit absolute path", () => {
+  assert.equal(
+    readEnvironment({ ...environment, MEDIA_STORAGE_DIR: "/var/lib/rio-media" })
+      .mediaDirectory,
+    "/var/lib/rio-media",
+  );
+  assert.throws(
+    () =>
+      readEnvironment({
+        ...environment,
+        MEDIA_STORAGE_DIR: "relative/posters",
+      }),
+    /absolute path/,
+  );
 });

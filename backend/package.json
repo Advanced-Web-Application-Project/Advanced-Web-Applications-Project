@@ -20,7 +20,8 @@
     "verify:presentation": "node scripts/verify-presentation.js",
     "db:seed:demo-prices": "node scripts/db-seed-demo-prices.js",
     "staff:manage": "node scripts/staff-manage.js",
-    "db:reconcile:film:dev": "node scripts/db-reconcile-film.js"
+    "db:reconcile:film:dev": "node scripts/db-reconcile-film.js",
+    "db:posters:tmdb": "node src/features/films/backfillPostersCli.js"
   },
   "keywords": [],
   "author": "",
@@ -34,6 +35,7 @@
     "express-session": "1.19.0",
     "nodemailer": "10.6.3",
     "pg": "^8.23.1",
+    "sharp": "0.35.6",
     "stripe": "23.2.0"
   },
   "devDependencies": {

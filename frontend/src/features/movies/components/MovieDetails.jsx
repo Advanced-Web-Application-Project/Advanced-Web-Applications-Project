@@ -1,3 +1,4 @@
+import FilmPoster from "../../../shared/components/FilmPoster.jsx";
 import { useId } from "react";
 import { useMovieDetails } from "../hooks/useMovieDetails.js";
 
@@ -20,6 +21,11 @@ export default function MovieDetails({ filmId }) {
       )}
       {status === "ready" && (
         <>
+          <FilmPoster
+            title={movie.title}
+            artworkUrl={movie.artworkUrl}
+            className="movie-poster"
+          />
           <h4>{movie.title}</h4>
           <p className="movie-description">
             {movie.description?.trim() ||

@@ -7,8 +7,8 @@ list](../docs/STAFF-SCREENINGS.md) and [read-only occupancy detail](../docs/STAF
 [screening-scoped booking/contact details](../docs/STAFF-BOOKINGS.md).
 Booking/contact details, global pricing and manual unpaid reservations are
 implemented. [Film administration](../docs/FILM-ADMINISTRATION.md) supplies retained
-film editing; persistent posters remain #59 and screening administration remains
-#60. Full integrated staff acceptance remains #98.
+film editing, [manual poster uploads and TMDB backfill](../docs/POSTER-STORAGE.md).
+Remaining media acceptance stays under #59; screening administration remains #60. Full integrated staff acceptance remains #98.
 
 ## Visual consistency
 

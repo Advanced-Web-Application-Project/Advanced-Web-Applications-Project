@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import { readStripeEnvironment } from "./stripeConfig.js";
 import { readCustomerMailEnvironment } from "./customerMailConfig.js";
 import { isIP } from "node:net";
@@ -52,7 +53,13 @@ export function readEnvironment(environment = process.env) {
     throw new Error("PORT must be an integer between 1 and 65535");
   }
 
+  const mediaDirectory = environment.MEDIA_STORAGE_DIR?.trim() || null;
+  if (mediaDirectory && !isAbsolute(mediaDirectory))
+    throw new Error(
+      "MEDIA_STORAGE_DIR must be an absolute path outside source/build directories",
+    );
   return {
+    mediaDirectory,
     databaseUrl,
     frontendUrl: readHttpOrigin(environment.FRONTEND_URL),
     staff: readStaffEnvironment(environment),

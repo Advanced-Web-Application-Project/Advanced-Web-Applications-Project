@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-08",
+  "scope": "Persistent manual posters plus configured TMDB downloads/backfill",
+  "environment": "Disposable local PostgreSQL 18, persistent test media directory, real Express and production frontend builds",
+  "tests": {
+    "backend": 257,
+    "backendSkipped": 0,
+    "staffUnit": 45,
+    "staffComponents": 65,
+    "customerUnit": 27,
+    "customerComponents": 112
+  },
+  "browser": {
+    "staffUploadPassed": true,
+    "samePosterLoadedInCustomer": true,
+    "realTmdbPosterLoadedFromRio": true,
+    "backendProcessReplacement": true,
+    "uncachedImageUrlAfterReplacement": true,
+    "narrowViewport": "Override did not change actual 1280px viewport; real narrow-screen check remains unverified"
+  },
+  "images": [
+    {
+      "filmId": 1,
+      "version": 2,
+      "url": "/api/media/posters/2d6e5b274dbdc0c2f1ebcd6ca42da81aeeb594e0b984029b1f6d32f5031df040.jpg",
+      "status": 200,
+      "contentType": "image/jpeg",
+      "diskAndResponseMatch": true,
+      "sha256": "2d6e5b274dbdc0c2f1ebcd6ca42da81aeeb594e0b984029b1f6d32f5031df040"
+    },
+    {
+      "filmId": 3,
+      "version": 2,
+      "url": "/api/media/posters/tmdb-49fc3f8b3f880a532eca8ca8e7d1acc43c3e98f4047dfa5d0f674c21c17a9af7.webp",
+      "status": 200,
+      "contentType": "image/webp",
+      "diskAndResponseMatch": true,
+      "sha256": "49fc3f8b3f880a532eca8ca8e7d1acc43c3e98f4047dfa5d0f674c21c17a9af7"
+    }
+  ],
+  "actualProvider": {
+    "date": "2026-12-08",
+    "isolated": true,
+    "tmdbId": 550,
+    "filmId": 3,
+    "status": [
+      {
+        "id": 3,
+        "status": "stored"
+      }
+    ],
+    "ownPosterUrl": "/api/media/posters/tmdb-49fc3f8b3f880a532eca8ca8e7d1acc43c3e98f4047dfa5d0f674c21c17a9af7.webp",
+    "providerBytesUnmodified": true,
+    "fetchRecorded": true,
+    "providerCalls": "Actual TMDB API and image host; existing server-only token; no image generation",
+    "retainedDatabaseChanged": false
+  },
+  "migrationsAdded": 0,
+  "retainedDevelopmentDatabaseChanged": false,
+  "limitations": [
+    "Rahti claim binding/permissions/persistence not verified",
+    "Expired-cache physical purge and hosted refresh operations remain required",
+    "Full external-host-blocked fresh-context workflow remains #98",
+    "Parallel frontend runs timed out; component suites passed with one worker"
+  ]
+}

@@ -74,6 +74,38 @@ export function createFilmsRepository(pool) {
         )
       ).rows[0];
     },
+    async hasPoster(key) {
+      return (
+        (
+          await pool.query(
+            "SELECT 1 FROM public.films WHERE poster_media_key=$1 LIMIT 1",
+            [key],
+          )
+        ).rowCount > 0
+      );
+    },
+    async updatePoster(id, { key, expectedVersion, actor }) {
+      return transaction(actor, async (client, audit) => {
+        const current = (
+          await client.query(
+            "SELECT version FROM public.films WHERE id=$1 FOR UPDATE",
+            [id],
+          )
+        ).rows[0];
+        if (!current) return { status: "not_found" };
+        if (current.version !== expectedVersion) return { status: "conflict" };
+        const film = (
+          await client.query(
+            `UPDATE public.films SET poster_media_key=$2,
+          poster_source_url=NULL,artwork_url=$3,updated_by_user_id=$4,updated_by_email=$5
+          WHERE id=$1 RETURNING ${FILM_FIELDS}`,
+            [id, key, `/api/media/posters/${key}`, audit.id, audit.email],
+          )
+        ).rows[0];
+        await recordEdit(client, film, audit);
+        return { status: "ok", film };
+      });
+    },
     async createFilm({
       title,
       runtimeMinutes,
@@ -126,7 +158,9 @@ export function createFilmsRepository(pool) {
           const updated = await client.query(
             `UPDATE public.films SET title=$2,runtime_minutes=$3,description=$4,
                artwork_url=$5,updated_by_user_id=$6,updated_by_email=$7,
-               staff_managed_text=true
+               staff_managed_text=true,
+               poster_media_key=CASE WHEN artwork_url IS NOT DISTINCT FROM $5 THEN poster_media_key ELSE NULL END,
+               poster_source_url=CASE WHEN artwork_url IS NOT DISTINCT FROM $5 THEN poster_source_url ELSE NULL END
              WHERE id=$1 AND version=$8 RETURNING ${FILM_FIELDS}`,
             [
               id,

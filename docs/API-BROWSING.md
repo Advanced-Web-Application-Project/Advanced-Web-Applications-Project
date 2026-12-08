@@ -13,8 +13,9 @@ It requests `GET /api/films/:id` through the shared client, verifies the returne
 identity/title/description, and renders plain text. Loading, retryable failure
 and missing-description states are distinct. A detail failure does not clear
 screening choices or block seat selection. Changing movies cancels the previous
-request; late responses cannot replace the current description. There are no
-poster/trailer requests in this view. Persistent media remains #59.
+request; late responses cannot replace the current description. Movie details now
+load managed RIO poster URLs, or a bundled local placeholder. They do not fetch
+external poster URLs or trailers. See [poster storage](POSTER-STORAGE.md).
 
 ## HTTP responses
 
@@ -41,7 +42,8 @@ becoming public via `SELECT *`.
 `metadata_api_id` is the retained provider identity or development fixture marker;
 it is not a credential. Film description and artwork URL may be null. A retained
 external artwork URL does not prove that an image has been downloaded into RIO
-storage; this detail view deliberately uses title/description only.
+storage. The detail view displays only managed RIO poster URLs; an external URL
+uses the local placeholder until explicit backfill.
 
 ### Identifier policy
 

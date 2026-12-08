@@ -201,3 +201,28 @@ it("does not accept an update response for a different film or revision", async 
     );
   }
 });
+
+it("uploads a poster with the real film version through the session transport", async () => {
+  const file = { type: "image/png", size: 123 };
+  let captured;
+  const service = createFilmAdminService({
+    request: async (path, options) => {
+      captured = { path, options };
+      return {
+        id: 7,
+        title: "Film",
+        runtime_minutes: 90,
+        version: 4,
+        artwork_url: "/api/media/posters/" + "a".repeat(64) + ".jpg",
+      };
+    },
+  });
+  const result = await service.uploadPoster(7, file, 3);
+  assert.equal(result.version, 4);
+  assert.equal(captured.path, "/staff/films/7/poster");
+  assert.equal(captured.options.binaryBody, file);
+  assert.equal(captured.options.filmVersion, 3);
+  await assert.rejects(() =>
+    service.uploadPoster(7, { type: "image/svg+xml", size: 123 }, 3),
+  );
+});

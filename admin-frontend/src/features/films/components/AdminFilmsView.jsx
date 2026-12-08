@@ -1,3 +1,4 @@
+import FilmPoster from "../../../shared/components/FilmPoster.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "../../session/hooks/useSession.js";
 import {
@@ -24,32 +25,6 @@ function filmToForm(film) {
   };
 }
 
-function FilmPoster({ title, artworkUrl }) {
-  const [failedUrl, setFailedUrl] = useState(null);
-  const failed = Boolean(artworkUrl) && failedUrl === artworkUrl;
-
-  if (!artworkUrl || failed) {
-    return (
-      <div
-        className="film-poster-fallback"
-        aria-label={`No poster for ${title}`}
-      >
-        <span>No poster</span>
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={artworkUrl}
-      alt={`${title} poster`}
-      className="film-poster"
-      loading="lazy"
-      onError={() => setFailedUrl(artworkUrl)}
-    />
-  );
-}
-
 export default function AdminFilmsView() {
   const { model } = useSession();
   const [service] = useState(() => createFilmAdminService(model));
@@ -66,6 +41,8 @@ export default function AdminFilmsView() {
   const [submitError, setSubmitError] = useState("");
   const [needsReload, setNeedsReload] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+  const [posterFile, setPosterFile] = useState(null);
+  const posterInput = useRef(null);
 
   const alive = useRef(true);
   const busy = useRef(false);
@@ -139,7 +116,12 @@ export default function AdminFilmsView() {
     };
   }, [service]);
 
+  function clearPosterSelection() {
+    setPosterFile(null);
+    if (posterInput.current) posterInput.current.value = "";
+  }
   function startNewFilm() {
+    clearPosterSelection();
     setSelectedId(null);
     setForm({ ...EMPTY_FORM });
     setFieldErrors({});
@@ -150,6 +132,7 @@ export default function AdminFilmsView() {
   }
 
   function selectFilmForEdit(film) {
+    clearPosterSelection();
     setSelectedId(film.id);
     setForm(filmToForm(film));
     setFieldErrors({});
@@ -167,6 +150,43 @@ export default function AdminFilmsView() {
         delete next[name];
         return next;
       });
+    }
+  }
+
+  async function uploadPoster() {
+    if (busy.current || loading || needsReload || !selectedFilm || !posterFile)
+      return;
+    busy.current = true;
+    setSaving(true);
+    setSubmitError("");
+    setStatusMessage("");
+    try {
+      const saved = await service.uploadPoster(
+        selectedFilm.id,
+        posterFile,
+        selectedFilm.version,
+      );
+      if (!alive.current) return;
+      setFilms((prev) =>
+        prev.map((film) => (film.id === saved.id ? saved : film)),
+      );
+      // Uploads save only the poster: keep any unsaved title/runtime/description.
+      setForm((prev) => ({ ...prev, artworkUrl: saved.artworkUrl ?? "" }));
+      clearPosterSelection();
+      setStatusMessage(`Poster updated for "${saved.title}".`);
+    } catch (error) {
+      if (!alive.current) return;
+      setSubmitError(
+        getFilmErrorMessage(
+          error,
+          "Could not upload the poster. Please try again.",
+        ),
+      );
+      if (error.status === 409 || error.status === 0 || error.status >= 500)
+        setNeedsReload(true);
+    } finally {
+      busy.current = false;
+      if (alive.current) setSaving(false);
     }
   }
 
@@ -455,6 +475,36 @@ export default function AdminFilmsView() {
             </p>
           )}
         </div>
+
+        {selectedFilm ? (
+          <fieldset className="poster-upload" disabled={saving || loading}>
+            <legend>Upload or replace poster</legend>
+            <label htmlFor="film-poster-file">Poster image</label>
+            <input
+              id="film-poster-file"
+              ref={posterInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) =>
+                setPosterFile(event.target.files?.[0] ?? null)
+              }
+            />
+            <p className="hint">
+              JPEG, PNG or WebP, up to 5 MB and 8 megapixels. Upload saves the
+              poster only; other form changes stay unsaved.
+            </p>
+            <button
+              type="button"
+              className="secondary"
+              disabled={!posterFile || needsReload || saving}
+              onClick={uploadPoster}
+            >
+              {saving ? "Saving…" : "Upload poster"}
+            </button>
+          </fieldset>
+        ) : (
+          <p className="hint">Create the film first, then upload its poster.</p>
+        )}
 
         {statusMessage && (
           <p role="status" className="notice">

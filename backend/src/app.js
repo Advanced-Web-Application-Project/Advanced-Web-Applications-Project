@@ -16,6 +16,7 @@ export function createApp({
   staff = null,
   customer = null,
   payments = null,
+  mediaDirectory = null,
 }) {
   const app = express();
   const boundary = (config) =>
@@ -74,7 +75,7 @@ export function createApp({
       confirmations.close(),
     ]);
   };
-  registerApiRoutes(app, pool, { staffAuth, customerAuth });
+  registerApiRoutes(app, pool, { staffAuth, customerAuth, mediaDirectory });
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     if (/^\/api\/(customer|staff|payments|tickets)(\/|$)/.test(req.path))

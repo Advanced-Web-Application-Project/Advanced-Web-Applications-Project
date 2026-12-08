@@ -142,6 +142,16 @@ export function formatFilmTimestamp(value) {
 
 export function getFilmErrorMessage(error, fallback) {
   if (!error) return fallback;
+  if (
+    error.code === "INVALID_POSTER" ||
+    error.status === 413 ||
+    error.status === 415
+  )
+    return "Choose a valid, non-animated JPEG, PNG or WebP image up to 5 MB and 8 megapixels.";
+  if (error.code === "MEDIA_UNAVAILABLE")
+    return "Poster storage is unavailable. Your current poster has been kept. Please try again.";
+  if (error.code === "POSTER_BUSY")
+    return "Poster processing is busy. Please try again.";
   if (error.code === "STALE_FILM_EDIT") {
     return "This film changed while you were editing. Reload the latest data before saving";
   }
@@ -194,6 +204,23 @@ export function createFilmAdminService(model) {
   });
 
   return {
+    async uploadPoster(filmId, file, expectedVersion) {
+      if (
+        !isValidFilmId(filmId) ||
+        !file ||
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+        !file.size ||
+        file.size > 5 * 1024 * 1024
+      ) {
+        throw new Error("Choose a JPEG, PNG or WebP image up to 5 MB.");
+      }
+      const data = await model.request(`/staff/films/${filmId}/poster`, {
+        method: "PUT",
+        binaryBody: file,
+        filmVersion: expectedVersion,
+      });
+      return confirmedFilm(data, { id: filmId, version: expectedVersion + 1 });
+    },
     listFilms: async (signal) =>
       normalizeFilmList(await model.request("/staff/films", { signal })),
     async getFilm(filmId, signal) {

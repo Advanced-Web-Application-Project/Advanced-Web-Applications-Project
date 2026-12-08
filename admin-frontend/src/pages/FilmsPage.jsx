@@ -1,3 +1,4 @@
+import MovieCredits from "../shared/components/MovieCredits.jsx";
 import { Link } from "react-router";
 import { useSession } from "../features/session/hooks/useSession.js";
 import AdminFilmsView from "../features/films/components/AdminFilmsView.jsx";
@@ -31,6 +32,7 @@ export default function FilmsPage() {
         Manage film titles, runtimes, descriptions, and posters.
       </p>
       <AdminFilmsView />
+      <MovieCredits />
     </>
   );
 }

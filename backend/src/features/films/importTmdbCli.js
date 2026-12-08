@@ -1,3 +1,5 @@
+import { isAbsolute } from "node:path";
+import { createPosterStorage } from "./posterStorage.js";
 import { FilmImportValidationError } from "./filmImportError.js";
 import "dotenv/config";
 import { pathToFileURL } from "node:url";
@@ -67,6 +69,11 @@ async function main() {
     // Validate CLI IDs and environment before any network call or DB connection.
     parseAndValidateTmdbIds(rawIds);
     const config = loadTmdbImportConfig(process.env);
+    const mediaDirectory = process.env.MEDIA_STORAGE_DIR?.trim();
+    if (mediaDirectory && !isAbsolute(mediaDirectory))
+      throw new FilmImportValidationError(
+        "MEDIA_STORAGE_DIR must be an absolute path.",
+      );
 
     pool = createDatabasePool(config);
     const tmdbClient = createTmdbClient(config.tmdb);
@@ -78,6 +85,7 @@ async function main() {
       rawIds,
       tmdbClient,
       filmImportRepository,
+      posterStorage: createPosterStorage(mediaDirectory),
     });
 
     console.log(

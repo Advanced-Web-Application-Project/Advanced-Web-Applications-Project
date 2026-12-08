@@ -722,6 +722,7 @@ label {
 }
 .film-poster {
   display: block;
+  height: auto;
   object-fit: cover;
 }
 .film-poster-fallback {
@@ -751,4 +752,42 @@ label {
   .film-admin {
     grid-template-columns: 1fr;
   }
+}
+
+.poster-upload {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.poster-upload input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+  margin: 0.75rem 0;
+}
+.poster-upload label {
+  display: block;
+}
+
+.movie-credits {
+  margin-block: 2rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.movie-credits h2 {
+  font-size: 1rem;
+}
+.movie-credits img {
+  display: block;
+  width: 4rem;
+  height: auto;
+  padding: 0.4rem;
+  background: #fff;
+  border-radius: 0.25rem;
+  margin-block: 0.75rem;
 }

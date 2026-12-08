@@ -7,7 +7,9 @@ release line (verified with 22.14.0). Dependencies are separate from `backend/`.
 
 Choosing a movie displays its retained title and description from `/api/films/:id`.
 Loading, retryable failure and missing-description messages are distinct; failed
-details do not block selecting a screening. No external poster/trailer is fetched.
+details do not block selecting a screening. Managed posters are loaded from RIO,
+with a bundled local placeholder; no external poster/trailer is fetched. See
+[poster storage and TMDB backfill](../docs/POSTER-STORAGE.md).
 See [the browsing contract and #8 evidence](../docs/API-BROWSING.md) for field
 meanings, verification and remaining media/deployment scope.
 
