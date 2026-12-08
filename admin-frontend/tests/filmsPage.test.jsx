@@ -169,16 +169,16 @@ describe("FilmsPage", () => {
     await screen.findByText(/Missing runtime/i);
 
     fireEvent.error(screen.getByAltText("Solaris poster"));
-    expect(screen.getByLabelText("No poster for Solaris")).toBeTruthy();
+    expect(screen.getByAltText("Solaris poster").getAttribute("src")).toBe(
+      "/poster-placeholder.svg",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /Edit film/i }));
     const runtimeInput = screen.getByLabelText(/Runtime \(minutes\)/i);
     fireEvent.change(runtimeInput, { target: { value: "167" } });
     fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
 
-    const conflictAlert = await screen.findByText(
-      /conflicts with scheduled screenings/i,
-    );
+    const conflictAlert = await screen.findByText(/future screenings/i);
     expect(conflictAlert.getAttribute("role")).toBe("alert");
     expect(runtimeInput.value).toBe("167");
   });
@@ -214,4 +214,69 @@ describe("FilmsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Create film/i }));
     expect(await screen.findByText(/Film title is required/i)).toBeTruthy();
   });
+});
+
+it("keeps edit input and requires reload when the server does not confirm the save", async () => {
+  const model = {
+    async request(_path, options = {}) {
+      if (options.method === "PUT") return { id: 1, title: "Unconfirmed" };
+      return [{ id: 1, title: "Original", runtime_minutes: 90, version: 3 }];
+    },
+  };
+  renderWithSession({ user: { role: "administrator" } }, model);
+  await screen.findByText("Original");
+  fireEvent.click(screen.getByRole("button", { name: /Edit film/i }));
+  fireEvent.change(screen.getByLabelText(/Title/i), {
+    target: { value: "My changes" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+  await screen.findByText(/save could not be confirmed/i);
+  expect(screen.queryByText(/Updated "My changes"/)).toBeNull();
+  expect(screen.getByLabelText(/Title/i).value).toBe("My changes");
+  expect(screen.getByRole("button", { name: /Save changes/i }).disabled).toBe(
+    true,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Reload latest film/i }));
+  await waitFor(() =>
+    expect(screen.getByLabelText(/Title/i).value).toBe("Original"),
+  );
+  expect(screen.getByRole("button", { name: /Save changes/i }).disabled).toBe(
+    false,
+  );
+});
+
+it("uploads a poster without discarding unsaved film text", async () => {
+  const path = "/api/media/posters/" + "a".repeat(64) + ".jpg";
+  const model = {
+    request: async (url, options = {}) => {
+      if (options.method === "PUT") {
+        expect(url).toBe("/staff/films/1/poster");
+        expect(options.filmVersion).toBe(1);
+        expect(options.binaryBody.type).toBe("image/png");
+        return {
+          id: 1,
+          title: "Original",
+          runtime_minutes: 90,
+          version: 2,
+          artwork_url: path,
+        };
+      }
+      return [{ id: 1, title: "Original", runtime_minutes: 90, version: 1 }];
+    },
+  };
+  renderWithSession({ user: { role: "administrator" } }, model);
+  await screen.findByText("Original");
+  fireEvent.click(screen.getByRole("button", { name: /Edit film/i }));
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Unsaved title" },
+  });
+  fireEvent.change(screen.getByLabelText("Poster image"), {
+    target: {
+      files: [new File(["fixture"], "poster.png", { type: "image/png" })],
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Upload poster" }));
+  await screen.findByText('Poster updated for "Original".');
+  expect(screen.getByLabelText("Title").value).toBe("Unsaved title");
+  expect(screen.getByAltText("Original poster").getAttribute("src")).toBe(path);
 });

@@ -49,6 +49,8 @@ export function createApiClient(
     {
       method = "GET",
       body,
+      binaryBody,
+      filmVersion,
       signal,
       ignoreUnauthorized = false,
       csrf = true,
@@ -70,6 +72,16 @@ export function createApiClient(
         !/^[A-Za-z0-9_-]{43}$/.test(idempotencyKey))
     )
       throw new ApiError("Invalid reservation request identity.");
+    if (
+      binaryBody !== undefined &&
+      (!/^\/staff\/films\/[1-9]\d*\/poster$/.test(path) ||
+        method !== "PUT" ||
+        body !== undefined ||
+        !(binaryBody instanceof Blob) ||
+        !Number.isInteger(filmVersion) ||
+        filmVersion < 1)
+    )
+      throw new ApiError("Invalid poster request.");
     const controller = new AbortController();
     let timedOut = false;
     const abort = () => controller.abort();
@@ -93,12 +105,19 @@ export function createApiClient(
             ? {}
             : { "Idempotency-Key": idempotencyKey }),
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(binaryBody === undefined
+            ? {}
+            : {
+                "Content-Type": binaryBody.type,
+                "X-Film-Version": String(filmVersion),
+              }),
           ...(path === "/staff/login" ? { "X-RIO-Staff": "1" } : {}),
           ...(csrf && method !== "GET" && token
             ? { "X-CSRF-Token": token }
             : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(binaryBody === undefined ? {} : { body: binaryBody }),
       });
       let data;
       try {

@@ -239,3 +239,11 @@ reference. New acknowledged reservations refresh the list; guest/staff bookings
 are not claimed by matching email. No new migration is needed beyond 0017.
 See [the list/API contract](docs/MY-RESERVATIONS.md) and
 [verification and remaining limits](docs/MY-RESERVATIONS-VERIFICATION.md).
+
+## Persistent posters
+
+Staff can upload/replace posters and both sites serve managed images through RIO.
+Configured TMDB imports download originals before publication; a repeatable backfill
+handles existing imported films. Set the private backend MEDIA_STORAGE_DIR to an
+ignored persistent directory. See [setup, commands and verification](docs/POSTER-STORAGE.md).
+Actual Rahti volume/persistence and cache maintenance remain deployment acceptance.

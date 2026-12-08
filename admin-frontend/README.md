@@ -5,8 +5,10 @@ separate; both websites use the same Express services and PostgreSQL records.
 The app delivers real staff sign-in/session recovery and a [city-scoped screening
 list](../docs/STAFF-SCREENINGS.md) and [read-only occupancy detail](../docs/STAFF-SCREENING-DETAIL.md), including
 [screening-scoped booking/contact details](../docs/STAFF-BOOKINGS.md).
-Booking/contact details remain #65. Film, schedule,
-price and manual reservation controls remain #59/#60/#61/#66.
+Booking/contact details, global pricing and manual unpaid reservations are
+implemented. [Film administration](../docs/FILM-ADMINISTRATION.md) supplies retained
+film editing, [manual poster uploads and TMDB backfill](../docs/POSTER-STORAGE.md).
+Remaining media acceptance stays under #59; screening administration remains #60. Full integrated staff acceptance remains #98.
 
 ## Visual consistency
 
@@ -32,7 +34,7 @@ Vite forwards `/api` to `http://127.0.0.1:3000`, preserving the browser origin.
 Use the same loopback hostname throughout; do not mix localhost and 127.0.0.1.
 
 The backend needs a deliberately selected isolated PostgreSQL database migrated
-through 0012 (see [pricing migration safety](../docs/PRICE-ADMINISTRATION.md)), real CLI-provisioned staff accounts, distinct customer/staff origins
+through the current complete migration chain (see [pricing migration safety](../docs/PRICE-ADMINISTRATION.md)), real CLI-provisioned staff accounts, distinct customer/staff origins
 and a private session secret. Follow the [database guide](../database/README.md),
 [provisioning guide](../docs/STAFF-PROVISIONING.md) and
 [session configuration](../docs/API-STAFF-AUTH.md#configuration-and-local-setup).

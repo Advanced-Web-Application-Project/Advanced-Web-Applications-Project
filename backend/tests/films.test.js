@@ -101,14 +101,19 @@ test("createFilm validates title, runtime, and artwork URL", async () => {
   );
 
   await assert.rejects(
-    () => service.createFilm({ title: "Movie", runtimeMinutes: true }, adminActor),
+    () =>
+      service.createFilm({ title: "Movie", runtimeMinutes: true }, adminActor),
     (err) => err.status === 400,
   );
 
   await assert.rejects(
     () =>
       service.createFilm(
-        { title: "Movie", runtimeMinutes: 90, artworkUrl: "javascript:alert(1)" },
+        {
+          title: "Movie",
+          runtimeMinutes: 90,
+          artworkUrl: "javascript:alert(1)",
+        },
         adminActor,
       ),
     (err) => err.status === 400,
@@ -117,7 +122,11 @@ test("createFilm validates title, runtime, and artwork URL", async () => {
   await assert.rejects(
     () =>
       service.createFilm(
-        { title: "Movie", runtimeMinutes: 90, artworkUrl: "//evil.example/a.jpg" },
+        {
+          title: "Movie",
+          runtimeMinutes: 90,
+          artworkUrl: "//evil.example/a.jpg",
+        },
         adminActor,
       ),
     (err) => err.status === 400,
@@ -214,8 +223,7 @@ test("Express routes handle POST, PUT, and invalid IDs", async () => {
   app.post("/api/films", controller.createFilm);
   app.put("/api/films/:id", controller.updateFilm);
   app.use((err, _req, res, _next) => {
-    const status =
-      err instanceof DatabaseIdError ? 400 : err?.status || 500;
+    const status = err instanceof DatabaseIdError ? 400 : err?.status || 500;
     res.status(status).json({ success: false, message: err.message });
   });
 
@@ -258,4 +266,49 @@ test("registerFilmRoutes mounts routes without throwing", () => {
   assert.doesNotThrow(() => {
     registerFilmRoutes(app, {});
   });
+});
+
+test("runtime and edit version reject coercible non-integers before repository writes", async () => {
+  let writes = 0;
+  const service = createFilmsService(
+    createMockRepository({
+      createFilm: async () => {
+        writes++;
+      },
+      updateFilm: async () => {
+        writes++;
+      },
+    }),
+  );
+  for (const value of [
+    [90],
+    [],
+    {},
+    true,
+    "1e2",
+    "0x64",
+    "+90",
+    "90.0",
+    NaN,
+    Infinity,
+  ]) {
+    await assert.rejects(
+      () =>
+        service.createFilm(
+          { title: "Film", runtimeMinutes: value },
+          adminActor,
+        ),
+      (e) => e.status === 400,
+    );
+    await assert.rejects(
+      () =>
+        service.updateFilm(
+          "1",
+          { title: "Film", runtimeMinutes: 90, expectedVersion: value },
+          adminActor,
+        ),
+      (e) => e.status === 400,
+    );
+  }
+  assert.equal(writes, 0);
 });

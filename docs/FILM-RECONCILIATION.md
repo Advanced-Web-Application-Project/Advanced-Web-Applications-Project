@@ -37,7 +37,7 @@ on canonical databases. Previously manual canonical films become staff-managed
 without inventing edit events. Scheduling/overlap and persistent posters remain
 separate features; this reconciliation does not complete #59.
 
-## Actual local result and limits
+## Historical local result and limits — 4 December 2026
 
 A private custom-format backup restored successfully and upgraded on an isolated
 copy before the approved retained-local write. Original field fingerprints,
@@ -53,3 +53,11 @@ suites in #59. No shared/CSC/deployed adoption is authorized by this local comma
 Older worktrees without 0016 will reject the newer ledger until their migration
 set is integrated. Do not remove ledger entries or run their older migration
 runner as a workaround. See [account evidence](CUSTOMER-ACCOUNTS-VERIFICATION.md).
+
+## Later implementation
+
+The results above describe the 4 December upgrade, not the current runtime or
+configuration. Later customer migrations and SMTP verification are recorded in
+their respective feature documents. The #59 correctness follow-up is documented
+in [staff film administration](FILM-ADMINISTRATION.md); it preserves the applied
+migration chain and existing reconciliation path.

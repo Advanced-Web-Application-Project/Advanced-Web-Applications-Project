@@ -690,9 +690,12 @@ label {
   border-left: 4px solid #e8bc64;
   background: #32191e;
 }
+.workspace-main:has(.film-admin) {
+  max-width: none;
+}
 .film-admin {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
 }
@@ -705,16 +708,24 @@ label {
 }
 .film-card {
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
+  grid-template-columns: min(16rem, 40%) minmax(0, 1fr);
   gap: 1rem;
   padding: 1.25rem;
+}
+.film-card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .film-card.is-selected {
   border-color: var(--gold);
 }
 .film-poster,
 .film-poster-fallback {
-  width: 5.5rem;
+  width: 100%;
+  max-width: 16rem;
   aspect-ratio: 2 / 3;
   border-radius: 4px;
   border: 1px solid var(--border);
@@ -722,6 +733,7 @@ label {
 }
 .film-poster {
   display: block;
+  height: auto;
   object-fit: cover;
 }
 .film-poster-fallback {
@@ -751,4 +763,48 @@ label {
   .film-admin {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 37.5rem) {
+  .film-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.poster-upload {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.poster-upload input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+  margin: 0.75rem 0;
+}
+.poster-upload label {
+  display: block;
+}
+
+.movie-credits {
+  margin-block: 2rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.movie-credits h2 {
+  font-size: 1rem;
+}
+.movie-credits img {
+  display: block;
+  width: 4rem;
+  height: auto;
+  padding: 0.4rem;
+  background: #fff;
+  border-radius: 0.25rem;
+  margin-block: 0.75rem;
 }

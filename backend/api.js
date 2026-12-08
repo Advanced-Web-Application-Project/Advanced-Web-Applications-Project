@@ -8,10 +8,10 @@ import { registerScreeningRoutes } from "./src/features/screenings/screeningsRou
 export default function registerApiRoutes(
   app,
   pool,
-  { staffAuth, customerAuth },
+  { staffAuth, customerAuth, mediaDirectory },
 ) {
   registerCinemaRoutes(app, pool);
-  registerFilmRoutes(app, pool, staffAuth);
+  registerFilmRoutes(app, pool, staffAuth, mediaDirectory);
   registerScreeningRoutes(app, pool, staffAuth);
   registerSeatRoutes(app, pool);
   registerPriceRoutes(app, pool, staffAuth);
@@ -19,5 +19,3 @@ export default function registerApiRoutes(
 
   // Pricing administration remains separate; checkout quotes own charged prices.
 }
-
-

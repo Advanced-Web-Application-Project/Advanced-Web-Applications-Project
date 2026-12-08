@@ -310,3 +310,12 @@ Migration0021 adds hold_created_at/hold_expires_at for new guest checkout holds.
 The shared occupancy predicate and locked payment confirmation use the same
 absolute deadline; legacy fields/records retain their fallback. No new allocator,
 clock override or browser-owned expiry is introduced. See [checkout expiry](CHECKOUT-EXPIRY.md).
+
+## Manual poster storage
+
+The films feature owns protected binary upload/public media routes and a local
+filesystem store. PostgreSQL retains the existing managed key and public URL;
+images are outside Git/builds under an explicitly configured persistent directory.
+Both frontend apps retain separate presentation copies and resolve the same media
+URL. See [poster storage and deployment handoff](POSTER-STORAGE.md). No generic
+storage package, duplicated film database or browser TMDB dependency was added.

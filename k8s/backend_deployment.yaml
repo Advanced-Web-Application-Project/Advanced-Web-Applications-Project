@@ -5,6 +5,9 @@ metadata:
   annotations:
     image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"backend:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"backend\")].image","paused":true}]'
 spec:
+  # Rahti ReadWriteOnce media volume: replace the old Pod before mounting in a new one.
+  strategy:
+    type: Recreate
   replicas: 1
   selector:
     matchLabels:
@@ -26,6 +29,8 @@ spec:
               value: "3000"
             - name: TZ
               value: Europe/Helsinki
+            - name: MEDIA_STORAGE_DIR
+              value: /var/lib/rio-media
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
@@ -52,3 +57,11 @@ spec:
                   name: rio-runtime
                   key: STAFF_TRUST_PROXY_CIDRS
           imagePullPolicy: Always
+
+          volumeMounts:
+            - name: media
+              mountPath: /var/lib/rio-media
+      volumes:
+        - name: media
+          persistentVolumeClaim:
+            claimName: rio-media

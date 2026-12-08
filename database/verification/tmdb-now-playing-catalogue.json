@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-08",
+  "list": "Now Playing",
+  "language": "en-US",
+  "finland": 34,
+  "worldwide": 50,
+  "overlap": 11,
+  "uniqueRequested": 73,
+  "tmdbIds": [
+    1300968, 1765072, 1058424, 1538497, 1078446, 656908, 1400336, 1567605,
+    1381071, 1195803, 1422041, 1514026, 1437511, 1375441, 1503762, 891621,
+    1381273, 858035, 1564614, 1477104, 1213227, 1753205, 964849, 1248217,
+    1323409, 1057888, 1015887, 1459622, 1789735, 204119, 1858585, 1841055,
+    1829412, 1743488, 1301248, 969681, 1400940, 1137888, 1402181, 1255833,
+    1379537, 1263337, 693134, 1595124, 438631, 1339713, 1562642, 1280115,
+    1588626, 1400837, 1551025, 1458300, 129, 1480665, 940009, 791523, 1496696,
+    1457866, 695721, 1570488, 1204680, 1083381, 1581, 1288445, 936075, 1315772,
+    1283515, 372058, 808, 1286656, 1653298, 1368166, 1117898
+  ],
+  "localResult": {
+    "date": "2026-12-08",
+    "database": "rio_dev",
+    "imported": 73,
+    "inserted": 64,
+    "updated": 9,
+    "posterFilesPrepared": 72,
+    "selectedWithPosters": 71,
+    "totalFilms": 76,
+    "missingArtwork": [
+      {
+        "tmdbId": "tmdb:1841055",
+        "title": "Mikkelin aikamatka"
+      }
+    ],
+    "preserved": {
+      "bookings": true,
+      "tickets": true,
+      "screenings": true,
+      "seats": true,
+      "screens": true,
+      "cities": true,
+      "prices": true,
+      "users": true
+    },
+    "retainedFilmIdsAndRuntimePreserved": true,
+    "staffTextAndManualPostersPreserved": true,
+    "screeningsCreated": 0,
+    "selectedMissingRuntime": 72
+  },
+  "verification": {
+    "realTmdbApiAndImageDownloads": true,
+    "backupRestoreRehearsalPassed": true,
+    "duplicateSafeRehearsalPassed": true,
+    "allRequestedFilmsInPublicApi": true,
+    "managedPosterHttp200": 71,
+    "imageByteComparisons": 3,
+    "preservedArtwork": [
+      {
+        "id": 6,
+        "title": "The Hunger Games: Sunrise on the Reaping",
+        "tmdbId": "tmdb:1300968"
+      }
+    ],
+    "server": "Temporary real Express film routes reading retained local PostgreSQL/media; no provider doubles"
+  },
+  "sourceCorrection": {
+    "patch": "/Users/unadrewn/Documents/ChatGPT/DIN-AWAP/rio59-poster-publication-fix.patch",
+    "regressionPassed": true,
+    "notAppliedToOffloadedSourceFiles": false,
+    "appliedToWorkingBranch": true,
+    "appliedOn": "2026-12-08"
+  },
+  "storageRepair": {
+    "explicitlyApproved": true,
+    "operation": "VACUUM (FULL, ANALYZE) public.films",
+    "filmFieldsUnchanged": true
+  },
+  "limitations": [
+    "No screenings created",
+    "Missing runtimes remain to be supplied before scheduling",
+    "Rahti/deployed behaviour not tested",
+    "Cloud offloading of the active database directory remains an operational risk."
+  ]
+}

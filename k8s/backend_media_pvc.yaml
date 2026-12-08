@@ -1,0 +1,13 @@
+# Apply before the backend deployment. Never delete this claim during app replacement.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rio-media
+spec:
+  storageClassName: standard-csi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  resources:
+    requests:
+      storage: 1Gi
