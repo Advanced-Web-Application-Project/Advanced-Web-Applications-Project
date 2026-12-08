@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-09",
+  "scope": "Runtime backfill and customer/staff film card consistency",
+  "local": {
+    "filmCount": 76,
+    "runtimesStored": 68,
+    "runtimesSkippedForFutureScreenings": [5, 8, 9, 10, 12],
+    "posterRepairs": [
+      {
+        "id": 5,
+        "status": "stored"
+      },
+      {
+        "id": 6,
+        "status": "stored-manual"
+      },
+      {
+        "id": 96,
+        "status": "no-poster"
+      }
+    ],
+    "managedPosterHttp200": 73,
+    "placeholderFilms": [
+      {
+        "id": 1,
+        "title": "RIO demo: Northern Lights"
+      },
+      {
+        "id": 2,
+        "title": "RIO demo: Lake Stories"
+      },
+      {
+        "id": 96,
+        "title": "Mikkelin aikamatka"
+      }
+    ],
+    "metadataPreserved": true,
+    "knownRuntimesPreserved": true,
+    "businessTablesUnchanged": [
+      "bookings",
+      "tickets",
+      "screenings",
+      "seats",
+      "screens",
+      "cities",
+      "prices",
+      "users"
+    ],
+    "backupCreated": true
+  },
+  "verification": {
+    "tmdb": "Real API and image downloads using private server credentials",
+    "database": "Real isolated PostgreSQL import/backfill tests and retained local rio_dev backfill",
+    "browser": "Customer city -> 100-seat screen -> Street Fighter: real own-media poster loaded at 256x384; description expands/collapses; 390px viewport stacks card without horizontal overflow",
+    "deployed": false,
+    "focusedBackendTests": 27,
+    "customerComponentTests": 11,
+    "customerLintAndBuild": "passed from isolated source copy with complete locked dependencies"
+  },
+  "limitations": [
+    "Five existing films with future screenings retain null runtimes pending safe scheduling/runtime work",
+    "Two synthetic demo films and one provider film without artwork retain local placeholders",
+    "Rahti deployment, full provider-blocked acceptance and container persistence not verified here"
+  ]
+}

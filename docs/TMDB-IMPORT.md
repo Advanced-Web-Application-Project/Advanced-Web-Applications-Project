@@ -43,15 +43,16 @@ and database before writes. It cannot import into shared/production targets.
 
 ## Retained data contract
 
-| Value             | Meaning / update rule                                                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `films.id`        | Local primary key. Existing screening/booking references retain it. Never replace it with a TMDB ID.                                                                     |
-| `metadata_api_id` | Provider identity `tmdb:<positive-integer>`. Reimports match this identity; `rio-demo` and other markers are untouched.                                                  |
-| `title`           | Importer-owned English title. Required, trimmed, at most 255 Unicode characters. Refreshed on every import.                                                              |
-| `description`     | Importer-owned overview. A usable incoming value replaces it; missing/null/blank values preserve retained text.                                                          |
-| `artwork_url`     | Importer-owned poster URL from TMDB configuration plus size and poster path. Missing/null/blank values preserve retained artwork. New films without artwork retain null. |
+| Value             | Meaning / update rule                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `films.id`        | Local primary key. Existing screening/booking references retain it. Never replace it with a TMDB ID.                                                      |
+| `metadata_api_id` | Provider identity `tmdb:<positive-integer>`. Reimports match this identity; `rio-demo` and other markers are untouched.                                   |
+| `title`           | Provider-managed English title. Required, trimmed, at most 255 Unicode characters. Reimports preserve staff-managed text.                                 |
+| `description`     | Provider-managed overview. Missing/null/blank values preserve retained text; staff-managed text is preserved.                                             |
+| `artwork_url`     | RIO-managed poster URL when storage is configured; legacy provider URL otherwise. Missing artwork preserves retained values; manual artwork is protected. |
 
-No duration, release date, genres, screenings, prices or other records are imported.
+Runtime is now imported as described below. Release dates, genres, screenings,
+prices and other records are not imported.
 All requested movies are fetched and validated before one database transaction.
 The unique partial index in migration `0007` prevents duplicate TMDB identities;
 ordered writes avoid opposite batch-order deadlocks. The append-only migration
@@ -118,3 +119,42 @@ command safely backfills existing imports, preserves manual artwork and reports
 per-film outcomes. See [poster storage, current retention policy and verification](POSTER-STORAGE.md).
 The earlier artwork_url table describes the historical external-URL-only path;
 staff-managed text/artwork and managed media references take precedence on refresh.
+
+## Runtime import and backfill — 9 December 2026
+
+The existing movie-details request supplies `runtime` in minutes. New imports
+retain whole minutes from 1 through 1000, matching staff film validation.
+Missing/null/zero means unknown; malformed values fail validation before the
+batch writes. No migration is required: `films.runtime_minutes` already exists.
+
+Reimports fill a missing runtime only for provider-managed films without future
+screenings. Known values and staff-managed records are preserved. The film row
+lock and existing scheduling/runtime database triggers serialize concurrent edits
+and screening insertion; future screenings block runtime changes. This guard is
+conservative: it applies even when a screening only has its protected CEO place.
+It does not implement #60's interval/overlap scheduling rules.
+
+To backfill only missing runtimes, without refreshing titles, descriptions or
+posters, run from `backend/`:
+
+```bash
+npm run db:runtimes:tmdb
+npm run db:runtimes:tmdb -- --ids 550,603
+```
+
+The command uses the same explicit isolated-development/loopback database guard
+and private server-side TMDB credentials as the importer. Each film is fetched
+before a short transaction. Publication rechecks its version, missing runtime,
+provider ownership and future screenings under a row lock. Output reports
+`stored`, `unknown`, `skipped-screenings`, `stale` or `failed`; failed/stale results
+set a nonzero exit status. Failures leave that film unchanged; other films can
+succeed. Repeat runs do not write already known runtimes. Normal film version and
+update timestamp changes invalidate stale staff forms; no staff actor is invented.
+Bookings, charged amounts and historical records remain unchanged.
+
+Local verification on 9 December retained all 76 film IDs, filled 68 missing
+runtimes, and skipped five films with future screenings. A private full database
+backup was created first. Eight unrelated business-table fingerprints stayed
+identical. See [saved verification](../database/verification/tmdb-runtime-backfill.json).
+Those five blocked runtimes require safe scheduling/runtime work; the importer
+must not bypass the existing guard. No shared or deployed database was changed.

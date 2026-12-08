@@ -184,3 +184,56 @@ test("a failed poster download prevents the entire metadata import from publishi
   });
   assert.equal(result.insertedCount, 1);
 });
+
+test("backfill updates an unmanaged legacy provider URL when TMDB changes the poster", async () => {
+  const published = [];
+  const downloads = [];
+  const results = await backfillTmdbPosters({
+    repository: {
+      listPosterCandidates: async () => [
+        {
+          id: 1,
+          metadata_api_id: "tmdb:550",
+          version: 2,
+          artwork_url: "https://image.tmdb.org/t/p/w500/old.jpg",
+          staff_managed_text: false,
+        },
+        {
+          id: 2,
+          metadata_api_id: "tmdb:551",
+          version: 2,
+          artwork_url: "https://image.tmdb.org/t/p/w500/manual.jpg",
+          staff_managed_text: true,
+        },
+      ],
+      publishPoster: async (candidate, key, source) => {
+        published.push({ id: candidate.id, source });
+        return true;
+      },
+    },
+    tmdbClient: {
+      fetchMovieDetails: async (id) => ({
+        id,
+        title: "Fixture",
+        poster_path: "/new.jpg",
+      }),
+    },
+    storage: { storeProviderOriginal: async () => "tmdb-key.jpg" },
+    download: async (source) => {
+      downloads.push(source);
+      return Buffer.from("fixture");
+    },
+  });
+  assert.deepEqual(
+    results.map((r) => r.status),
+    ["stored", "stored-manual"],
+  );
+  assert.deepEqual(published, [
+    { id: 1, source: "https://image.tmdb.org/t/p/w500/new.jpg" },
+    { id: 2, source: null },
+  ]);
+  assert.deepEqual(downloads, [
+    "https://image.tmdb.org/t/p/w500/new.jpg",
+    "https://image.tmdb.org/t/p/w500/manual.jpg",
+  ]);
+});

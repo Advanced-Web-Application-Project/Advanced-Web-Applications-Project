@@ -130,11 +130,19 @@ npm run db:posters:tmdb
 npm run db:posters:tmdb -- --ids 550,603
 ```
 
-Backfill reports per-film stored/stale/failed/no-poster/skipped-manual results.
+Backfill reports per-film stored/stored-manual/stale/failed/no-poster/skipped-manual results.
 It fetches the current poster path from TMDB, never trusts arbitrary stored URLs,
 and changes only the poster reference when the expected film version still
 matches. Metadata/runtime/history/IDs stay intact. A failed fetch keeps that
 film's last good reference; other per-film results are reported separately.
+
+Unmanaged legacy provider URLs may follow TMDB's current poster even when its
+path has changed. A manually selected legacy `https://image.tmdb.org/t/p/w500/`
+image instead downloads that exact selected image, without substituting current
+provider artwork. Its stored `poster_source_url` stays null so future provider
+refreshes continue to recognize manual ownership. Existing managed manual images
+and other manual URLs remain protected. Customer fallback remains local; it does
+not fetch external image URLs directly.
 
 Downloads allow only HTTPS image.tmdb.org/t/p/w500 paths, reject redirects and
 credentials/query strings, and bound total bytes and timeout. The API key is

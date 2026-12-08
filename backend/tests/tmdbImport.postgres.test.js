@@ -132,6 +132,143 @@ test(
     );
 
     await t.test(
+      "runtime import/backfill preserves known and manual values, future screenings and stale edits",
+      async () => {
+        const { backfillTmdbRuntimes } =
+          await import("../src/features/films/tmdbRuntimeBackfill.js");
+        const filmsBefore = await snapshot();
+        const screeningsBefore = (
+          await pool.query("SELECT * FROM screenings ORDER BY id")
+        ).rows;
+
+        const input = {};
+        for (let id = 12001; id <= 12007; id++)
+          input[id] = { ...movie(id), runtime: id === 12001 ? 100 : 0 };
+        const created = await run(Object.keys(input).join(","), input);
+        const local = (id) =>
+          created.films.find((f) => f.tmdbId === id).localId;
+        assert.equal(
+          (
+            await pool.query("SELECT runtime_minutes FROM films WHERE id=$1", [
+              local(12001),
+            ])
+          ).rows[0].runtime_minutes,
+          100,
+        );
+        await pool.query(
+          "UPDATE films SET staff_managed_text=true WHERE id=$1",
+          [local(12003)],
+        );
+        const screen = (
+          await pool.query("SELECT id FROM screens ORDER BY id LIMIT 1")
+        ).rows[0];
+        await pool.query(
+          "INSERT INTO screenings(film_id,screen_id,screening_time) VALUES($1,$2,(clock_timestamp() AT TIME ZONE 'Europe/Helsinki')+INTERVAL '20 days')",
+          [local(12004), screen.id],
+        );
+        const bookingsBefore = (
+          await pool.query("SELECT * FROM bookings ORDER BY id")
+        ).rows;
+        const candidates = await repo.listRuntimeCandidates();
+        const stale = candidates.find((c) => c.id === local(12005));
+        await pool.query(
+          "UPDATE films SET description='Concurrent staff edit',staff_managed_text=true WHERE id=$1",
+          [stale.id],
+        );
+        assert.equal(await repo.publishRuntime(stale, 120), "stale");
+        const results = await backfillTmdbRuntimes({
+          repository: repo,
+          ids: [12001, 12002, 12003, 12004, 12005, 12006, 12007],
+          tmdbClient: {
+            fetchMovieDetails: async (id) => ({
+              ...movie(id),
+              runtime: id === 12006 ? 0 : 130,
+            }),
+          },
+        });
+        assert.equal(
+          results.find((r) => r.id === local(12002)).status,
+          "stored",
+        );
+        assert.equal(
+          results.find((r) => r.id === local(12004)).status,
+          "skipped-screenings",
+        );
+        assert.equal(
+          results.find((r) => r.id === local(12006)).status,
+          "unknown",
+        );
+        const values = await snapshot();
+        for (const [id, n] of [
+          [12001, 100],
+          [12002, 130],
+          [12003, null],
+          [12004, null],
+          [12005, null],
+          [12006, null],
+          [12007, 130],
+        ])
+          assert.equal(
+            values.find((f) => f.id === local(id)).runtime_minutes,
+            n,
+          );
+        // Provider reruns cannot replace known/manual runtimes or modify future allocations.
+        await run(
+          "12001,12003,12004",
+          Object.fromEntries(
+            [12001, 12003, 12004].map((id) => [
+              id,
+              { ...movie(id), runtime: 160 },
+            ]),
+          ),
+        );
+        assert.equal(
+          (await snapshot()).find((f) => f.id === local(12004)).runtime_minutes,
+          null,
+        );
+        const refreshedRuntimes = await snapshot();
+        assert.equal(
+          refreshedRuntimes.find((f) => f.id === local(12001)).runtime_minutes,
+          100,
+        );
+        assert.equal(
+          refreshedRuntimes.find((f) => f.id === local(12003)).runtime_minutes,
+          null,
+        );
+        const rerunBefore = await snapshot();
+        await backfillTmdbRuntimes({
+          repository: repo,
+          ids: [12001, 12002, 12007],
+          tmdbClient: {
+            fetchMovieDetails: async () => {
+              throw Error("Known runtimes must not be fetched");
+            },
+          },
+        });
+        assert.deepEqual(await snapshot(), rerunBefore);
+        assert.deepEqual(
+          (await pool.query("SELECT * FROM bookings ORDER BY id")).rows,
+          bookingsBefore,
+        );
+        assert.deepEqual(
+          (
+            await pool.query(
+              "SELECT * FROM screenings WHERE film_id<>$1 ORDER BY id",
+              [local(12004)],
+            )
+          ).rows,
+          screeningsBefore,
+        );
+        assert.deepEqual(
+          (await snapshot()).filter((f) =>
+            filmsBefore.some((old) => old.id === f.id),
+          ),
+          filmsBefore,
+        );
+      },
+    );
+
+    await t.test(
       "failed upstream validation leaves all retained rows unchanged",
       async () => {
         const before = await snapshot();

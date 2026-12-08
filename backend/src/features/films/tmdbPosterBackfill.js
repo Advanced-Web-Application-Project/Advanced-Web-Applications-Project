@@ -26,6 +26,27 @@ export async function backfillTmdbPosters({
       continue;
     }
     try {
+      // Move a manually chosen legacy TMDB image into RIO storage without
+      // replacing it with the provider's current artwork. Keep manual ownership.
+      if (
+        candidate.staff_managed_text &&
+        !candidate.poster_media_key &&
+        /^https:\/\/image\.tmdb\.org\/t\/p\/w500\/[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/.test(
+          candidate.artwork_url ?? "",
+        )
+      ) {
+        const source = candidate.artwork_url;
+        const key = await storage.storeProviderOriginal(
+          await download(source),
+          source,
+        );
+        const saved = await repository.publishPoster(candidate, key, null);
+        results.push({
+          id: candidate.id,
+          status: saved ? "stored-manual" : "stale",
+        });
+        continue;
+      }
       // Fixed official image origin/size; configuration cannot redirect the server to another host.
       const film = mapTmdbMovieToFilm(
         await tmdbClient.fetchMovieDetails(tmdbId),
@@ -37,6 +58,7 @@ export async function backfillTmdbPosters({
         continue;
       }
       if (
+        candidate.staff_managed_text &&
         !candidate.poster_media_key &&
         candidate.artwork_url &&
         candidate.artwork_url !== film.posterUrl

@@ -392,3 +392,68 @@ test("a later upstream failure never persists an earlier valid movie", async () 
     assert.equal(writes, 0, String(failure));
   }
 });
+
+test("runtime accepts whole minutes, keeps unknown values empty, and rejects malformed provider data", async () => {
+  const { parseTmdbRuntime } =
+    await import("../src/features/films/tmdbFilmMapper.js");
+  for (const value of [null, undefined, 0])
+    assert.equal(parseTmdbRuntime(value), null);
+  for (const value of [1, 120, 1000])
+    assert.equal(parseTmdbRuntime(value), value);
+  for (const value of [-1, 1001, 1.5, "120", {}, NaN])
+    assert.throws(() => parseTmdbRuntime(value));
+  let captured;
+  await importTmdbFilms({
+    rawIds: "550",
+    tmdbClient: {
+      fetchConfiguration: async () => VALID_CONFIG_PAYLOAD,
+      fetchMovieDetails: async () => ({
+        id: 550,
+        title: "Runtime fixture",
+        runtime: 139,
+        poster_path: null,
+      }),
+    },
+    filmImportRepository: {
+      upsertBatchInTransaction: async (films) => {
+        captured = films;
+        return [];
+      },
+    },
+  });
+  assert.equal(captured[0].runtimeMinutes, 139);
+});
+
+test("runtime backfill reports unknown, stale and failed responses without publishing bad data", async () => {
+  const { backfillTmdbRuntimes } =
+    await import("../src/features/films/tmdbRuntimeBackfill.js");
+  const writes = [];
+  const results = await backfillTmdbRuntimes({
+    repository: {
+      listRuntimeCandidates: async () =>
+        [1, 2, 3, 4, 5].map((id) => ({
+          id,
+          metadata_api_id: `tmdb:${id}`,
+          version: 1,
+        })),
+      publishRuntime: async (c, n) => {
+        writes.push([c.id, n]);
+        return "stale";
+      },
+    },
+    tmdbClient: {
+      fetchMovieDetails: async (id) => ({
+        id: id === 5 ? 999 : id,
+        runtime: [null, 0, 120, -1, 90, 90][id],
+      }),
+    },
+  });
+  assert.deepEqual(
+    results.map((r) => r.status),
+    ["unknown", "stale", "failed", "stale", "failed"],
+  );
+  assert.deepEqual(writes, [
+    [2, 120],
+    [4, 90],
+  ]);
+});

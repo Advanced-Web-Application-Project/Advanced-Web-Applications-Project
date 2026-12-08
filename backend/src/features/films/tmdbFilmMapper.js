@@ -1,6 +1,15 @@
 import { FilmImportValidationError } from "./filmImportError.js";
 export const PREFERRED_POSTER_SIZES = ["w500", "w780", "w342", "original"];
 
+export function parseTmdbRuntime(value) {
+  if (value === null || value === undefined || value === 0) return null;
+  if (!Number.isInteger(value) || value < 1 || value > 1000)
+    throw new FilmImportValidationError(
+      "TMDB runtime must be whole minutes between 1 and 1000, or unknown.",
+    );
+  return value;
+}
+
 export function formatProviderId(tmdbId) {
   return `tmdb:${tmdbId}`;
 }
@@ -130,6 +139,7 @@ export function mapTmdbMovieToFilm(moviePayload, expectedTmdbId, imageConfig) {
     metadataApiId: formatProviderId(expectedTmdbId),
     title: rawTitle.trim(),
     description,
+    runtimeMinutes: parseTmdbRuntime(moviePayload.runtime),
     posterUrl,
   };
 }

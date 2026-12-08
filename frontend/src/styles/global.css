@@ -967,13 +967,36 @@ h3 {
 
 .movie-poster {
   display: block;
-  width: min(10rem, 100%);
+  width: 100%;
+  max-width: 16rem;
   height: auto;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border: 1px solid var(--border);
   border-radius: 0.4rem;
-  margin-block: 1rem;
+  margin: 0;
+}
+
+.movie-film-card {
+  display: grid;
+  grid-template-columns: min(16rem, 40%) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.movie-description.is-collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.movie-film-card-body h4 {
+  margin-top: 0;
+  font-size: clamp(1.5rem, 1.25rem + 0.75vw, 2rem);
+}
+@media (max-width: 37.5rem) {
+  .movie-film-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .movie-credits {

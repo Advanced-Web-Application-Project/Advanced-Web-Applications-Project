@@ -690,9 +690,12 @@ label {
   border-left: 4px solid #e8bc64;
   background: #32191e;
 }
+.workspace-main:has(.film-admin) {
+  max-width: none;
+}
 .film-admin {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
 }
@@ -705,16 +708,24 @@ label {
 }
 .film-card {
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
+  grid-template-columns: min(16rem, 40%) minmax(0, 1fr);
   gap: 1rem;
   padding: 1.25rem;
+}
+.film-card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .film-card.is-selected {
   border-color: var(--gold);
 }
 .film-poster,
 .film-poster-fallback {
-  width: 5.5rem;
+  width: 100%;
+  max-width: 16rem;
   aspect-ratio: 2 / 3;
   border-radius: 4px;
   border: 1px solid var(--border);
@@ -751,6 +762,12 @@ label {
 @media (max-width: 60rem) {
   .film-admin {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 37.5rem) {
+  .film-card {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

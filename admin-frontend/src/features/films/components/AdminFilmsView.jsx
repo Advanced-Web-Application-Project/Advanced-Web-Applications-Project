@@ -357,7 +357,11 @@ export default function AdminFilmsView() {
                     ) : (
                       <p className="hint">Runtime: {film.runtimeMinutes} min</p>
                     )}
-                    {film.description && <p>{film.description}</p>}
+                    {film.description && (
+                      <p className="film-card-description">
+                        {film.description}
+                      </p>
+                    )}
                     <p className="hint">
                       {film.metadataApiId ? `${film.metadataApiId} · ` : ""}
                       Version {film.version} · Updated{" "}

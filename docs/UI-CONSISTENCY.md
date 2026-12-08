@@ -206,3 +206,16 @@ keyboard behavior and available-seat hover; selected uses the customer red.
 Customer review/category styles are copied into `customerUi.css`. Both sites
 still build independently, without cross-app imports or copied allocation rules.
 The existing read-only map remains the default outside reservation mode.
+
+## Film cards — 9 December 2026
+
+The user approved copying the staff film-card presentation into customer movie
+details. Both use a two-column poster/content grid, a maximum 16rem poster width
+bounded by 40% of the card, and a single column below 37.5rem. This is a deliberate
+local presentation copy; customer cards omit staff audit data and editing controls.
+Staff list descriptions are capped at four lines; full text is available in the
+edit form. Customer descriptions also preview four lines, with an accessible
+Read full description / Show less button so the synopsis remains available.
+The Films workspace uses its available width and preserves the existing stacked
+list/form breakpoint. The customer movie card uses the existing RIO retry-button
+appearance for its disclosure action.

@@ -21,6 +21,7 @@
     "db:seed:demo-prices": "node scripts/db-seed-demo-prices.js",
     "staff:manage": "node scripts/staff-manage.js",
     "db:reconcile:film:dev": "node scripts/db-reconcile-film.js",
+    "db:runtimes:tmdb": "node src/features/films/backfillRuntimesCli.js",
     "db:posters:tmdb": "node src/features/films/backfillPostersCli.js"
   },
   "keywords": [],

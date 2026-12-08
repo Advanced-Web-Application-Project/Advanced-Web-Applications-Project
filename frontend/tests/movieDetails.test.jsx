@@ -143,3 +143,34 @@ test("shows retained artwork and falls back locally when it cannot load", async 
   expect(image.getAttribute("width")).toBe("400");
   expect(image.getAttribute("height")).toBe("600");
 });
+
+test("customer card keeps the full synopsis accessible and resets expansion when the movie changes", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path) =>
+      response({
+        id: path.endsWith("31") ? 31 : 32,
+        title: "Film",
+        description: "A retained synopsis.",
+      }),
+    ),
+  );
+  const user = userEvent.setup();
+  const view = render(<MovieDetails filmId={31} />);
+  const button = await screen.findByRole("button", {
+    name: "Read full description",
+  });
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  await user.click(button);
+  expect(
+    screen
+      .getByRole("button", { name: "Show less" })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
+  view.rerender(<MovieDetails filmId={32} />);
+  expect(
+    (
+      await screen.findByRole("button", { name: "Read full description" })
+    ).getAttribute("aria-expanded"),
+  ).toBe("false");
+});
