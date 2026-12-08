@@ -1,0 +1,295 @@
+{
+  "date": "2026-12-09",
+  "commit": "5ed4d29",
+  "scope": "Partial local provider-blocked acceptance, not issue completion",
+  "environment": {
+    "database": "disposable PostgreSQL 18",
+    "customer": "current production build on loopback 5181",
+    "staff": "current production build on loopback 5182",
+    "backend": "real current Express services on loopback 3121",
+    "browser": "in-app browser; new origins, Cache-Control no-store; fresh browser context not established"
+  },
+  "blocking": {
+    "browser": "enforced gateway CSP denies all non-self network connections/images/frames; explicit probes verified violations",
+    "backend": "verification-only fetch denylist for all non-loopback hosts; no mocked provider responses",
+    "hosts": [
+      "api.themoviedb.org",
+      "www.youtube.com",
+      "image.tmdb.org",
+      "example.com"
+    ],
+    "serverDeniedHosts": [
+      "api.themoviedb.org",
+      "image.tmdb.org",
+      "www.youtube.com"
+    ]
+  },
+  "browserVerified": [
+    "staff sign-in",
+    "retained provider film list",
+    "manual film creation",
+    "customer city/screen/film/showtime selection",
+    "RIO-hosted retained poster loaded",
+    "availability reflected staff reservation: 98/100 seated and 9/10 wheelchair",
+    "wheelchair W2 selection validated through real API",
+    "guest checkout showed authoritative EUR 12.00 quote without creating a hold"
+  ],
+  "realHttpVerified": {
+    "manualEdit": true,
+    "manualUpload": true,
+    "mediaRead": true,
+    "publicQuoteCents": 1800,
+    "staffReservation": true,
+    "idempotentReplay": true,
+    "actorRecorded": true,
+    "contactSeparate": true,
+    "expiryCorrect": true,
+    "filmAuditRevisions": 3
+  },
+  "replacement": {
+    "fullNodeProcessReplaced": true,
+    "postgresAndMediaUnchanged": true,
+    "mediaReadHttp200": true,
+    "mediaBytesIdentical": true,
+    "tablesCompared": [
+      "films",
+      "screenings",
+      "bookings",
+      "tickets",
+      "film_change_events"
+    ],
+    "browserUncachedManualImageLoaded": {
+      "width": 400,
+      "height": 600
+    }
+  },
+  "requestEvidence": [
+    {
+      "port": 5182,
+      "method": "POST",
+      "path": "/api/staff/login",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/media/posters/tmdb-88ca42f768d80ac12ec97b4156af33b4ea167db3782c9edc618df0ad64468dbb.webp",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "POST",
+      "path": "/api/films",
+      "status": 201
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "POST",
+      "path": "/api/staff/login",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "PUT",
+      "path": "/api/films/4",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "PUT",
+      "path": "/api/staff/films/4/poster",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/media/posters/30b07a2d0240b35f216c1339385239aa501ba65344f7b79e1c36b922ed996aaf.jpg",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "POST",
+      "path": "/api/bookings/quote",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "POST",
+      "path": "/api/staff/reservations/quote",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "POST",
+      "path": "/api/staff/reservations",
+      "status": 201
+    },
+    {
+      "port": 5182,
+      "method": "POST",
+      "path": "/api/staff/reservations",
+      "status": 201
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/customer/session",
+      "status": 503
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/cities",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/screens",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/screenings",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/films/3",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/media/posters/tmdb-88ca42f768d80ac12ec97b4156af33b4ea167db3782c9edc618df0ad64468dbb.webp",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/seats/availability",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/seats",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "POST",
+      "path": "/api/seats/validate",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "POST",
+      "path": "/api/bookings/quote",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5182,
+      "method": "GET",
+      "path": "/api/staff/films",
+      "status": 200
+    },
+    {
+      "port": 5181,
+      "method": "GET",
+      "path": "/api/media/posters/30b07a2d0240b35f216c1339385239aa501ba65344f7b79e1c36b922ed996aaf.jpg",
+      "status": 200
+    }
+  ],
+  "incomplete": [
+    "Fresh private browser context not obtained; cache bypass and actual internal media GET 200 demonstrated separately",
+    "Staff browser file chooser stalled; this run verifies manual upload via authenticated real HTTP only",
+    "Staff reservation creation verified via real HTTP rather than browser form in this run",
+    "Rahti PVC binding/permissions, deployed replacement and backup/restore remain teammate work",
+    "TMDB cache refresh/purge operations still need completion",
+    "Issue #60 scheduling protections/UI remain separate; test screenings were installed as disposable SQL fixtures"
+  ],
+  "retainedLocalDatabaseChanged": false,
+  "rahtiChanged": false,
+  "githubIssueChanged": false
+}

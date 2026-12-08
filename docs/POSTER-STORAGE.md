@@ -200,3 +200,11 @@ remain optional. No shared or retained database backfill is performed implicitly
   other private settings were preserved.
 
 See [secret-free workflow evidence](../database/verification/poster-storage.json).
+
+## Acceptance follow-up — 9 December 2026
+
+The [acceptance audit](FILM-ACCEPTANCE.md) records partial real provider-blocked
+browser/HTTP evidence and full local process replacement. It explicitly retains
+the fresh-context/browser-upload/reservation gaps; these are not silently marked
+complete. The deployment teammate has a [Rahti verification handoff](FILM-RAHTI-HANDOFF.md).
+Historical results above remain dated evidence rather than current deployment claims.

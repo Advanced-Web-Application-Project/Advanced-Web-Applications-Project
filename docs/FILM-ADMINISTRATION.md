@@ -36,9 +36,10 @@ list before retrying; it never invents a successful record/version.
 
 The TMDB importer preserves staff-managed title, description and artwork,
 including intentionally cleared optional fields. It also preserves managed
-poster references. Imported identities remain unique, runtime is untouched,
+poster references. Imported identities remain unique, known/manual runtime is preserved,
 existing edit history is retained, and provider-only films can still refresh.
-An importer refresh can advance the film version, so an already-open edit must
+The [runtime importer/backfill](TMDB-IMPORT.md) can now fill safe missing runtime
+for provider-managed films without future screenings. An importer refresh can advance the film version, so an already-open edit must
 reload instead of overwriting it. Provider lookup failures remain distinct from
 real provider verification; automated importer tests use simulated responses.
 
@@ -118,3 +119,6 @@ historical; current poster evidence is recorded separately.
   or deployment was changed. Persistent media and #60 remain incomplete.
 
 See the secret-free [workflow evidence](../database/verification/film-administration.json).
+
+See the [current acceptance audit](FILM-ACCEPTANCE.md) and
+[deployment verification handoff](FILM-RAHTI-HANDOFF.md) for what still prevents #59 closure.
