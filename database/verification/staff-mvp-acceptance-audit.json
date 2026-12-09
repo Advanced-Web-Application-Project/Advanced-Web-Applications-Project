@@ -1,0 +1,553 @@
+{
+  "date": "2026-12-09",
+  "issue": 98,
+  "status": "Local staff acceptance-audit milestone verified; issue remains open",
+  "applicationBase": "16bd1af60d22d8cad5aed625b1c4d555130fc131",
+  "http": {
+    "verifiedAt": "2026-12-09T17:35:44.575Z",
+    "scope": "Real HTTP/Express/PostgreSQL permission, input, scheduling-rejection and occupancy/history audit; browser checks recorded separately",
+    "rejectedOperationsPreservedApplicationAndAuditRows": true,
+    "fixturePaidIsSimulated": true,
+    "examples": [
+      {
+        "kind": "anonymous list",
+        "status": 401,
+        "code": "STAFF_AUTH_REQUIRED"
+      },
+      {
+        "kind": "anonymous contact read",
+        "status": 401,
+        "code": "STAFF_AUTH_REQUIRED"
+      },
+      {
+        "kind": "cashier foreign screening",
+        "status": 404,
+        "code": "SCREENING_NOT_FOUND"
+      },
+      {
+        "kind": "cashier foreign contact",
+        "status": 404,
+        "code": "BOOKING_NOT_FOUND"
+      },
+      {
+        "kind": "foreign filter",
+        "status": 403,
+        "code": "STAFF_FORBIDDEN"
+      },
+      {
+        "kind": "cashier film write",
+        "status": 403,
+        "code": "STAFF_FORBIDDEN"
+      },
+      {
+        "kind": "cashier price write",
+        "status": 403,
+        "code": "STAFF_FORBIDDEN"
+      },
+      {
+        "kind": "cashier schedule create",
+        "status": 403,
+        "code": "STAFF_FORBIDDEN"
+      },
+      {
+        "kind": "cashier schedule edit",
+        "status": 403,
+        "code": "STAFF_FORBIDDEN"
+      },
+      {
+        "kind": "missing csrf",
+        "status": 403,
+        "code": "CSRF_DENIED"
+      },
+      {
+        "kind": "foreign origin",
+        "status": 403,
+        "code": "STAFF_ORIGIN_DENIED"
+      },
+      {
+        "kind": "malformed detail reference",
+        "status": 400,
+        "code": "INVALID_SCREENING_FILTER"
+      },
+      {
+        "kind": "invalid calendar filter",
+        "status": 400,
+        "code": "INVALID_SCREENING_FILTER"
+      },
+      {
+        "kind": "client owned deadline",
+        "status": 400,
+        "code": "INVALID_RESERVATION_REQUEST"
+      },
+      {
+        "kind": "invalid contact",
+        "status": 400,
+        "code": "INVALID_CONTACT"
+      },
+      {
+        "kind": "duplicate place",
+        "status": 400,
+        "code": "DUPLICATE_SEATS"
+      },
+      {
+        "kind": "six attendee places",
+        "status": 409,
+        "code": "IMMEDIATE_PAYMENT_REQUIRED"
+      },
+      {
+        "kind": "CEO selection",
+        "status": 409,
+        "code": "INVALID_SELECTION"
+      },
+      {
+        "kind": "overlapping screening",
+        "status": 409,
+        "code": "SCREENING_OVERLAP"
+      },
+      {
+        "kind": "forged schedule actor",
+        "status": 400,
+        "code": "INVALID_SCREENING_INPUT"
+      },
+      {
+        "kind": "stale edit revision",
+        "status": 409,
+        "code": "STALE_SCREENING_EDIT"
+      },
+      {
+        "kind": "booked screening edit",
+        "status": 409,
+        "code": "SCREENING_ACTIVE_ALLOCATIONS"
+      },
+      {
+        "kind": "occupancy states and retained expiry",
+        "city": "Oulu",
+        "capacity": 100,
+        "screeningId": 5,
+        "states": {
+          "1": "ceo",
+          "2": "paid",
+          "3": "reserved",
+          "4": "hold",
+          "5": "available"
+        },
+        "expiredHistoryRetained": true,
+        "expiredHoldsStopBlocking": true,
+        "customerAndStaffAgree": true
+      },
+      {
+        "kind": "occupancy states and retained expiry",
+        "city": "Tampere",
+        "capacity": 200,
+        "screeningId": 6,
+        "states": {
+          "1": "ceo",
+          "2": "paid",
+          "3": "reserved",
+          "4": "hold",
+          "5": "available"
+        },
+        "expiredHistoryRetained": true,
+        "expiredHoldsStopBlocking": true,
+        "customerAndStaffAgree": true
+      }
+    ]
+  },
+  "browser": {
+    "environment": "Real built independent apps, Express and disposable PostgreSQL 18; browser controls via IAB",
+    "viewports": [
+      {
+        "viewport": 390,
+        "height": 844,
+        "documentClient": 375,
+        "documentScroll": 375,
+        "pages": [
+          "sign-in",
+          "screening list",
+          "100-seat detail/history",
+          "200-seat detail/history",
+          "booked edit",
+          "prices",
+          "fully loaded film form",
+          "cashier selection/review",
+          "customer browsing/selection"
+        ]
+      },
+      {
+        "viewport": 1280,
+        "height": 720,
+        "documentClient": 1265,
+        "documentScroll": 1265,
+        "pages": [
+          "creation overlap rejection",
+          "films",
+          "prices",
+          "200-seat detail"
+        ]
+      }
+    ],
+    "listFault": {
+      "kind": "Explicit local gateway read failure, not a provider/database outage",
+      "failures": 1,
+      "keyboardRetry": "Recovered to actual empty current-day list"
+    },
+    "stateExamples": {
+      "ceo": "Seat 1",
+      "simulatedPaid": "Seat 2 and W10",
+      "unpaidReservation": "Seat 3",
+      "activeHold": "Seat 4 and W1",
+      "expiredHistoryAvailable": "Seat 5 and W2"
+    },
+    "keyboard": [
+      "Enter sign-in/filter/retry/navigation",
+      "Physical grid ArrowRight/ArrowDown and Home/End",
+      "Tab between seated/wheelchair zones",
+      "Wheelchair ArrowRight",
+      "Space seat/W2 selection",
+      "Invalid contact focuses email",
+      "Review focuses heading",
+      "Cancel review creates no booking"
+    ],
+    "permissionExamples": [
+      "Oulu cashier returning to Tampere screening URL sees not-found/no contact",
+      "Cashier navigation excludes administration",
+      "Direct prices route denies cashier"
+    ],
+    "safeWrites": [
+      "Booked time edit returns active-allocation error and retains 22:00 draft; actual start stays 20:00",
+      "Overlapping creation returns turnaround explanation and creates no screening"
+    ],
+    "customerAvailability": "Expired seat 5/W2 labelled available with aria-disabled=false; current CEO/paid/reserved/active places unavailable",
+    "pauseAndFreshHolds": "Original holds expired during tool-usage interruption. Two fresh five-minute holds were created through the public guest API in the same disposable fixture; no retained deadlines were extended.",
+    "freshHoldReferences": [
+      {
+        "city": "Oulu",
+        "screeningId": 5,
+        "bookingId": 19,
+        "expiresAt": "2026-12-09T20:31:47.910Z"
+      },
+      {
+        "city": "Tampere",
+        "screeningId": 6,
+        "bookingId": 20,
+        "expiresAt": "2026-12-09T20:31:48.016Z"
+      }
+    ],
+    "databaseCorroboration": {
+      "as_of": "2026-12-09T22:33:26.040257+02:00",
+      "screenings": [
+        {
+          "id": 5,
+          "screen_id": 1,
+          "screening_time": "2026-12-11T20:00:00",
+          "start_instant": "2026-12-11T20:00:00+02:00"
+        },
+        {
+          "id": 6,
+          "screen_id": 4,
+          "screening_time": "2026-12-11T20:00:00",
+          "start_instant": "2026-12-11T20:00:00+02:00"
+        }
+      ],
+      "booking_count": 20,
+      "paid_records": [
+        {
+          "id": 10,
+          "status": "paid",
+          "total_cents": 1800
+        },
+        {
+          "id": 15,
+          "status": "paid",
+          "total_cents": 1800
+        }
+      ],
+      "elapsed_hold_history": [
+        {
+          "id": 12,
+          "status": "hold",
+          "blocks_places": false,
+          "tickets": 2
+        },
+        {
+          "id": 13,
+          "status": "hold",
+          "blocks_places": false,
+          "tickets": 2
+        },
+        {
+          "id": 17,
+          "status": "hold",
+          "blocks_places": false,
+          "tickets": 2
+        },
+        {
+          "id": 18,
+          "status": "hold",
+          "blocks_places": false,
+          "tickets": 2
+        },
+        {
+          "id": 19,
+          "status": "hold",
+          "blocks_places": false,
+          "tickets": 2
+        },
+        {
+          "id": 20,
+          "status": "hold",
+          "blocks_places": false,
+          "tickets": 2
+        }
+      ],
+      "payment_rows": 0
+    },
+    "faultCounters": {
+      "droppedCommittedResponses": 0,
+      "matchedRetries": 0,
+      "failedReads": 1
+    },
+    "requestCounts": [
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/cities",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/customer/session",
+        "status": 503,
+        "count": 1
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/films/3",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/screenings",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/screens",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/seats",
+        "status": 200,
+        "count": 5
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/seats/availability",
+        "status": 200,
+        "count": 10
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/cities",
+        "status": 200,
+        "count": 8
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/screens",
+        "status": 200,
+        "count": 5
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/films",
+        "status": 200,
+        "count": 8
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/prices",
+        "status": 200,
+        "count": 4
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screening-time-options",
+        "status": 200,
+        "count": 13
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings",
+        "status": 200,
+        "count": 296
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings",
+        "status": 503,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/5",
+        "status": 200,
+        "count": 6
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/5/bookings",
+        "status": 200,
+        "count": 6
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/5/bookings/13",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/5/edit",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/6",
+        "status": 200,
+        "count": 2
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/6",
+        "status": 404,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/6/bookings",
+        "status": 200,
+        "count": 2
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/session",
+        "status": 200,
+        "count": 152
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/session",
+        "status": 401,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "PATCH",
+        "path": "/api/staff/screenings/5",
+        "status": 409,
+        "count": 2
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/login",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/logout",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/reservations/quote",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/screenings",
+        "status": 409,
+        "count": 1
+      }
+    ],
+    "cleanup": {
+      "generatedDatabaseRemoved": true,
+      "privateAccessRemoved": true,
+      "retainedDataModified": false
+    }
+  },
+  "checks": {
+    "backend": {
+      "tests": 286,
+      "pass": 286,
+      "fail": 0,
+      "skipped": 0
+    },
+    "staff": {
+      "unit": 47,
+      "components": 79,
+      "lint": "passed",
+      "format": "passed",
+      "build": "passed"
+    },
+    "customer": {
+      "unit": 29,
+      "components": 113,
+      "lint": "passed",
+      "format": "passed",
+      "build": "passed"
+    },
+    "componentMeaning": "Mocked transport/jsdom; independent from real HTTP/browser examples"
+  },
+  "sourceProvenance": {
+    "source": "Exact GitHub commit archive plus pending verifier files; repository reads stalled",
+    "dependencyLocks": "All three match existing temporary installs",
+    "pendingFiles": {
+      "staff-mvp-acceptance.js": "d42e447e5d1b838e3af72c38052d0980bd833df64c1dfd347e599cbbfc657bbb",
+      "staff-mvp-gateway.js": "3e6f86284438a1fa8110268a7a3b33491c23be64cdaa6562ff32202ed6129596",
+      "staffMvp.test.js": "426df08db95cd2e5687fd90fc67a18ffff38d7deebd55a24aa05a81b43072c12",
+      "verify-staff-mvp.js": "6bbf53bf34ee37ddf89377a6684e701b461aaf9fedf8def64c4ed87e28bff800"
+    }
+  },
+  "limitations": [
+    "Provider-blocked fresh browser context with retained posters and manual upload/reservation remains",
+    "Media restart/replacement/recovery and deployed proof remain with #59/#47/#67",
+    "Paid fixture states are simulated; no Stripe, SMTP or TMDB verification claimed",
+    "Selected responsive/keyboard workflows, not WCAG certification or every device"
+  ]
+}

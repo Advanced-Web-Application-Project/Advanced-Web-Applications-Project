@@ -6,6 +6,7 @@ import {
   validateMvpTestSource,
   helsinkiLocalMinute,
 } from "../scripts/verification/staff-mvp-fixture.js";
+import { verifyStaffMvpAcceptance } from "../scripts/verification/staff-mvp-acceptance.js";
 import { verifyStaffMvpRecovery } from "../scripts/verification/staff-mvp-recovery.js";
 import { verifyStaffMvpWorkflow } from "../scripts/verification/staff-mvp-workflow.js";
 
@@ -69,6 +70,31 @@ test(
     if (process.env.RIO_STAFF_MVP_EVIDENCE)
       await writeFile(
         process.env.RIO_STAFF_MVP_EVIDENCE,
+        JSON.stringify(report, null, 2) + "\n",
+        { mode: 0o600 },
+      );
+  },
+);
+
+test(
+  "assembled staff permissions, scheduling rejections and retained occupancy states",
+  { skip: !process.env.TEST_DATABASE_URL, timeout: 60000 },
+  async (t) => {
+    const fixture = await createStaffMvpFixture({
+      databaseUrl: process.env.TEST_DATABASE_URL,
+      mode: "isolated-development",
+      staffOrigin: "http://127.0.0.1:5174",
+      customerOrigin: "http://127.0.0.1:5173",
+    });
+    t.after(() => fixture.dispose());
+    const report = await verifyStaffMvpAcceptance(
+      fixture,
+      "http://127.0.0.1:5174",
+    );
+    assert.equal(report.examples.length, 24);
+    if (process.env.RIO_STAFF_MVP_AUDIT_EVIDENCE)
+      await writeFile(
+        process.env.RIO_STAFF_MVP_AUDIT_EVIDENCE,
         JSON.stringify(report, null, 2) + "\n",
         { mode: 0o600 },
       );

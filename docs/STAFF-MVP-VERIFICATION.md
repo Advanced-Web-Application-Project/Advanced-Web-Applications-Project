@@ -139,11 +139,12 @@ to avoid local resource contention.
 
 ## Still required before closing #98
 
-- Complete the remaining assembled authorization/input/scheduling-failure and
-  booking-state matrix. Allocation races, stale availability/price, committed-response
-  recovery, session expiry and logout now have the linked local evidence.
-- Full keyboard, empty-state and responsive audit across the selected workflows.
-  The user confirmed narrow-screen #60 editing, which is separate manual evidence.
+The [staff acceptance audit](STAFF-MVP-ACCEPTANCE-AUDIT.md) now records the
+remaining local permission/input/scheduling rejections, occupancy/history and
+selected keyboard/responsive/error/retry/empty workflows, with 286 backend tests
+and both full frontend suites passing. All three local milestones are complete;
+this does not complete the media/provider and hosted acceptance below.
+
 - Fresh browser context with third-party hosts blocked: retained own-media
   posters, manual metadata edit/upload, customer selection/quote and staff
   reservation together. This run does not block providers or prove cache independence.

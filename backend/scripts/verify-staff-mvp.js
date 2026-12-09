@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { mkdir, writeFile, chmod, unlink } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { createStaffAuditScenarios } from "./verification/staff-mvp-acceptance.js";
 import { createStaffMvpFixture } from "./verification/staff-mvp-fixture.js";
 import { startMvpGateway } from "./verification/staff-mvp-gateway.js";
 import { DatabaseCommandError } from "./database/connection.js";
@@ -49,6 +50,12 @@ try {
     customerOrigin: customer.origin,
   });
   apiOrigin = fixture.apiOrigin;
+  const audit =
+    process.env.RIO_STAFF_MVP_AUDIT === "1"
+      ? await createStaffAuditScenarios(fixture, staff.origin)
+      : null;
+  if (process.env.RIO_STAFF_MVP_FAIL_READ === "1")
+    staff.failNextRead("/api/staff/screenings");
   if (process.env.RIO_STAFF_MVP_DROP_RESPONSE === "1") {
     staff.dropNextReservationResponse();
     console.log(
@@ -72,6 +79,7 @@ try {
         customerOrigin: customer.origin,
         accounts: fixture.accounts,
         scenarios: fixture.scenarios,
+        audit,
       },
       null,
       2,
