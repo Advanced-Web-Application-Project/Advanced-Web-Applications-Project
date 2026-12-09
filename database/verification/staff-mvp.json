@@ -1,0 +1,508 @@
+{
+  "date": "2026-12-09",
+  "issue": 98,
+  "status": "First local operational milestone verified; issue remains open",
+  "applicationBase": "2e3b10c49ee5f3a1561205cfb9d77c176e7f63a5",
+  "schema": "0001–0023, unchanged migrations in a newly generated database",
+  "httpWorkflow": {
+    "verifiedAt": "2026-12-09T16:39:29.364Z",
+    "scope": "First #98 local operational milestone; real HTTP/Express/PostgreSQL, not browser completion.",
+    "paidState": "Synthetic fixture-only state; zero payment-provider ledger rows.",
+    "examples": [
+      {
+        "workflow": "administrator",
+        "filmId": 4,
+        "screeningId": 5,
+        "filmVersion": 2,
+        "screenId": 1,
+        "automaticCEO": true,
+        "adultCents": 1201,
+        "childCents": 601,
+        "historicalFixtureChargesUnchanged": true
+      },
+      {
+        "workflow": "cashier",
+        "city": "Oulu",
+        "capacity": 100,
+        "screenId": 1,
+        "screeningId": 1,
+        "bookingId": 10,
+        "actorUserId": 2,
+        "contactSeparateFromActor": true,
+        "storedExpiry": "2026-12-11T08:00:00.000Z",
+        "showtime": "2026-12-11T10:00:00.000Z",
+        "totalCents": 1802,
+        "places": [
+          {
+            "seatId": 3,
+            "label": "3",
+            "category": "adult",
+            "amountCharged": 1201
+          },
+          {
+            "seatId": 101,
+            "label": "W1",
+            "category": "child",
+            "amountCharged": 601
+          }
+        ],
+        "customerAvailability": {
+          "screen_id": 1,
+          "screening_id": 1,
+          "as_of": "2026-12-09T16:39:29.302Z",
+          "inventory_complete": true,
+          "seated": {
+            "total": 100,
+            "available": 97
+          },
+          "wheelchair": {
+            "total": 10,
+            "available": 8
+          }
+        },
+        "wrongCityAndAdminWritesRejected": true,
+        "idempotentRetryPreservedDeadline": true
+      },
+      {
+        "workflow": "cashier",
+        "city": "Tampere",
+        "capacity": 200,
+        "screenId": 4,
+        "screeningId": 4,
+        "bookingId": 11,
+        "actorUserId": 3,
+        "contactSeparateFromActor": true,
+        "storedExpiry": "2026-12-11T08:00:00.000Z",
+        "showtime": "2026-12-11T10:00:00.000Z",
+        "totalCents": 1802,
+        "places": [
+          {
+            "seatId": 433,
+            "label": "3",
+            "category": "adult",
+            "amountCharged": 1201
+          },
+          {
+            "seatId": 631,
+            "label": "W1",
+            "category": "child",
+            "amountCharged": 601
+          }
+        ],
+        "customerAvailability": {
+          "screen_id": 4,
+          "screening_id": 4,
+          "as_of": "2026-12-09T16:39:29.337Z",
+          "inventory_complete": true,
+          "seated": {
+            "total": 200,
+            "available": 197
+          },
+          "wheelchair": {
+            "total": 10,
+            "available": 8
+          }
+        },
+        "wrongCityAndAdminWritesRejected": true,
+        "idempotentRetryPreservedDeadline": true
+      },
+      {
+        "workflow": "guest regression",
+        "staleQuoteRejectedWithoutAllocation": true,
+        "totalCents": 1805,
+        "retryRecoveredSameHold": true,
+        "ownedReleaseSucceeded": true
+      }
+    ],
+    "deferred": [
+      "Simultaneous cross-channel allocation/gap race acceptance",
+      "Fresh-context third-party-blocked poster/upload/reservation workflow",
+      "Media replacement/persistence and deployed verification",
+      "Complete responsive/keyboard/error/retry/empty-state audit"
+    ]
+  },
+  "browser": {
+    "environment": "Built customer and staff apps, independent loopback gateways, real Express and PostgreSQL 18; no injected API responses",
+    "fixtureNote": "Browser run used its recorded future start before fixture helper was adjusted to Helsinki midday. Both runs use the same application code and backend services.",
+    "administrator": {
+      "createdFilmId": 4,
+      "editedVersion": 2,
+      "runtimeMinutesBefore": 85,
+      "runtimeMinutesAfter": 90,
+      "screeningId": 5,
+      "localStart": "2026-12-11T21:29",
+      "automaticCEO": true,
+      "seatedAvailable": 99,
+      "wheelchairAvailable": 10,
+      "adultCents": 1201,
+      "childCents": 601
+    },
+    "cashiers": [
+      {
+        "city": "Oulu",
+        "capacity": 100,
+        "screeningId": 1,
+        "bookingId": 10,
+        "totalCents": 1802,
+        "seatedAvailable": 97,
+        "wheelchairAvailable": 8
+      },
+      {
+        "city": "Tampere",
+        "capacity": 200,
+        "screeningId": 4,
+        "bookingId": 11,
+        "totalCents": 1802,
+        "seatedAvailable": 197,
+        "wheelchairAvailable": 8
+      }
+    ],
+    "bothCashiers": {
+      "places": ["3 adult", "W1 child"],
+      "contact": "Synthetic .invalid contact, separately stored from staff actor",
+      "savedDetail": "reserved status, stored contact/amounts/deadline and places blocked",
+      "customerSeat3AndW1": "Both labelled unavailable with aria-disabled=true",
+      "ownCityFilters": true
+    },
+    "permissionChecks": [
+      "Oulu cashier pricing route denied, no administrator navigation",
+      "Tampere cashier returning to Oulu screening disclosed no data; own-city navigation recovered"
+    ],
+    "refreshBehavior": "Tampere review invalidated by an availability refresh, choices retained, explicit renewed review succeeded before confirmation",
+    "logout": "Administrator and both cashier sessions signed out through UI",
+    "databaseCorroboration": {
+      "reservations": [
+        {
+          "id": 10,
+          "guest_email": "browser-oulu@example.invalid",
+          "user_id": null,
+          "booking_type": "customer",
+          "staff_actor_user_id": 2,
+          "status": "reserved",
+          "staff_expires_at": "2026-12-11T16:29:00+02:00",
+          "start_instant": "2026-12-11T18:29:00+02:00",
+          "exact_deadline": true
+        },
+        {
+          "id": 11,
+          "guest_email": "browser-tampere@example.invalid",
+          "user_id": null,
+          "booking_type": "customer",
+          "staff_actor_user_id": 3,
+          "status": "reserved",
+          "staff_expires_at": "2026-12-11T16:29:00+02:00",
+          "start_instant": "2026-12-11T18:29:00+02:00",
+          "exact_deadline": true
+        }
+      ],
+      "fixture_ticket_amounts": [
+        {
+          "booking_id": 2,
+          "amount_charged": 1200
+        },
+        {
+          "booking_id": 2,
+          "amount_charged": 600
+        },
+        {
+          "booking_id": 4,
+          "amount_charged": 1200
+        },
+        {
+          "booking_id": 4,
+          "amount_charged": 600
+        },
+        {
+          "booking_id": 6,
+          "amount_charged": 1200
+        },
+        {
+          "booking_id": 6,
+          "amount_charged": 600
+        },
+        {
+          "booking_id": 8,
+          "amount_charged": 1200
+        },
+        {
+          "booking_id": 8,
+          "amount_charged": 600
+        }
+      ],
+      "payment_rows": 0
+    },
+    "requestCounts": [
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/cities",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/customer/session",
+        "status": 503,
+        "count": 1
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/films/3",
+        "status": 200,
+        "count": 2
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/screenings",
+        "status": 200,
+        "count": 2
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/screens",
+        "status": 200,
+        "count": 2
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/seats",
+        "status": 200,
+        "count": 8
+      },
+      {
+        "app": "customer",
+        "method": "GET",
+        "path": "/api/seats/availability",
+        "status": 200,
+        "count": 8
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/cities",
+        "status": 200,
+        "count": 6
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/screens",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/films",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/prices",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screening-time-options",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings",
+        "status": 200,
+        "count": 8
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/1",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/1",
+        "status": 404,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/1/bookings",
+        "status": 200,
+        "count": 4
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/1/bookings/10",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/4",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/4/bookings",
+        "status": 200,
+        "count": 4
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/screenings/4/bookings/11",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/session",
+        "status": 200,
+        "count": 4
+      },
+      {
+        "app": "staff",
+        "method": "GET",
+        "path": "/api/staff/session",
+        "status": 401,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/films",
+        "status": 201,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/login",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/logout",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/reservations",
+        "status": 201,
+        "count": 2
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/reservations/quote",
+        "status": 200,
+        "count": 3
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/screenings",
+        "status": 201,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "PUT",
+        "path": "/api/films/4",
+        "status": 200,
+        "count": 1
+      },
+      {
+        "app": "staff",
+        "method": "PUT",
+        "path": "/api/prices",
+        "status": 200,
+        "count": 1
+      }
+    ],
+    "cleanup": {
+      "generatedDatabaseRemoved": true,
+      "privateAccessFileRemoved": true,
+      "retainedLocalDatabaseModified": false
+    }
+  },
+  "paymentMeaning": "Paid fixture states are simulated for occupancy and historical amounts only; no provider contacted and zero booking_payments rows. This is not Stripe, SMTP or deployed verification.",
+  "remaining": [
+    "Cross-channel simultaneous allocation and newly-created-gap races as assembled acceptance",
+    "Full keyboard/responsive/empty/error/retry/security audit",
+    "Fresh browser context with third-party hosts blocked and manual poster upload plus reservation",
+    "Media/container replacement/recovery and hosted CI/cookie/ingress verification"
+  ],
+  "checks": {
+    "backend": {
+      "command": "npm run test:postgres",
+      "tests": 285,
+      "pass": 285,
+      "fail": 0,
+      "skipped": 0
+    },
+    "focusedAfterFixtureDateAdjustment": {
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0
+    },
+    "customerBuild": "passed from actual checkout",
+    "staffBuild": "passed from actual checkout",
+    "frontendValidation": {
+      "location": "Byte-verified temporary copies after the original staff lint process stalled; actual production builds had already passed from the checkout",
+      "sourceVerification": {
+        "frontend": {
+          "copiedFiles": 93,
+          "currentSourceHashesMatched": true,
+          "dependencyLockMatched": true
+        },
+        "admin-frontend": {
+          "copiedFiles": 83,
+          "currentSourceHashesMatched": true,
+          "dependencyLockMatched": true
+        }
+      },
+      "staff": {
+        "lint": "passed",
+        "format": "passed after adding a missing final newline to tests/session.test.js",
+        "unitTests": 47,
+        "componentTests": 79,
+        "fail": 0,
+        "skipped": 0
+      },
+      "customer": {
+        "lint": "passed",
+        "format": "passed",
+        "unitTests": 29,
+        "componentTests": 113,
+        "fail": 0,
+        "skipped": 0
+      },
+      "validationSetupCorrection": "The first temporary customer test run lacked database/seeds/inventory.js. Copied the unchanged shared fixtures, verified hashes, then reran both test suites successfully."
+    }
+  }
+}

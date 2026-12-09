@@ -249,3 +249,10 @@ ignored persistent directory. See [setup, commands and verification](docs/POSTER
 Actual Rahti volume/persistence and cache maintenance remain deployment acceptance.
 
 Administrator [screening creation](docs/STAFF-SCHEDULING.md) now supports atomic overlap checks and explicit EEST/EET choices. Creation and revision-checked editing require the complete migration chain through 0023 and the matching backend.
+
+## Integrated staff verification
+
+The [#98 local verification guide](docs/STAFF-MVP-VERIFICATION.md) provides a
+repeatable disposable administrator/two-city-cashier setup and records the first
+real browser/Express/PostgreSQL workflow. Remaining race, UI, provider-blocked
+and deployed acceptance is explicit; #98 is not complete.
