@@ -19,6 +19,7 @@ export async function startMvpGateway({
   getApiOrigin,
   onRequest = () => {},
 }) {
+  let failedReadPath = null;
   let armed = false,
     droppedFingerprint = null;
   const fault = { droppedCommittedResponses: 0, matchedRetries: 0 };
@@ -27,6 +28,25 @@ export async function startMvpGateway({
   const server = http.createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const path = new URL(req.url, "http://127.0.0.1").pathname;
+    if (req.method === "GET" && path === failedReadPath) {
+      failedReadPath = null;
+      fault.failedReads = (fault.failedReads ?? 0) + 1;
+      onRequest({
+        method: req.method,
+        path,
+        status: 503,
+        injectedReadFailure: true,
+      });
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          success: false,
+          code: "VERIFICATION_READ_FAILURE",
+          error: "Deliberate local verification read failure.",
+        }),
+      );
+      return;
+    }
     if (path.startsWith("/api/")) {
       const origin = getApiOrigin();
       if (!origin) {
@@ -138,6 +158,11 @@ export async function startMvpGateway({
     // response, never invent a provider/API success or change application rules.
     dropNextReservationResponse: () => {
       armed = true;
+    },
+    failNextRead: (path) => {
+      if (!/^\/api\/staff\/screenings(?:\/[1-9]\d*)?$/.test(path))
+        throw Error("Unsupported verification read");
+      failedReadPath = path;
     },
     faultEvidence: () => ({ ...fault }),
     close: () =>
