@@ -129,6 +129,7 @@ test(
               "0019_customer_reservation_payments.sql",
               "0020_ticket_confirmations.sql",
               "0021_absolute_checkout_expiry.sql",
+              "0022_staff_screening_creation.sql",
             ],
             previouslyApplied: 0,
           });
@@ -137,11 +138,11 @@ test(
           assert.equal(schema.tables.length, 22);
           assert.equal(
             schema.constraints.filter((row) => row.type === "f").length,
-            23,
+            24,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "c").length,
-            43,
+            45,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "p").length,
@@ -194,6 +195,7 @@ test(
               "protect_staff_reservation_history",
               "protect_staff_ticket_history",
               "require_allocation_isolation",
+              "screening_start",
               "staff_reservation_eligible",
             ],
           );
@@ -215,7 +217,8 @@ test(
               "id screen_id physical_row row_label seat_label is_wheelchair is_ceo_reserved physical_column display_label",
             films:
               "id title metadata_api_id description artwork_url runtime_minutes version updated_at updated_by_user_id updated_by_email poster_media_key poster_source_url staff_managed_text",
-            screenings: "id film_id screen_id screening_time",
+            screenings:
+              "id film_id screen_id screening_time start_instant created_at created_by_user_id created_by_email",
             prices:
               "id category amount_cents version updated_at updated_by_user_id updated_by_email is_current",
             film_change_events:
@@ -354,7 +357,7 @@ test(
           const records = await snapshot();
           assert.deepEqual(await migrate(url), {
             applied: [],
-            previouslyApplied: 21,
+            previouslyApplied: 22,
           });
           assert.deepEqual(await snapshot(), records);
           assert.equal(
@@ -381,7 +384,7 @@ test(
                 "SELECT count(*)::int AS count FROM rio_schema_migrations",
               )
             ).rows[0].count,
-            21,
+            22,
           );
           console.log(
             "Schema evidence: current migrations preserve linked IDs on rerun.",
@@ -397,7 +400,7 @@ test(
           const results = await Promise.all([migrate(url), migrate(url)]);
           assert.equal(
             results.reduce((count, result) => count + result.applied.length, 0),
-            21,
+            22,
           );
           assert.equal((await inspectDatabase(url)).tables.length, 22);
         });

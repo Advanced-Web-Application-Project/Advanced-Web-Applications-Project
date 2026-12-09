@@ -7,6 +7,7 @@ export function formatScreeningTime(value) {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
+    timeZoneName: "short",
   }).format(new Date(value));
 }
 export function screeningListQuery(form, role, cityId) {

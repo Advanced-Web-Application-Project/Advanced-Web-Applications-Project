@@ -179,6 +179,7 @@ export default function GuestCheckout({ context, onBack }) {
                   timeZone: "Europe/Helsinki",
                   hour: "2-digit",
                   minute: "2-digit",
+                  timeZoneName: "short",
                 }).format(new Date(state.hold.expiresAt))}
               </time>
               .

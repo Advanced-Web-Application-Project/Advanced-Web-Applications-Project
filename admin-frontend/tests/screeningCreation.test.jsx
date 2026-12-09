@@ -1,0 +1,282 @@
+import { afterEach, expect, test, vi } from "vitest";
+import {
+  render,
+  screen,
+  cleanup,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { SessionContext } from "../src/features/session/SessionContext.js";
+import CreateScreening from "../src/features/screenings/components/CreateScreening.jsx";
+import { identity, deferred } from "./fixtures/sessionData.js";
+const cities = [
+    { id: 7, name: "Oulu" },
+    { id: 8, name: "Tampere" },
+  ],
+  screens = [
+    { id: 11, city_id: 7, capacity: 100 },
+    { id: 12, city_id: 8, capacity: 200 },
+  ],
+  films = [
+    { id: 3, title: "Film", runtime_minutes: 60, version: 2 },
+    { id: 4, title: "Missing", runtime_minutes: null, version: 1 },
+  ];
+const normal = "2030-01-15T18:00",
+  fold = "2030-10-27T03:30",
+  gap = "2030-03-31T03:30";
+const times = (localStart) => ({
+  localStart,
+  options:
+    localStart === gap
+      ? []
+      : localStart === fold
+        ? [
+            {
+              occurrence: "first",
+              instant: "2030-10-27T00:30:00.000Z",
+              label: "EEST (UTC+03:00)",
+            },
+            {
+              occurrence: "second",
+              instant: "2030-10-27T01:30:00.000Z",
+              label: "EET (UTC+02:00)",
+            },
+          ]
+        : [
+            {
+              occurrence: null,
+              instant: "2030-01-15T16:00:00.000Z",
+              label: "EET (UTC+02:00)",
+            },
+          ],
+});
+function saved(input) {
+  const instant = times(input.localStart).options.find(
+    (o) => o.occurrence === (input.occurrence ?? null),
+  ).instant;
+  return {
+    id: 41,
+    film_id: input.filmId,
+    screen_id: input.screenId,
+    city_id: input.cityId,
+    film_title: "Film",
+    screening_time: instant,
+    occupied_until: new Date(Date.parse(instant) + 90 * 60000).toISOString(),
+    runtime_minutes: 60,
+    turnaround_minutes: 30,
+    created_at: "2026-12-09T10:00:00Z",
+    created_by_user_id: 1,
+  };
+}
+function install({ role = "administrator", override = () => undefined } = {}) {
+  const session = identity(role),
+    snapshot = { status: "authenticated", session };
+  const request = vi.fn(async (path, options = {}) => {
+    const custom = override(path, options);
+    if (custom !== undefined) return custom;
+    if (path === "/cities") return cities;
+    if (path === "/screens") return screens;
+    if (path === "/staff/films") return films;
+    if (path.startsWith("/staff/screening-time-options?"))
+      return times(new URLSearchParams(path.split("?")[1]).get("localStart"));
+    if (path === "/staff/screenings") return saved(options.body);
+    throw Error("Unexpected request");
+  });
+  const model = {
+      subscribe: () => () => {},
+      getSnapshot: () => snapshot,
+      request,
+    },
+    onCreated = vi.fn();
+  const view = () => (
+    <SessionContext.Provider value={model}>
+      <MemoryRouter>
+        <CreateScreening onCreated={onCreated} />
+      </MemoryRouter>
+    </SessionContext.Provider>
+  );
+  let rendered = render(view());
+  const remount = () => {
+    rendered.unmount();
+    rendered = render(view());
+  };
+  return { request, onCreated, user: userEvent.setup(), remount };
+}
+async function fill(user, localStart = normal) {
+  await user.click(screen.getByRole("button", { name: "New screening" }));
+  await screen.findByLabelText("City");
+  await user.selectOptions(screen.getByLabelText("City"), "7");
+  await user.selectOptions(
+    screen.getByLabelText("Screen", { exact: true }),
+    "11",
+  );
+  await user.selectOptions(screen.getByLabelText("Film", { exact: true }), "3");
+  fireEvent.change(screen.getByLabelText("Start in Helsinki"), {
+    target: { value: localStart },
+  });
+  await waitFor(() =>
+    expect(screen.queryByText("Checking Helsinki time…")).toBeNull(),
+  );
+}
+afterEach(cleanup);
+test("cashier has no scheduling action or option requests", () => {
+  const { request } = install({ role: "cashier" });
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(request).not.toHaveBeenCalled();
+});
+test("normal time has no extra selector; confirmed creation exposes the actual screening", async () => {
+  const { request, onCreated, user } = install();
+  expect(request).not.toHaveBeenCalled();
+  await fill(user);
+  expect(screen.queryByLabelText("Time zone")).toBeNull();
+  expect(
+    screen.getByRole("option", { name: "Missing · Missing runtime" }).disabled,
+  ).toBe(true);
+  await user.click(
+    screen.getByRole("button", { name: "Create screening", exact: true }),
+  );
+  expect(
+    (await screen.findByRole("link", { name: "View screening" })).getAttribute(
+      "href",
+    ),
+  ).toBe("/screenings/41");
+  expect(onCreated).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 41 }),
+    "2030-01-15",
+  );
+  expect(
+    request.mock.calls.filter(([p]) => p === "/staff/screenings")[0][1].body,
+  ).toEqual({
+    cityId: 7,
+    screenId: 11,
+    filmId: 3,
+    filmVersion: 2,
+    localStart: normal,
+  });
+});
+test("repeated hour requires the compact EEST/EET choice and submits the selected occurrence", async () => {
+  const { request, user } = install();
+  await fill(user, fold);
+  await screen.findByLabelText("Time zone");
+  await user.click(
+    screen.getByRole("button", { name: "Create screening", exact: true }),
+  );
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Choose EEST or EET.",
+  );
+  expect(
+    request.mock.calls.filter(([p]) => p === "/staff/screenings"),
+  ).toHaveLength(0);
+  await user.selectOptions(screen.getByLabelText("Time zone"), "second");
+  await user.click(
+    screen.getByRole("button", { name: "Create screening", exact: true }),
+  );
+  await screen.findByRole("link", { name: "View screening" });
+  expect(
+    request.mock.calls.find(([p]) => p === "/staff/screenings")[1].body
+      .occurrence,
+  ).toBe("second");
+  expect(screen.getByRole("status").textContent).toContain("EET");
+});
+test("nonexistent spring time is blocked without submitting or clearing input", async () => {
+  const { request, user } = install();
+  await fill(user, gap);
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "does not exist",
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Create screening", exact: true }),
+  );
+  expect(
+    request.mock.calls.filter(([p]) => p === "/staff/screenings"),
+  ).toHaveLength(0);
+  expect(screen.getByLabelText("Start in Helsinki").value).toBe(gap);
+});
+test("overlap errors preserve input and city changes reset the screen selection", async () => {
+  const { user } = install({
+    override: (path) => {
+      if (path === "/staff/screenings")
+        return Promise.reject({ code: "SCREENING_OVERLAP" });
+    },
+  });
+  await fill(user);
+  await user.click(
+    screen.getByRole("button", { name: "Create screening", exact: true }),
+  );
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "30-minute turnaround",
+  );
+  expect(screen.getByLabelText("Start in Helsinki").value).toBe(normal);
+  expect(screen.getByLabelText("Film", { exact: true }).value).toBe("3");
+  await user.selectOptions(screen.getByLabelText("City"), "8");
+  expect(screen.getByLabelText("Screen", { exact: true }).value).toBe("");
+  expect(
+    screen.queryByRole("option", { name: "Screen 11 · 100 seats" }),
+  ).toBeNull();
+});
+test("unconfirmed response never shows a fabricated success", async () => {
+  const { user, onCreated } = install({
+    override: (path) => (path === "/staff/screenings" ? {} : undefined),
+  });
+  await fill(user);
+  await user.click(
+    screen.getByRole("button", { name: "Create screening", exact: true }),
+  );
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "couldn't confirm",
+  );
+  expect(onCreated).not.toHaveBeenCalled();
+  expect(screen.queryByRole("link", { name: "View screening" })).toBeNull();
+});
+test("an old repeated-hour response cannot replace a newer ordinary time", async () => {
+  const old = deferred();
+  const { user, request } = install({
+    override: (path) =>
+      path.includes(encodeURIComponent(fold)) ? old.promise : undefined,
+  });
+  await user.click(screen.getByRole("button", { name: "New screening" }));
+  await screen.findByLabelText("City");
+  fireEvent.change(screen.getByLabelText("Start in Helsinki"), {
+    target: { value: fold },
+  });
+  await waitFor(() =>
+    expect(
+      request.mock.calls.some(([p]) => p.includes(encodeURIComponent(fold))),
+    ).toBe(true),
+  );
+  fireEvent.change(screen.getByLabelText("Start in Helsinki"), {
+    target: { value: normal },
+  });
+  await waitFor(() =>
+    expect(screen.queryByText("Checking Helsinki time…")).toBeNull(),
+  );
+  old.resolve(times(fold));
+  await waitFor(() => expect(screen.queryByLabelText("Time zone")).toBeNull());
+});
+
+test("native datetime input events load the EEST/EET choices", async () => {
+  const { user } = install();
+  await user.click(screen.getByRole("button", { name: "New screening" }));
+  await screen.findByLabelText("Start in Helsinki");
+  fireEvent.input(screen.getByLabelText("Start in Helsinki"), {
+    target: { value: fold },
+  });
+  expect(
+    await screen.findByRole("option", { name: "EEST (UTC+03:00)" }),
+  ).toBeTruthy();
+});
+
+test("same-account session recheck remount preserves the unsaved screening draft", async () => {
+  const { user, remount } = install();
+  await fill(user, fold);
+  await user.selectOptions(await screen.findByLabelText("Time zone"), "first");
+  remount();
+  await screen.findByRole("option", { name: "Film · 60 min" });
+  expect(screen.getByLabelText("City").value).toBe("7");
+  expect(screen.getByLabelText("Screen", { exact: true }).value).toBe("11");
+  expect(screen.getByLabelText("Film", { exact: true }).value).toBe("3");
+  expect(screen.getByLabelText("Start in Helsinki").value).toBe(fold);
+  expect((await screen.findByLabelText("Time zone")).value).toBe("first");
+});

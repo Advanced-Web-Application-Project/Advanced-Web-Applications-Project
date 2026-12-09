@@ -808,3 +808,59 @@ label {
   border-radius: 0.25rem;
   margin-block: 0.75rem;
 }
+
+/* Creation reuses the established customer-derived filter control presentation. */
+.screening-create {
+  margin-block: 1.5rem;
+}
+.screening-create-toggle {
+  margin-block: 1rem;
+}
+.screening-create-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 1.5rem 0;
+}
+.screening-create-fields select,
+.screening-create-fields input[type="datetime-local"] {
+  appearance: none;
+  color-scheme: dark;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 3rem;
+  min-height: 3rem;
+  padding-block: 0;
+  line-height: normal;
+  font-size: var(--font-body);
+}
+.screening-create-fields input[type="datetime-local"] {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 0.875rem;
+  border: 1px solid #7b6142;
+  border-radius: 4px;
+  background: #1c1819;
+  color: inherit;
+  font-family: inherit;
+}
+.screening-create-fields input::-webkit-date-and-time-value,
+.screening-create-fields input::-webkit-datetime-edit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+.screening-create-fields input::-webkit-date-and-time-value {
+  height: 100%;
+}
+@media (max-width: 45rem) {
+  .screening-create-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

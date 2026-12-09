@@ -24,7 +24,7 @@ export function createSeatsRepository(pool) {
           SELECT sc.id AS screening_id, s.id AS screen_id,
             s.capacity, s.wheelchair_capacity, s.city_id, c.name AS city_name,
             sc.film_id, f.title AS film_title,
-            sc.screening_time AT TIME ZONE 'Europe/Helsinki' AS screening_time
+            public.screening_start(sc) AS screening_time
           FROM public.screenings sc JOIN public.screens s ON s.id = sc.screen_id
           JOIN public.cities c ON c.id=s.city_id JOIN public.films f ON f.id=sc.film_id
           WHERE ($1::integer IS NULL OR s.id = $1) AND sc.id = $2

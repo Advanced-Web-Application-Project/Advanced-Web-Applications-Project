@@ -8,7 +8,7 @@ list](../docs/STAFF-SCREENINGS.md) and [read-only occupancy detail](../docs/STAF
 Booking/contact details, global pricing and manual unpaid reservations are
 implemented. [Film administration](../docs/FILM-ADMINISTRATION.md) supplies retained
 film editing, [manual poster uploads and TMDB backfill](../docs/POSTER-STORAGE.md).
-Remaining media acceptance stays under #59; screening administration remains #60. Full integrated staff acceptance remains #98.
+Remaining media acceptance stays under #59. Administrators can now [create screenings with explicit Helsinki time choices](../docs/STAFF-SCHEDULING.md); safe editing remains #60. Full integrated staff acceptance remains #98.
 
 ## Visual consistency
 
