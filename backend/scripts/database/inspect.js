@@ -13,6 +13,7 @@ export const APPLICATION_TABLES = [
   "invoices",
   "payment_events",
   "prices",
+  "screening_change_events",
   "screenings",
   "screens",
   "seats",

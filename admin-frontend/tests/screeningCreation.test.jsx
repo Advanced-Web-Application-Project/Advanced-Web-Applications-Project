@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { SessionContext } from "../src/features/session/SessionContext.js";
-import CreateScreening from "../src/features/screenings/components/CreateScreening.jsx";
+import ScreeningForm from "../src/features/screenings/components/ScreeningForm.jsx";
 import { identity, deferred } from "./fixtures/sessionData.js";
 const cities = [
     { id: 7, name: "Oulu" },
@@ -70,17 +70,42 @@ function saved(input) {
     created_by_user_id: 1,
   };
 }
-function install({ role = "administrator", override = () => undefined } = {}) {
+function install({
+  role = "administrator",
+  override = () => undefined,
+  editing = false,
+  history = false,
+} = {}) {
   const session = identity(role),
     snapshot = { status: "authenticated", session };
   const request = vi.fn(async (path, options = {}) => {
     const custom = override(path, options);
     if (custom !== undefined) return custom;
+    if (path === "/staff/screenings/41/edit")
+      return {
+        id: 41,
+        version: 3,
+        city_id: 7,
+        screen_id: 11,
+        film_id: 3,
+        local_start: normal,
+        screening_time: times(normal).options[0].instant,
+        occurrence: null,
+        has_customer_history: history,
+        has_active_allocations: false,
+      };
     if (path === "/cities") return cities;
     if (path === "/screens") return screens;
     if (path === "/staff/films") return films;
     if (path.startsWith("/staff/screening-time-options?"))
       return times(new URLSearchParams(path.split("?")[1]).get("localStart"));
+    if (path === "/staff/screenings/41")
+      return {
+        ...saved(options.body),
+        version: options.body.expectedVersion + 1,
+        updated_by_user_id: 1,
+        updated_at: "2026-12-09T10:00:00Z",
+      };
     if (path === "/staff/screenings") return saved(options.body);
     throw Error("Unexpected request");
   });
@@ -93,7 +118,7 @@ function install({ role = "administrator", override = () => undefined } = {}) {
   const view = () => (
     <SessionContext.Provider value={model}>
       <MemoryRouter>
-        <CreateScreening onCreated={onCreated} />
+        <ScreeningForm onSaved={onCreated} screeningId={editing ? 41 : null} />
       </MemoryRouter>
     </SessionContext.Provider>
   );
@@ -279,4 +304,129 @@ test("same-account session recheck remount preserves the unsaved screening draft
   expect(screen.getByLabelText("Film", { exact: true }).value).toBe("3");
   expect(screen.getByLabelText("Start in Helsinki").value).toBe(fold);
   expect((await screen.findByLabelText("Time zone")).value).toBe("first");
+});
+
+async function openEdit(user) {
+  await user.click(screen.getByRole("button", { name: "Edit screening" }));
+  await screen.findByRole("option", { name: "Film · 60 min" });
+  await waitFor(() =>
+    expect(screen.queryByText("Checking Helsinki time…")).toBeNull(),
+  );
+}
+test("editing preloads retained identities and sends explicit revision and autumn occurrence", async () => {
+  const { user, request, onCreated } = install({ editing: true });
+  await openEdit(user);
+  expect(screen.getByLabelText("City").value).toBe("7");
+  fireEvent.change(screen.getByLabelText("Start in Helsinki"), {
+    target: { value: fold },
+  });
+  await user.selectOptions(await screen.findByLabelText("Time zone"), "second");
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await screen.findByRole("link", { name: "View screening" });
+  const [, options] = request.mock.calls.find(
+    ([p]) => p === "/staff/screenings/41",
+  );
+  expect(options.method).toBe("PATCH");
+  expect(options.body.expectedVersion).toBe(3);
+  expect(options.body.occurrence).toBe("second");
+  expect(onCreated).toHaveBeenCalledOnce();
+});
+test("customer history fixes city and screen while expired history allows film/time input", async () => {
+  const { user } = install({ editing: true, history: true });
+  await openEdit(user);
+  expect(screen.getByLabelText("City").disabled).toBe(true);
+  expect(screen.getByLabelText("Screen", { exact: true }).disabled).toBe(true);
+  expect(screen.getByLabelText("Film", { exact: true }).disabled).toBe(false);
+  expect(screen.getByLabelText("Start in Helsinki").disabled).toBe(false);
+});
+test("stale edit keeps draft and expected revision until explicit reload", async () => {
+  let version = 3;
+  const { user, request, remount } = install({
+    editing: true,
+    override: (path) => {
+      if (path === "/staff/screenings/41/edit")
+        return {
+          id: 41,
+          version,
+          city_id: 7,
+          screen_id: 11,
+          film_id: 3,
+          local_start: normal,
+          screening_time: times(normal).options[0].instant,
+          occurrence: null,
+          has_customer_history: false,
+          has_active_allocations: false,
+        };
+      if (path === "/staff/screenings/41") {
+        version = 4;
+        return Promise.reject({ code: "STALE_SCREENING_EDIT" });
+      }
+    },
+  });
+  await openEdit(user);
+  fireEvent.change(screen.getByLabelText("Start in Helsinki"), {
+    target: { value: fold },
+  });
+  await user.selectOptions(await screen.findByLabelText("Time zone"), "first");
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/changed/);
+  remount();
+  await screen.findByRole("option", { name: "Film · 60 min" });
+  expect(screen.getByLabelText("Start in Helsinki").value).toBe(fold);
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await screen.findByRole("alert");
+  expect(
+    request.mock.calls.filter(([p]) => p === "/staff/screenings/41").at(-1)[1]
+      .body.expectedVersion,
+  ).toBe(3);
+  await user.click(screen.getByRole("button", { name: "Reload screening" }));
+  await screen.findByRole("option", { name: "Film · 60 min" });
+  expect(screen.getByLabelText("Start in Helsinki").value).toBe(normal);
+});
+test("active-allocation save failure preserves values without presenting success", async () => {
+  const { user, onCreated } = install({
+    editing: true,
+    override: (path) =>
+      path === "/staff/screenings/41"
+        ? Promise.reject({ code: "SCREENING_ACTIVE_ALLOCATIONS" })
+        : undefined,
+  });
+  await openEdit(user);
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(
+    /Active customer/,
+  );
+  expect(screen.getByLabelText("Start in Helsinki").value).toBe(normal);
+  expect(onCreated).not.toHaveBeenCalled();
+});
+
+test("legacy second-precision starts require a deliberate time choice", async () => {
+  const { user, request } = install({
+    editing: true,
+    override: (path) =>
+      path === "/staff/screenings/41/edit"
+        ? {
+            id: 41,
+            version: 3,
+            city_id: 7,
+            screen_id: 11,
+            film_id: 3,
+            local_start: normal,
+            screening_time: "2030-01-15T16:00:45.000Z",
+            occurrence: null,
+            has_customer_history: false,
+            has_active_allocations: false,
+            requires_time_review: true,
+          }
+        : undefined,
+  });
+  await openEdit(user);
+  expect(screen.getByLabelText("Start in Helsinki").value).toBe("");
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(
+    /start date and time/,
+  );
+  expect(request.mock.calls.some(([p]) => p === "/staff/screenings/41")).toBe(
+    false,
+  );
 });

@@ -298,15 +298,14 @@ test(
       1,
     );
 
-    // A runtime change remains blocked even without an actual overlap. This is
-    // the conservative database contract until #60, not a broken 500 response.
+    // Runtime plus turnaround still overlaps the neighbouring screening.
     const guarded = await request(`/films/${filmId}`, {
       method: "PUT",
       session: adminSession,
       body: { title: "Manual Film 2", runtimeMinutes: 121, expectedVersion: 2 },
     });
     assert.equal(guarded.status, 409);
-    assert.match(guarded.body.error, /future screenings/i);
+    assert.match(guarded.body.error, /schedule|active customer/i);
     assert.equal(
       (
         await c.query(

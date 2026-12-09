@@ -38,6 +38,17 @@ export function registerScreeningRoutes(app, pool, staffAuth) {
     staffController.create,
   );
   app.get(
+    "/api/staff/screenings/:screeningId/edit",
+    ...staffAuth.requireSession,
+    staffController.editDetails,
+  );
+  app.patch(
+    "/api/staff/screenings/:screeningId",
+    ...staffAuth.requireSession,
+    staffAuth.requireCsrf,
+    staffController.update,
+  );
+  app.get(
     "/api/staff/screenings/:screeningId",
     ...staffAuth.requireSession,
     staffController.detail,

@@ -29,3 +29,14 @@ test("same-account drafts survive rechecks and are never exposed to another acco
   clearScreeningDraft(model);
   assert.equal(readScreeningDraft(model, 1), null);
 });
+
+test("create and distinct screening edits preserve separate revisions and drafts", () => {
+  const model = {};
+  writeScreeningDraft(model, 1, { expectedVersion: 2 }, 41);
+  writeScreeningDraft(model, 1, { expectedVersion: 5 }, 42);
+  writeScreeningDraft(model, 1, { filmId: "3" });
+  clearScreeningDraft(model, 41);
+  assert.equal(readScreeningDraft(model, 1, 41), null);
+  assert.equal(readScreeningDraft(model, 1, 42).form.expectedVersion, 5);
+  assert.equal(readScreeningDraft(model, 1).form.filmId, "3");
+});

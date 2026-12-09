@@ -156,7 +156,7 @@ export function getFilmErrorMessage(error, fallback) {
     return "This film changed while you were editing. Reload the latest data before saving";
   }
   if (error.code === "SCREENING_RUNTIME_CONFLICT") {
-    return "Runtime cannot change while this film has future screenings. Keep its current runtime until scheduling is resolved.";
+    return "Runtime conflicts with active customer allocations or the screening schedule. Review bookings, runtimes and turnaround before retrying.";
   }
   if (error.status === 409) {
     return "A save conflict occurred. Reload the latest film data and review your changes before saving.";

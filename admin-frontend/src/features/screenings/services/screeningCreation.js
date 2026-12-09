@@ -69,8 +69,8 @@ export function validateSchedulingOptions([cities, screens, films]) {
     throw Error("Unexpected screening choices.");
   return { cities, screens, films };
 }
-export function validateCreatedScreening(value, input, userId) {
-  if (
+function invalidScreeningResult(value, input) {
+  return (
     !value ||
     !Number.isInteger(value.id) ||
     value.id < 1 ||
@@ -83,15 +83,71 @@ export function validateCreatedScreening(value, input, userId) {
     value.runtime_minutes > 1000 ||
     value.turnaround_minutes !== 30 ||
     !Number.isFinite(Date.parse(value.screening_time)) ||
-    !Number.isFinite(Date.parse(value.created_at)) ||
     Date.parse(value.occupied_until) - Date.parse(value.screening_time) !==
-      (value.runtime_minutes + 30) * 60000 ||
+      (value.runtime_minutes + 30) * 60000
+  );
+}
+export function validateCreatedScreening(value, input, userId) {
+  if (
+    invalidScreeningResult(value, input) ||
+    !Number.isFinite(Date.parse(value.created_at)) ||
     value.created_by_user_id !== userId
   )
     throw Error("UNCONFIRMED_SCREENING_SAVE");
   return value;
 }
+export function validateEditingScreening(value, screeningId) {
+  if (
+    !value ||
+    value.id !== screeningId ||
+    !Number.isInteger(value.version) ||
+    value.version < 1 ||
+    !Number.isInteger(value.film_id) ||
+    !Number.isInteger(value.screen_id) ||
+    !Number.isInteger(value.city_id) ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value.local_start) ||
+    !Number.isFinite(Date.parse(value.screening_time)) ||
+    typeof value.has_customer_history !== "boolean" ||
+    typeof value.has_active_allocations !== "boolean" ||
+    ![null, "first", "second"].includes(value.occurrence)
+  )
+    throw Error("Unexpected screening edit details.");
+  return value;
+}
+export function editingForm(value) {
+  return {
+    cityId: String(value.city_id),
+    screenId: String(value.screen_id),
+    filmId: String(value.film_id),
+    localStart: value.requires_time_review ? "" : value.local_start,
+    occurrence: value.occurrence ?? "",
+    expectedVersion: value.version,
+  };
+}
+export function validateEditedScreening(value, input, userId, id) {
+  const unchanged = value?.unchanged === true;
+  if (
+    !value ||
+    value.id !== id ||
+    value.version !== input.expectedVersion + (unchanged ? 0 : 1) ||
+    (!unchanged && value.updated_by_user_id !== userId)
+  )
+    throw Error("UNCONFIRMED_SCREENING_SAVE");
+  if (
+    invalidScreeningResult(value, input) ||
+    (!unchanged && !Number.isFinite(Date.parse(value.updated_at)))
+  )
+    throw Error("UNCONFIRMED_SCREENING_SAVE");
+  return value;
+}
 const messages = {
+  STALE_SCREENING_EDIT:
+    "This screening changed. Your input is kept. Reload screening, review its current details and save again.",
+  SCREENING_ACTIVE_ALLOCATIONS:
+    "Active customer allocations prevent film, screen or time changes. Your input is kept.",
+  SCREENING_HISTORY_SCREEN_FIXED:
+    "Customer booking history fixes this screening to its original screen.",
+  SCREENING_ALREADY_STARTED: "A screening that has started cannot be edited.",
   STALE_SCREENING_FILM:
     "Film details changed. Reload choices, review the runtime and save again.",
   SCREENING_RUNTIME_MISSING:

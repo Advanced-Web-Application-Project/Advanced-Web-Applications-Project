@@ -73,7 +73,7 @@ describe("filmAdmin validation and normalization", () => {
         { code: "SCREENING_RUNTIME_CONFLICT", status: 409 },
         "Fallback",
       ),
-      /future screenings/i,
+      /active customer allocations|screening schedule/i,
     );
     assert.equal(formatFilmTimestamp(""), "Not recorded");
   });

@@ -46,6 +46,7 @@ export function createFilmImportRepository(pool, { database } = {}) {
         await client.query("BEGIN");
         await client.query("SET LOCAL lock_timeout = '5s'");
         await client.query("SET LOCAL statement_timeout = '15s'");
+        await client.query("SELECT public.lock_schedule()");
         // Serialize with staff edits and screening insertion before checking future screenings.
         const current = (
           await client.query(
@@ -130,6 +131,7 @@ export function createFilmImportRepository(pool, { database } = {}) {
         await client.query("SET LOCAL search_path = public, pg_catalog");
         await client.query("SET LOCAL lock_timeout = '5s'");
         await client.query("SET LOCAL statement_timeout = '30s'");
+        await client.query("SELECT public.lock_schedule()");
 
         const results = [];
         for (const film of films) {

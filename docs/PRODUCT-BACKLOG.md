@@ -153,9 +153,12 @@ the schema/CLI alone does not complete RIO-02.
 **Dependencies:** RIO-01–03. Confirmed scheduling rules: positive runtime plus
 30 minutes turnaround, exact boundary allowed, atomic overlap prevention, and
 no film/screen/start changes with active customer allocations (default CEO alone
-is not a blocker). [#60 creation slice](STAFF-SCHEDULING.md) implements administrator
-creation and explicit EEST/EET choice for repeated Helsinki times. Safe editing,
-including the CEO-only exception, remains incomplete; #60 is not ready to close.
+is not a blocker). [#60 scheduling implementation](STAFF-SCHEDULING.md) supplies administrator
+creation/editing, atomic runtime + turnaround checks and explicit EEST/EET choice.
+Confirmed 9 December 2026: any customer booking history fixes the original screen;
+CEO-only screenings can move with their protected allocation intact. Local
+verification evidence is recorded separately from hosted adoption and actual
+narrow-screen rendering; issue closure requires reviewing its full criteria.
 
 ### RIO-05 — Set prices and calculate adult/child totals
 
@@ -451,7 +454,7 @@ These are refinement tasks, not reasons to stop work on independent items. Custo
 | O-02 | Capacity includes seat 1 and W1–W10 identifiers are confirmed (16 November 2026); wheelchair places use adult/child prices (18 November 2026); loyalty eligibility remains open.                                                                                                                                                                                             | RIO-01, 05, 07, 20        |
 | O-03 | Confirmed 20 November 2026: administrator both cities and film/schedule/price writes; cashier own-city operational reads/manual reservations; email/password with server-managed sessions and operator CLI provisioning. #33 provides the identity foundation; #35 implements local HTTP enforcement, with hosted verification still open. No ordinary staff CEO release.    | RIO-02, 05, 11            |
 | O-04 | TMDB selected 19 November 2026; initial import fields: title, description (overview), optional artwork URL, English/en-US. Further staff metadata requirements remain open.                                                                                                                                                                                                  | RIO-03, 06                |
-| O-05 | Confirmed: runtime + 30 minutes, atomic overlaps, explicit Helsinki occurrence, and active-allocation edit protection. Safe editing is the remaining #60 slice; cancellation is deferred.                                                                                                                                                                                    | RIO-04                    |
+| O-05 | Confirmed: runtime + 30 minutes, atomic overlaps, explicit Helsinki occurrence, and active-allocation edit protection. Creation/editing checks are implemented under #60; customer history fixes the original screen. Cancellation is deferred.                                                                                                                              | RIO-04                    |
 | O-06 | Guest checkout uses EUR and re-review on price/context changes (confirmed 20 November 2026); local demo prices are adult €12/child €6. One global adult EUR price, administrator-only writes and positive half-cent rounding up are confirmed; child/company overrides are excluded from MVP. #106 corrects the original #61 implementation; no premiere surcharge.          | RIO-05, 09                |
 | O-07 | Checkout hold duration is five minutes (confirmed 16 November 2026); active holds count as occupied and only newly created internal gaps fail (confirmed 18 November 2026). Confirmed 5 December 2026: late payment keeps the booking expired and automatically refunds collected funds; released places are never reclaimed.                                                | RIO-07–09                 |
 | O-08 | Guest MVP collects email only (confirmed 20 November 2026). Sandbox/CLI setup verified 5 December 2026; see GUEST-PAYMENTS.md for guest payment evidence. Confirmed 7 December: private email receipt recovery and browser print/save are approved under #64. External delivery verification and ticket admission validation remain separate.                                | RIO-09–10                 |

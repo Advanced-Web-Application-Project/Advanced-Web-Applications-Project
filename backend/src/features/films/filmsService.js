@@ -210,7 +210,7 @@ export function createFilmsService(repository) {
 
       if (result.status === "screening_conflict") {
         const error = new Error(
-          "Runtime cannot change while this film has future screenings. Keep its current runtime until scheduling is resolved.",
+          "Runtime conflicts with active customer allocations or the screening schedule. Review bookings, runtimes and turnaround before retrying.",
         );
         error.code = "SCREENING_RUNTIME_CONFLICT";
         error.status = 409;
