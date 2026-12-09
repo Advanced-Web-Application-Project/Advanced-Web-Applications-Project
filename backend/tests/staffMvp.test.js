@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import {
+  createStaffMvpFixture,
+  validateMvpTestSource,
+  helsinkiLocalMinute,
+} from "../scripts/verification/staff-mvp-fixture.js";
+import { verifyStaffMvpWorkflow } from "../scripts/verification/staff-mvp-workflow.js";
+
+test("staff MVP fixture refuses shared/unapproved targets before connecting", () => {
+  for (const url of [
+    undefined,
+    "postgresql://role@remote.example/rio_test",
+    "postgresql://role@127.0.0.1/production",
+  ])
+    assert.throws(() => validateMvpTestSource(url, "isolated-development"));
+  assert.throws(() =>
+    validateMvpTestSource("postgresql://role@127.0.0.1/rio_test", "production"),
+  );
+  assert.equal(
+    validateMvpTestSource(
+      "postgresql://role@127.0.0.1/rio_test",
+      "isolated-development",
+    ),
+    "rio_test",
+  );
+  assert.equal(
+    validateMvpTestSource(
+      "postgresql://role@127.0.0.1/rio_dev",
+      "isolated-development",
+    ),
+    "rio_dev",
+  );
+  assert.equal(
+    helsinkiLocalMinute(new Date("2030-01-15T16:00:00Z")),
+    "2030-01-15T18:00",
+  );
+});
+
+test(
+  "assembled administrator, both city cashiers and customer data use real shared services",
+  { skip: !process.env.TEST_DATABASE_URL, timeout: 60000 },
+  async (t) => {
+    const staffOrigin = "http://127.0.0.1:5174",
+      fixture = await createStaffMvpFixture({
+        databaseUrl: process.env.TEST_DATABASE_URL,
+        mode: "isolated-development",
+        staffOrigin,
+        customerOrigin: "http://127.0.0.1:5173",
+      });
+    t.after(() => fixture.dispose());
+    const report = await verifyStaffMvpWorkflow(fixture, staffOrigin);
+    assert.equal(
+      report.examples.filter((e) => e.workflow === "cashier").length,
+      2,
+    );
+    if (process.env.RIO_STAFF_MVP_EVIDENCE)
+      await writeFile(
+        process.env.RIO_STAFF_MVP_EVIDENCE,
+        JSON.stringify(report, null, 2) + "\n",
+        { mode: 0o600 },
+      );
+  },
+);

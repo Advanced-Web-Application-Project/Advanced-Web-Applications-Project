@@ -1,21 +1,32 @@
 # Film administration acceptance — #59
 
-## Current closing decision — 9 December 2026
+## Current status — 9 December 2026
+
+Keep #59 open for the remaining media/provider/persistence acceptance. The
+implementation is now on main through `2e3b10c`, including #60 scheduling
+creation and safe editing. Runtime changes use coordinated locks and interval
+checks; the old conservative blanket restriction below is historical.
+The first [#98 operational run](STAFF-MVP-VERIFICATION.md) also completed both
+cashiers' reservation forms in the browser, but did not block providers, upload
+artwork or establish a fresh browser context. It does not complete the combined
+blocked-provider criterion.
+
+## Historical provider-blocked run — 9 December 2026
 
 Keep #59 open. This record audits the actual issue, rather than treating its
-checkboxes or a merged PR as evidence. Current local implementation is commit
-`5ed4d29` on `feature/59-persistent-posters`. The GitHub connector reports remote
-main at `cc84c9deb325b879fde3e85ac0300384340b06a5`; the current film work is not
+checkboxes or a merged PR as evidence. At the time of that run, local implementation was commit
+`5ed4d29` on `feature/59-persistent-posters`. The GitHub connector then reported remote
+main at `cc84c9deb325b879fde3e85ac0300384340b06a5`; that film work was not
 on that main revision. No issue, project field or deployment was changed here.
 
-## Acceptance map
+## Acceptance map from that run
 
 | Requirement                                                                | Evidence and remaining work                                                                                                                                                                                                                  |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Retained film fields/runtime and references                                | Existing 0014/0015 migrations, reconciliation support and real PostgreSQL tests. Runtime importer/backfill fills safe missing values, preserves known/manual values and future screenings. No new migration is needed.                       |
 | Administrator list/search/create/edit and stale/error states               | Real HTTP/PostgreSQL and component evidence in FILM-ADMINISTRATION.md. Provider-blocked browser sign-in/list/manual creation also passed on 9 December.                                                                                      |
 | Authorization and actor/time                                               | Existing real HTTP permission/CSRF/revocation tests; provider-blocked create/edit/upload retained three audit revisions.                                                                                                                     |
-| Runtime changes cannot break future screenings                             | Current conservative rejection is tested. #60 must deliver scheduling intervals, concurrent overlap prevention and DST input rules. Scheduling fixtures in this run were installed by SQL, not through an implemented staff scheduling UI.   |
+| Runtime changes cannot break future screenings                             | The then-current conservative rejection was tested. #60 subsequently delivered scheduling intervals, concurrent overlap prevention and DST input rules. Scheduling fixtures in that run were installed by SQL, not through an implemented staff scheduling UI.   |
 | RIO-controlled media, upload validation and atomic publication             | POSTER-STORAGE.md and real PostgreSQL/HTTP tests. Provider-blocked authenticated HTTP upload/read passed in this run.                                                                                                                        |
 | Repeatable download/backfill and failure preservation                      | TMDB import/poster tests and real local API/image downloads; exact selected manual provider image can be materialized without changing the image choice.                                                                                     |
 | Both UIs use own-media URLs, local fallback, stable/lazy responsive images | Customer component tests and 390px browser check; provider-blocked browser loaded a retained TMDB image through RIO.                                                                                                                         |
@@ -74,7 +85,7 @@ browser step. The staff reservation form was not submitted in this browser run.
 See the secret-free [run evidence](../database/verification/film-provider-fallback.json).
 Existing automated evidence is linked from [film administration](FILM-ADMINISTRATION.md),
 [poster storage](POSTER-STORAGE.md) and [runtime import](TMDB-IMPORT.md).
-No new application code was introduced by this verification milestone.
+No new application code was introduced by that provider-blocked verification milestone.
 
 ## Closing sequence
 
@@ -83,8 +94,8 @@ No new application code was introduced by this verification milestone.
    choice and never delete a referenced file during ordinary cleanup.
 3. Deployment teammate completes [the Rahti handoff](FILM-RAHTI-HANDOFF.md),
    including actual container replacement and recovery evidence.
-4. Merge the reviewed implementation and verification changes through the user's
-   normal Git process, verify remote main, and reconcile every #59 criterion.
+4. Merge any remaining reviewed changes through the user's normal Git process,
+   verify remote main and reconcile every #59 criterion against saved evidence.
 
 Use `Refs #59` (and `Refs #98`/#67 where applicable) until all required evidence
 exists. Do not silently transfer unfinished #59 acceptance to another issue.

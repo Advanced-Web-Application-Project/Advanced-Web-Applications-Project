@@ -99,3 +99,9 @@ It requires backend migration 0013 and the real protected reservation API.
 Select 1–5 places/categories, supply customer email, review server amounts/deadline
 and explicitly confirm an unpaid reservation. Unknown outcomes retain the same
 private request in tab memory; sign-in never silently retries a mutation.
+
+## Integrated operational verification
+
+See the [#98 verification guide](../docs/STAFF-MVP-VERIFICATION.md) for a
+disposable real-backend setup, both city cashiers and shared customer availability.
+Generated credentials stay private; no default account or retained-data reset is added.

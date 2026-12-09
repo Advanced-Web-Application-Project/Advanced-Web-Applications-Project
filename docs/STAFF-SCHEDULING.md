@@ -191,8 +191,9 @@ preservation and shared reservation deadlines. Component tests mock transport;
 they do not prove a running backend. See [sanitized evidence](../database/verification/staff-screening-creation.json).
 
 Responsive controls use the existing staff/customer styling and a single-column
-layout below 45rem. The browser tool did not apply its narrow viewport override,
-so actual mobile rendering remains unverified. Hosted cookies, ingress and Rahti
+layout below 45rem. The browser tool did not apply its narrow viewport override. The user subsequently
+confirmed narrow-screen editing worked on 9 December 2026; this is manual evidence,
+not an automated viewport check or the full #98 responsive audit. Hosted cookies, ingress and Rahti
 behaviour remain separate deployment verification; no provider test is claimed.
 
 Editing verification created a screening, moved its CEO-only allocation from the
