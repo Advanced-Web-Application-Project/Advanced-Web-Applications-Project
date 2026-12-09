@@ -96,6 +96,7 @@ test(
     assert.deepEqual((await migrateDatabase(target)).applied, [
       "0021_absolute_checkout_expiry.sql",
       "0022_staff_screening_creation.sql",
+      "0023_staff_screening_editing.sql",
     ]);
     assert.deepEqual(
       (

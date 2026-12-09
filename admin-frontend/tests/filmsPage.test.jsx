@@ -178,7 +178,9 @@ describe("FilmsPage", () => {
     fireEvent.change(runtimeInput, { target: { value: "167" } });
     fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
 
-    const conflictAlert = await screen.findByText(/future screenings/i);
+    const conflictAlert = await screen.findByText(
+      /active customer allocations|screening schedule/i,
+    );
     expect(conflictAlert.getAttribute("role")).toBe("alert");
     expect(runtimeInput.value).toBe("167");
   });

@@ -45,20 +45,19 @@ real provider verification; automated importer tests use simulated responses.
 
 ## Runtime contract and scheduling dependency
 
-Migration 0015 already prevents _any_ runtime change for a film with future
-screenings. This milestone retains that conservative database rule and maps its
-error to `409 SCREENING_RUNTIME_CONFLICT` with a clear explanation. Text/artwork
-edits with the same runtime remain allowed. It removes the misleading repository
-query that checked runtime without the approved 30-minute turnaround.
-
-#60 must replace this conservative rule with shared transactional scheduling
-checks for runtime + 30 minutes, concurrent scheduling/runtime changes, booked
-screening protections and explicit Europe/Helsinki DST handling. Do not describe
-the current runtime guard as a complete scheduling/overlap implementation.
+The original correction retained 0015's conservative future-screening guard.
+The subsequent [#60 scheduling contract](STAFF-SCHEDULING.md) supersedes it in
+migration 0023: administrator runtime changes serialize with creation/editing,
+reject active customer allocations and validate runtime + 30 minutes against all
+affected future or still-occupied screenings. Conflict-free CEO-only screenings permit a runtime
+change. A conflict returns 409 SCREENING_RUNTIME_CONFLICT without changing film
+fields, revision or edit history. Same-runtime text/artwork edits remain allowed.
+Provider runtime backfill retains its documented conservative future-screening
+skip policy. This is separate from staff manual runtime maintenance.
 
 ## Schema and setup
 
-No new migration is needed for this correction. It uses existing 0014/0015
+The original correction needed no new migration and used existing 0014/0015
 columns, triggers and event table; applied migrations are unchanged. Use the
 current complete migration chain for a new isolated development/test database.
 The retained alternate-0014 history remains supported by the explicit
@@ -80,7 +79,7 @@ node --test --test-concurrency=1 tests/films.test.js tests/films.postgres.test.j
 
 The PostgreSQL tests create/drop separate test databases and exercise real HTTP
 staff login, anonymous/cashier rejection, create/edit, stale and simultaneous
-edits, conservative runtime rejection, stored audit events, revoked actors,
+edits, runtime conflict rejection, stored audit events, revoked actors,
 TMDB refresh preservation and public retained-film reads. They are skipped when
 TEST_DATABASE_URL is absent; a skipped test is not integration evidence.
 
@@ -116,7 +115,8 @@ historical; current poster evidence is recorded separately.
   PostgreSQL retained exactly three successful audit revisions. The public film
   endpoint returned the final title without audit fields.
 - No applied migration, retained development/shared database, provider account,
-  or deployment was changed. Persistent media and #60 remain incomplete.
+  or deployment was changed during those original checks. They did not cover
+  persistent media or #60; current status is in the poster/storage and scheduling guides.
 
 See the secret-free [workflow evidence](../database/verification/film-administration.json).
 

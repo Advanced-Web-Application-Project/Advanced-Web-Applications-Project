@@ -7,6 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useSession } from "../../session/hooks/useSession.js";
 import {
+  validateEditingScreening,
+  validateEditedScreening,
+  editingForm,
   screeningCreationInput,
   validateSchedulingOptions,
   validateCreatedScreening,
@@ -21,17 +24,27 @@ const empty = {
   localStart: "",
   occurrence: "",
 };
-export default function CreateScreening({ onCreated, onReview }) {
+export default function ScreeningForm({
+  onSaved,
+  onReview,
+  screeningId = null,
+}) {
+  const editing = screeningId !== null;
   const { model, session } = useSession();
-  const recovered = readScreeningDraft(model, session.user.id);
+  const recovered = readScreeningDraft(model, session.user.id, screeningId);
   const [open, setOpen] = useState(Boolean(recovered)),
     [attempt, setAttempt] = useState(0),
     [optionsResult, setOptionsResult] = useState(null),
-    [form, setForm] = useState(() => recovered?.form ?? empty),
+    [draftForm, setForm] = useState(() => recovered?.form ?? null),
     [saving, setSaving] = useState(false),
     [error, setError] = useState(null),
     [created, setCreated] = useState(null),
     [timeResult, setTimeResult] = useState(null);
+  const options = optionsResult?.key === attempt ? optionsResult.data : null;
+  const loadError = optionsResult?.key === attempt && optionsResult.error;
+  const form =
+    draftForm ?? (options?.editing ? editingForm(options.editing) : empty);
+  const title = editing ? "Edit screening" : "Create screening";
   const alive = useRef(true),
     isAdmin = session.user.role === "administrator";
   useEffect(() => {
@@ -45,11 +58,19 @@ export default function CreateScreening({ onCreated, onReview }) {
     const controller = new AbortController();
     let current = true;
     Promise.all(
-      ["/cities", "/screens", "/staff/films"].map((path) =>
-        model.request(path, { signal: controller.signal }),
-      ),
+      [
+        "/cities",
+        "/screens",
+        "/staff/films",
+        ...(editing ? [`/staff/screenings/${screeningId}/edit`] : []),
+      ].map((path) => model.request(path, { signal: controller.signal })),
     )
-      .then(validateSchedulingOptions)
+      .then((values) => ({
+        ...validateSchedulingOptions(values),
+        ...(editing
+          ? { editing: validateEditingScreening(values[3], screeningId) }
+          : {}),
+      }))
       .then((data) => {
         if (current) setOptionsResult({ key: attempt, data });
       })
@@ -61,7 +82,7 @@ export default function CreateScreening({ onCreated, onReview }) {
       current = false;
       controller.abort();
     };
-  }, [model, open, attempt, isAdmin]);
+  }, [model, open, attempt, isAdmin, editing, screeningId]);
   useEffect(() => {
     if (
       !isAdmin ||
@@ -90,8 +111,6 @@ export default function CreateScreening({ onCreated, onReview }) {
       controller.abort();
     };
   }, [model, isAdmin, open, form.localStart, attempt]);
-  const options = optionsResult?.key === attempt ? optionsResult.data : null;
-  const loadError = optionsResult?.key === attempt && optionsResult.error;
   const time =
     timeResult?.localStart === form.localStart && timeResult?.key === attempt
       ? timeResult
@@ -99,6 +118,7 @@ export default function CreateScreening({ onCreated, onReview }) {
   if (!isAdmin) return null;
   const update = (name, value) => {
     setForm((previous) => {
+      previous ??= form;
       if (previous[name] === value) return previous;
       const next = {
         ...previous,
@@ -106,7 +126,7 @@ export default function CreateScreening({ onCreated, onReview }) {
         ...(name === "cityId" ? { screenId: "" } : {}),
         ...(name === "localStart" ? { occurrence: "" } : {}),
       };
-      writeScreeningDraft(model, session.user.id, next);
+      writeScreeningDraft(model, session.user.id, next, screeningId);
       return next;
     });
     setError(null);
@@ -118,6 +138,7 @@ export default function CreateScreening({ onCreated, onReview }) {
     let input;
     try {
       input = screeningCreationInput(form, options.films, time?.data);
+      if (editing) input.expectedVersion = form.expectedVersion;
     } catch (e) {
       setError(e.message);
       return;
@@ -125,18 +146,20 @@ export default function CreateScreening({ onCreated, onReview }) {
     setSaving(true);
     setError(null);
     try {
-      const result = validateCreatedScreening(
-        await model.request("/staff/screenings", {
-          method: "POST",
+      const value = await model.request(
+        editing ? `/staff/screenings/${screeningId}` : "/staff/screenings",
+        {
+          method: editing ? "PATCH" : "POST",
           body: input,
-        }),
-        input,
-        session.user.id,
+        },
       );
-      clearScreeningDraft(model);
+      const result = editing
+        ? validateEditedScreening(value, input, session.user.id, screeningId)
+        : validateCreatedScreening(value, input, session.user.id);
+      clearScreeningDraft(model, screeningId);
       if (!alive.current) return;
       setCreated(result);
-      onCreated?.(result, form.localStart.slice(0, 10));
+      onSaved?.(result, form.localStart.slice(0, 10));
     } catch (e) {
       if (alive.current) setError(screeningCreationError(e));
     } finally {
@@ -153,7 +176,7 @@ export default function CreateScreening({ onCreated, onReview }) {
           setAttempt((a) => a + 1);
         }}
       >
-        New screening
+        {editing ? "Edit screening" : "New screening"}
       </button>
     );
   return (
@@ -161,7 +184,7 @@ export default function CreateScreening({ onCreated, onReview }) {
       className="screening-create panel"
       aria-labelledby="screening-create-title"
     >
-      <h2 id="screening-create-title">Create screening</h2>
+      <h2 id="screening-create-title">{title}</h2>
       <p className="hint">
         All dates and times use Europe/Helsinki. The occupied interval includes
         the film runtime and 30 minutes for turnaround.
@@ -183,7 +206,7 @@ export default function CreateScreening({ onCreated, onReview }) {
       ) : created ? (
         <>
           <p role="status">
-            Created {created.film_title} ·{" "}
+            {editing ? "Saved" : "Created"} {created.film_title} ·{" "}
             {formatScreeningTime(created.screening_time)}.
           </p>
           <div className="form-actions">
@@ -193,23 +216,41 @@ export default function CreateScreening({ onCreated, onReview }) {
             <button
               className="secondary"
               onClick={() => {
-                clearScreeningDraft(model);
+                clearScreeningDraft(model, screeningId);
                 setCreated(null);
-                setForm(empty);
+                setForm(null);
                 setAttempt((a) => a + 1);
               }}
             >
-              Create another
+              {editing ? "Edit again" : "Create another"}
             </button>
           </div>
         </>
       ) : (
-        <form onSubmit={submit} noValidate aria-label="Create screening">
+        <form onSubmit={submit} noValidate aria-label={title}>
+          {editing && options.editing.requires_time_review && (
+            <p className="hint">
+              The retained start includes seconds. Choose and review a start
+              time before saving; existing timestamps are kept until then.
+            </p>
+          )}
+          {editing && options.editing.has_customer_history && (
+            <p className="hint">
+              Customer booking history keeps this screening on its original
+              screen.
+            </p>
+          )}
+          {editing && options.editing.has_active_allocations && (
+            <p className="hint">
+              Active customer allocations currently prevent changes.
+            </p>
+          )}
           <fieldset disabled={saving} className="screening-create-fields">
             <div className="selection-field">
               <label htmlFor="create-city">City</label>
               <select
                 id="create-city"
+                disabled={Boolean(options.editing?.has_customer_history)}
                 value={form.cityId}
                 onChange={(e) => update("cityId", e.target.value)}
                 required
@@ -229,7 +270,11 @@ export default function CreateScreening({ onCreated, onReview }) {
                 value={form.screenId}
                 onChange={(e) => update("screenId", e.target.value)}
                 required
-                disabled={!form.cityId || saving}
+                disabled={
+                  !form.cityId ||
+                  saving ||
+                  Boolean(options.editing?.has_customer_history)
+                }
               >
                 <option value="">Choose a screen</option>
                 {options.screens
@@ -320,17 +365,28 @@ export default function CreateScreening({ onCreated, onReview }) {
           {error && <p role="alert">{error}</p>}
           <div className="form-actions">
             <button type="submit" disabled={saving}>
-              {saving ? "Creating screening…" : "Create screening"}
+              {saving
+                ? "Saving screening…"
+                : editing
+                  ? "Save changes"
+                  : "Create screening"}
             </button>
             <button
               type="button"
               className="secondary"
               disabled={saving}
-              onClick={() => setAttempt((a) => a + 1)}
+              onClick={() => {
+                if (editing) {
+                  clearScreeningDraft(model, screeningId);
+                  setForm(null);
+                  setError(null);
+                }
+                setAttempt((a) => a + 1);
+              }}
             >
-              Reload choices
+              {editing ? "Reload screening" : "Reload choices"}
             </button>
-            {error && form.localStart && (
+            {error && form.localStart && onReview && (
               <button
                 type="button"
                 className="secondary"
@@ -347,11 +403,12 @@ export default function CreateScreening({ onCreated, onReview }) {
         className="text-button"
         disabled={saving}
         onClick={() => {
-          clearScreeningDraft(model);
+          clearScreeningDraft(model, screeningId);
           setOpen(false);
+          setForm(null);
         }}
       >
-        Close creation form
+        {editing ? "Cancel editing" : "Close creation form"}
       </button>
     </section>
   );

@@ -1,7 +1,8 @@
+import ScreeningForm from "./ScreeningForm.jsx";
 import StaffReservation from "../../bookings/components/StaffReservation.jsx";
 import { useReservation } from "../../bookings/hooks/useReservation.js";
 import StaffBookings from "../../bookings/components/StaffBookings.jsx";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { safeReturnPath } from "../../../routes/returnPath.js";
 import { formatScreeningTime } from "../services/screeningList.js";
@@ -11,6 +12,7 @@ import OccupancyMap from "./OccupancyMap.jsx";
 export default function StaffScreeningDetail() {
   const { screeningId } = useParams(),
     location = useLocation();
+  const [notice, setNotice] = useState("");
   const { draft } = useReservation();
   const reserving = draft?.screeningId === Number(screeningId);
   const validate = useCallback(
@@ -20,7 +22,7 @@ export default function StaffScreeningDetail() {
   const { data, error, loading, refresh } = useStaffRead(
     `/staff/screenings/${encodeURIComponent(screeningId)}`,
     validate,
-    ".occupancy-map, .staff-bookings, .staff-reservation",
+    ".occupancy-map, .staff-bookings, .staff-reservation, .screening-create",
     reserving,
   );
   return (
@@ -79,6 +81,17 @@ export default function StaffScreeningDetail() {
               time
             </p>
           </section>
+          {notice && <p role="status">{notice}</p>}
+          {!reserving && (
+            <ScreeningForm
+              key={screeningId}
+              screeningId={Number(screeningId)}
+              onSaved={() => {
+                setNotice("Screening saved.");
+                refresh();
+              }}
+            />
+          )}
           <StaffBookings key={screeningId} screeningId={Number(screeningId)} />
           <StaffReservation
             data={data}

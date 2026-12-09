@@ -1,6 +1,35 @@
 import { sendStaffError } from "../staff/staffAuthError.js";
 export function createStaffScreeningsController(service, scheduling) {
   return {
+    async editDetails(req, res) {
+      res.set("Cache-Control", "no-store");
+      try {
+        res.json({
+          success: true,
+          data: await scheduling.editDetails(
+            req.params.screeningId,
+            req.staffActor,
+          ),
+        });
+      } catch (error) {
+        sendStaffError(res, error);
+      }
+    },
+    async update(req, res) {
+      res.set("Cache-Control", "no-store");
+      try {
+        res.json({
+          success: true,
+          data: await scheduling.update(
+            req.params.screeningId,
+            req.body,
+            req.staffActor,
+          ),
+        });
+      } catch (error) {
+        sendStaffError(res, error);
+      }
+    },
     async timeOptions(req, res) {
       res.set("Cache-Control", "no-store");
       try {

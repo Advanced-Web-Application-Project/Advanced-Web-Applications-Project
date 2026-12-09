@@ -1,4 +1,4 @@
-import CreateScreening from "./CreateScreening.jsx";
+import ScreeningForm from "./ScreeningForm.jsx";
 import { useStaffRead } from "../../session/hooks/useStaffRead.js";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -119,8 +119,8 @@ export default function StaffScreeningList() {
     : "";
   return (
     <section aria-label="Staff screenings" className="screening-list">
-      <CreateScreening
-        onCreated={(created, date) => {
+      <ScreeningForm
+        onSaved={(created, date) => {
           setParams({
             cityId: String(created.city_id),
             screenId: String(created.screen_id),

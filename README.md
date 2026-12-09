@@ -248,4 +248,4 @@ handles existing imported films. Set the private backend MEDIA_STORAGE_DIR to an
 ignored persistent directory. See [setup, commands and verification](docs/POSTER-STORAGE.md).
 Actual Rahti volume/persistence and cache maintenance remain deployment acceptance.
 
-Administrator [screening creation](docs/STAFF-SCHEDULING.md) now supports atomic overlap checks and explicit EEST/EET choices. Requires migration 0022 and the matching backend; safe editing remains #60.
+Administrator [screening creation](docs/STAFF-SCHEDULING.md) now supports atomic overlap checks and explicit EEST/EET choices. Creation and revision-checked editing require the complete migration chain through 0023 and the matching backend.

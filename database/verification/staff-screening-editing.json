@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-09",
+  "branch": "feature/60-screening-editing",
+  "issue": 60,
+  "scope": "Administrator screening editing plus shared create/edit/runtime conflict checks; deletion, recurring schedules and moving booked customers are excluded.",
+  "approved_decision": "Any customer booking history fixes the original screen, including expired/cancelled history. Film/time edits may proceed after allocations expire. A CEO-only screening may move with its allocation intact.",
+  "migration": {
+    "file": "0023_staff_screening_editing.sql",
+    "applied_only_to_disposable_tests": false,
+    "retained_local_database": "User-approved upgrade to 0023 on 2026-12-09; private backup/restored-copy rehearsal and preservation checks passed.",
+    "shared_or_hosted_changes": false,
+    "legacy_revision_baseline": 1,
+    "legacy_new_audit_null": true
+  },
+  "acceptance": {
+    "authorization": "Real API rejects anonymous/cashier/revoked actors, invalid CSRF/origin, forged fields and invalid/missing revisions.",
+    "identity_and_audit": "Screening IDs stay stable. Changed saves increment revision and retain before/after actor/time events; stale saves and no-ops cannot overwrite history.",
+    "allocation_protection": "Shared booking_blocks_place predicate and screen/screening/booking locks block active holds, unpaid, paid and company-secured records. A reviewed guest checkout and edit cannot silently move an allocation.",
+    "customer_history": "Any non-CEO booking fixes the screen; expired history allows film/time editing without changing tickets, deadlines or charged amounts.",
+    "CEO_exception": "CEO-only relocation retains booking/ticket IDs, binds the target designated seat atomically, and preserves ordinary release/deletion/repricing protection.",
+    "overlap": "Shared scheduling lock plus shared interval assertion covers creation, editing and runtime changes. Exact boundaries work; concurrent edit/edit, create/edit and runtime/create conflicts cannot both commit.",
+    "running_runtime": "Runtime extension of a still-occupied screening cannot overlap the next slot; active allocations on running screenings also protect runtime.",
+    "time_policy": "Edits preserve EEST/EET occurrence and reject spring gaps. Legacy seconds require explicit input; reads do not round or mutate stored times.",
+    "customer_integration": "Saved screen and EET showtime appear in real customer browsing and its 200-seat map."
+  },
+  "automated": {
+    "backend": {
+      "command": "npm run test:postgres",
+      "passed": 283,
+      "failed": 0,
+      "skipped": 0
+    },
+    "focused_scheduling": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "staff": {
+      "unit_passed": 47,
+      "component_passed": 79,
+      "component_command": "npm run test:components -- --maxWorkers=1",
+      "lint": "passed",
+      "production_build": "passed"
+    },
+    "note": "Earlier broad runs exposed old migration-count assertions and an incorrect new summer UTC expectation; corrected checks are included in the passing final run. An overlapping UI run timed out at five seconds; the final staff suite ran separately after backend completion. No repository timeout was increased.",
+    "copy_note": "Staff frontend tests/build used a synchronized local temporary copy to avoid intermittent cloud-backed file stalls. The complete backend run used this worktree."
+  },
+  "real_browser": {
+    "data": "Disposable local films/account and PostgreSQL fixtures; real Express and production builds. No provider or shared data.",
+    "steps": [
+      "Create short-film screening on screen 1 (100 seats) at 2030-10-27 03:30 EEST",
+      "Open detail and its revision-loaded edit form",
+      "Move CEO-only screening to screen 2 (200 seats), selecting 03:30 EET",
+      "Observe saved detail with 199/200 seated and 10/10 wheelchair available",
+      "Create neighbouring screening at 05:00 EET",
+      "Attempt edit of first screening to 05:00; receive overlap error and preserve draft while saved detail remains 03:30 EET",
+      "Customer chooses Oulu/200-seat screen/Short film, selects saved 03:30 EET and opens its 200-seat map"
+    ],
+    "database_evidence": {
+      "screening_id": 1,
+      "old_screen": 1,
+      "saved_screen": 2,
+      "old_version": 1,
+      "saved_version": 2,
+      "saved_utc": "2030-10-27T01:30:00Z",
+      "change_events": 1,
+      "CEO_bookings": 1,
+      "CEO_tickets_on_target_designated_seat": 1
+    },
+    "customer_allocations_created": 0
+  },
+  "limitations": [
+    "Actual narrow viewport rendering remains unverified: requested 390px override still reported innerWidth 1280px. Responsive shared CSS is retained; override was reset.",
+    "Invalid legacy local times that cannot round-trip fail closed and need separate data review.",
+    "Privileged external screening writers must follow the scheduling lock and validation contract; this is not a universal exclusion constraint for arbitrary screening SQL.",
+    "The retained local upgrade is recorded below. No shared/CSC migration, Rahti deployment, external provider verification or complete #98 staff integration acceptance is claimed."
+  ],
+  "cleanup": "Own real-browser preview stopped and named disposable browser database removed; isolated test cluster stopped after verification.",
+  "retained_local_upgrade": {
+    "date": "2026-12-09",
+    "database": "rio_dev",
+    "authorized_by_user": true,
+    "applied": ["0023_staff_screening_editing.sql"],
+    "private_backup_restored_and_rehearsed": true,
+    "existing_public_table_fingerprints_preserved": true,
+    "existing_sequences_preserved": true,
+    "old_migration_ledger_preserved": true,
+    "screening_revision_baseline": 1,
+    "historical_update_audit_null": true,
+    "edit_events_invented": 0,
+    "installed_scheduling_functions_triggers_audit_constraint_and_Helsinki_instants_verified": true,
+    "rerun_no_op": true,
+    "counts": {
+      "films": 76,
+      "screenings": 264,
+      "bookings": 272,
+      "tickets": 287,
+      "users": 3
+    },
+    "shared_or_hosted_changes": false
+  }
+}

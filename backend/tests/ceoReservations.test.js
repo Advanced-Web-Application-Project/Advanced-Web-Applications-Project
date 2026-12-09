@@ -339,7 +339,7 @@ test(
               screens[1].id,
               id,
             ]),
-            { code: "P0001" },
+            { code: "P0063" },
           );
           assert.equal(
             (
@@ -711,7 +711,7 @@ test(
                     "SELECT count(*)::int AS count FROM rio_schema_migrations",
                   )
                 ).rows[0].count,
-                conflict ? 1 : 22,
+                conflict ? 1 : 23,
               );
             } finally {
               await rm(directory, { recursive: true, force: true });

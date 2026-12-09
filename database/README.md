@@ -489,3 +489,23 @@ the installed helper distinguishes both autumn occurrences, constraints and the
 film-lock trigger are present, and rerunning was a no-op. Retained counts:
 76 films, 264 screenings, 272 bookings, 287 tickets and 3 users. Shared/CSC and
 hosted databases remain unchanged by this follow-up.
+
+## 0023 — Safe staff screening editing
+
+Adds screening revision and nullable update audit plus `screening_change_events`.
+No existing ID, timestamp, booking, ticket, price or charged amount is rewritten.
+The shared schedule lock and interval assertion coordinate creation, editing and
+film-runtime changes. CEO-only moves retain their booking/ticket IDs and protected
+allocation; any customer history fixes the original screen. Full contract and
+rollout limits: [staff scheduling](../docs/STAFF-SCHEDULING.md).
+
+The user authorized the retained local `rio_dev` upgrade on 9 December 2026.
+A private full backup was restored and migrated first; only 0023 was applied.
+All existing public-table row fingerprints, earlier ledger entries and sequence
+values were preserved. Existing screenings start at revision 1 with null update
+audit, and no edit events were invented. Installed scheduling functions, triggers,
+audit constraints and explicit Helsinki instant interpretation were verified;
+rerunning was a no-op. Retained counts: 76 films, 264 screenings, 272 bookings,
+287 tickets and 3 users. Shared/CSC and hosted targets were not changed.
+Use the complete ordered chain with the matching backend; never rewrite applied
+migrations or reset data.

@@ -130,29 +130,32 @@ test(
               "0020_ticket_confirmations.sql",
               "0021_absolute_checkout_expiry.sql",
               "0022_staff_screening_creation.sql",
+              "0023_staff_screening_editing.sql",
             ],
             previouslyApplied: 0,
           });
           const schema = await inspectDatabase(url);
           assert.deepEqual(schema.missingTables, []);
-          assert.equal(schema.tables.length, 22);
+          assert.equal(schema.tables.length, 23);
           assert.equal(
             schema.constraints.filter((row) => row.type === "f").length,
-            24,
+            27,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "c").length,
-            45,
+            47,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "p").length,
-            22,
+            23,
           );
           assert.deepEqual(
             schema.triggers.map((row) => [row.name, row.enabled]),
             [
               ["films_guard_edit", "O"],
               ["screenings_lock_film", "O"],
+              ["screenings_rebind_ceo", "O"],
+              ["screenings_version", "O"],
               ["trg_ensure_ceo_for_inventory", "O"],
               ["trg_ensure_ceo_for_screening", "O"],
               ["trg_guard_active_ticket_allocation", "O"],
@@ -175,6 +178,8 @@ test(
           assert.deepEqual(
             schema.functions.map((row) => row.name),
             [
+              "advance_screening_version",
+              "assert_screening_slot",
               "booking_blocks_place",
               "booking_blocks_place",
               "ensure_ceo_after_inventory_or_screening",
@@ -185,6 +190,7 @@ test(
               "guard_inventory_place",
               "guard_screen_inventory_capacity",
               "guard_staff_identity",
+              "lock_schedule",
               "lock_screening_film",
               "prevent_ceo_screening_relocation",
               "prevent_ceo_seat_booking",
@@ -194,6 +200,7 @@ test(
               "protect_customer_ticket_history",
               "protect_staff_reservation_history",
               "protect_staff_ticket_history",
+              "rebind_ceo_after_screen_move",
               "require_allocation_isolation",
               "screening_start",
               "staff_reservation_eligible",
@@ -218,7 +225,7 @@ test(
             films:
               "id title metadata_api_id description artwork_url runtime_minutes version updated_at updated_by_user_id updated_by_email poster_media_key poster_source_url staff_managed_text",
             screenings:
-              "id film_id screen_id screening_time start_instant created_at created_by_user_id created_by_email",
+              "id film_id screen_id screening_time start_instant created_at created_by_user_id created_by_email version updated_at updated_by_user_id updated_by_email",
             prices:
               "id category amount_cents version updated_at updated_by_user_id updated_by_email is_current",
             film_change_events:
@@ -357,7 +364,7 @@ test(
           const records = await snapshot();
           assert.deepEqual(await migrate(url), {
             applied: [],
-            previouslyApplied: 22,
+            previouslyApplied: 23,
           });
           assert.deepEqual(await snapshot(), records);
           assert.equal(
@@ -384,7 +391,7 @@ test(
                 "SELECT count(*)::int AS count FROM rio_schema_migrations",
               )
             ).rows[0].count,
-            22,
+            23,
           );
           console.log(
             "Schema evidence: current migrations preserve linked IDs on rerun.",
@@ -400,9 +407,9 @@ test(
           const results = await Promise.all([migrate(url), migrate(url)]);
           assert.equal(
             results.reduce((count, result) => count + result.applied.length, 0),
-            22,
+            23,
           );
-          assert.equal((await inspectDatabase(url)).tables.length, 22);
+          assert.equal((await inspectDatabase(url)).tables.length, 23);
         });
       },
     );

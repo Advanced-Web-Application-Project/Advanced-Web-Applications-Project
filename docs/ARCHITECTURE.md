@@ -130,7 +130,7 @@ RIO/
 └── docs/
 ```
 
-The product backlog requires separate customer and staff websites, deployed separately. `frontend/` and `admin-frontend/` express that boundary and use feature-based organization. The staff session, screening list, occupancy/booking reads, film and price administration, manual reservations and screening creation exist; safe screening editing remains future work. Both applications may use the same backend, with authorization enforced by the backend. A hidden staff route or separate website is not an authorization mechanism.
+The product backlog requires separate customer and staff websites, deployed separately. `frontend/` and `admin-frontend/` express that boundary and use feature-based organization. The staff session, screening list, occupancy/booking reads, film and price administration, manual reservations and screening creation exist; revision-checked screening editing is also implemented. Both applications may use the same backend, with authorization enforced by the backend. A hidden staff route or separate website is not an authorization mechanism.
 
 ## 3. Responsibilities and dependency boundaries
 
@@ -323,10 +323,10 @@ storage package, duplicated film database or browser TMDB dependency was added.
 ## Staff screening creation and exact starts
 
 The screenings feature now owns administrator creation through its scheduling
-service/repository. Per-screen locking serializes overlap checks; existing film
-locks and CEO triggers participate in the transaction. Migration 0022 retains
+service/repository. The shared scheduling lock serializes creation/edit/runtime checks; ordered
+film and ordered screen locks and CEO triggers participate in the transaction. Migration 0022 retains
 wall times and adds an explicit start instant plus nullable creation audit.
 Shared reads and booking rules use `public.screening_start(sc)` so an EEST/EET
 choice survives every layer. Legacy values retain their earlier interpretation.
 See [contracts, limits and deployment compatibility](STAFF-SCHEDULING.md).
-Editing existing screenings remains the next #60 slice.
+Migration 0023 adds revision-checked editing, retained audit events and coordinated runtime checks. See the same scheduling contract.

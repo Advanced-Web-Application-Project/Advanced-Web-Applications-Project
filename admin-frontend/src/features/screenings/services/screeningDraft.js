@@ -4,21 +4,21 @@ const drafts = new WeakMap();
 function store(model) {
   let value = drafts.get(model);
   if (!value) {
-    value = { draft: null };
+    value = { drafts: new Map() };
     drafts.set(model, value);
     model.onSessionChange?.(() => {
-      value.draft = null;
+      value.drafts.clear();
     });
   }
   return value;
 }
-export function readScreeningDraft(model, userId) {
-  const draft = store(model).draft;
+export function readScreeningDraft(model, userId, screeningId = null) {
+  const draft = store(model).drafts.get(screeningId);
   return draft?.userId === userId ? draft : null;
 }
-export function writeScreeningDraft(model, userId, form) {
-  store(model).draft = { userId, form: { ...form } };
+export function writeScreeningDraft(model, userId, form, screeningId = null) {
+  store(model).drafts.set(screeningId, { userId, form: { ...form } });
 }
-export function clearScreeningDraft(model) {
-  store(model).draft = null;
+export function clearScreeningDraft(model, screeningId = null) {
+  store(model).drafts.delete(screeningId);
 }

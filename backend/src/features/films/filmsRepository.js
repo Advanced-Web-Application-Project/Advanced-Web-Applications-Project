@@ -48,6 +48,7 @@ export function createFilmsRepository(pool) {
       await client.query("BEGIN");
       await client.query("SET LOCAL lock_timeout = '5s'");
       await client.query("SET LOCAL statement_timeout = '15s'");
+      await client.query("SELECT public.lock_schedule()");
       const currentActor = await lockAdministrator(client, actor);
       const result = await run(client, currentActor);
       await client.query("COMMIT");
@@ -153,8 +154,7 @@ export function createFilmsRepository(pool) {
           if (!rows[0]) return { status: "not_found" };
           if (rows[0].version !== expectedVersion)
             return { status: "conflict" };
-          // The existing database guard is deliberately conservative until #60
-          // supplies shared runtime + turnaround scheduling locks and checks.
+          // The database runtime guard shares the scheduling lock and interval contract.
           const updated = await client.query(
             `UPDATE public.films SET title=$2,runtime_minutes=$3,description=$4,
                artwork_url=$5,updated_by_user_id=$6,updated_by_email=$7,
@@ -179,6 +179,8 @@ export function createFilmsRepository(pool) {
         });
       } catch (error) {
         if (error.code === "P0014") return { status: "screening_conflict" };
+        if (["55P03", "57014", "40P01", "40001"].includes(error.code))
+          return { status: "conflict" };
         throw error;
       }
     },

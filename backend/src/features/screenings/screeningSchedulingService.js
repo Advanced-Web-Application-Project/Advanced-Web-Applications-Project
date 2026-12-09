@@ -104,6 +104,15 @@ export function parseScreeningCreation(body) {
     startsAt: candidates[body.occurrence === "second" ? 1 : 0],
   };
 }
+function screeningId(value) {
+  if (
+    typeof value !== "string" ||
+    !/^([1-9]\d*)$/.test(value) ||
+    Number(value) > 2147483647
+  )
+    throw bad("screeningId must be a positive integer.");
+  return Number(value);
+}
 export function createScreeningSchedulingService(repository) {
   return {
     timeOptions(query, actor) {
@@ -131,6 +140,44 @@ export function createScreeningSchedulingService(repository) {
           };
         }),
       };
+    },
+    async editDetails(rawId, actor) {
+      requireStaffPermission(actor, "screenings:write");
+      const value = await repository.editDetails(screeningId(rawId));
+      const choices = helsinkiInstants(value.local_start);
+      const requiresTimeReview = Date.parse(value.screening_time) % 60000 !== 0;
+      const comparable = new Date(
+        Math.floor(Date.parse(value.screening_time) / 60000) * 60000,
+      ).toISOString();
+      const index = choices.indexOf(comparable);
+      if (index < 0)
+        throw new StaffAuthError(
+          409,
+          "SCREENING_TIME_UNSUPPORTED",
+          "Review this legacy screening time before editing.",
+        );
+      return {
+        ...value,
+        requires_time_review: requiresTimeReview,
+        occurrence:
+          choices.length === 1 ? null : index === 0 ? "first" : "second",
+      };
+    },
+    async update(rawId, body, actor) {
+      requireStaffPermission(actor, "screenings:write");
+      if (
+        !body ||
+        !Number.isInteger(body.expectedVersion) ||
+        body.expectedVersion < 1 ||
+        body.expectedVersion > 2147483647
+      )
+        throw bad("A valid expected screening version is required.");
+      const { expectedVersion, ...fields } = body;
+      return repository.update(
+        screeningId(rawId),
+        { ...parseScreeningCreation(fields), expectedVersion },
+        actor,
+      );
     },
     async create(body, actor) {
       requireStaffPermission(actor, "screenings:write");
