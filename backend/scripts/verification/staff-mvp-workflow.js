@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createMvpRequest } from "./staff-mvp-client.js";
 import { randomBytes } from "node:crypto";
 import { helsinkiLocalMinute } from "./staff-mvp-fixture.js";
 
@@ -7,29 +8,7 @@ import { helsinkiLocalMinute } from "./staff-mvp-fixture.js";
 export async function verifyStaffMvpWorkflow(fixture, staffOrigin) {
   const examples = [],
     sessions = {};
-  async function request(
-    path,
-    { method = "GET", body, session, headers = {} } = {},
-  ) {
-    const response = await fetch(fixture.apiOrigin + "/api" + path, {
-      method,
-      headers: {
-        Origin: staffOrigin,
-        ...(body ? { "Content-Type": "application/json" } : {}),
-        ...(session
-          ? { Cookie: session.cookie, "X-CSRF-Token": session.csrf }
-          : {}),
-        ...headers,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(10000),
-    });
-    return {
-      status: response.status,
-      body: await response.json(),
-      cookie: response.headers.get("set-cookie")?.split(";")[0],
-    };
-  }
+  const request = createMvpRequest(fixture.apiOrigin, staffOrigin);
   for (const [key, account] of Object.entries(fixture.accounts)) {
     const result = await request("/staff/login", {
       method: "POST",

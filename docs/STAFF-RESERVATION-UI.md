@@ -171,3 +171,13 @@ general cancellation, company/CEO workflows and persistent browser draft recover
 remain separate. Temporary servers, fixture credentials and the disposable
 cluster are removed after verification; retained data/GitHub fields are unchanged.
 See [sanitized evidence](../admin-frontend/verification/staff-reservation-ui.json).
+
+## Current assembled recovery regression — 9 December 2026
+
+The [#98 allocation/recovery milestone](STAFF-MVP-ALLOCATION-RECOVERY.md) rechecked
+the current built UI against real Express/PostgreSQL: the real committed JSON
+response was truncated, the UI retained its pending request, an expired fixture
+session required sign-in, and explicit retry recovered the original booking.
+The gateway verified the same body/private key without logging either; SQL
+verified unchanged ticket IDs, charges, actor and deadline. This is local fault
+injection, not a provider failure, deployed result or persistent draft recovery.

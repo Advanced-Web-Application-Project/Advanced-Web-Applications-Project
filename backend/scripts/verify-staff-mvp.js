@@ -26,7 +26,7 @@ async function shutdown() {
 try {
   if (process.argv.length > 2)
     throw new DatabaseCommandError(
-      "This verifier accepts no arguments. Configure only the explicit isolated TEST_DATABASE_URL and RIO_DATABASE_MODE.",
+      "This verifier accepts no arguments. Configure TEST_DATABASE_URL and RIO_DATABASE_MODE for an isolated local cluster.",
     );
   let apiOrigin;
   const requests = [];
@@ -49,6 +49,12 @@ try {
     customerOrigin: customer.origin,
   });
   apiOrigin = fixture.apiOrigin;
+  if (process.env.RIO_STAFF_MVP_DROP_RESPONSE === "1") {
+    staff.dropNextReservationResponse();
+    console.log(
+      "Fixture-only fault armed: the next successful staff reservation JSON body will be truncated after commit.",
+    );
+  }
   const folder = new URL(
     `../../.local/verification/${fixture.database}/`,
     import.meta.url,
@@ -78,7 +84,8 @@ try {
   const saveRequests = async () =>
     writeFile(
       new URL("requests.json", folder),
-      JSON.stringify(requests, null, 2) + "\n",
+      JSON.stringify({ requests, fault: staff.faultEvidence() }, null, 2) +
+        "\n",
       { mode: 0o600 },
     );
   const exit = () => {

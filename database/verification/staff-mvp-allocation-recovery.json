@@ -1,0 +1,231 @@
+{
+  "date": "2026-12-09",
+  "issue": 98,
+  "status": "Allocation/recovery milestone verified locally; #98 remains open",
+  "applicationBase": "95df985eb594e17c3f3d5a4aa5aac4f42619b3aa",
+  "schema": "Existing migrations through 0023; no migration added or retained database altered",
+  "http": {
+    "verifiedAt": "2026-12-09T17:05:27.558Z",
+    "scope": "Real overlapping HTTP/Express/PostgreSQL mutations and committed-response fault; browser verification recorded separately",
+    "examples": [
+      {
+        "kind": "same place",
+        "city": "Oulu",
+        "capacity": 100,
+        "screeningId": 6,
+        "bothRequestsObservedWaiting": true,
+        "statuses": [201, 409],
+        "committedBookings": 1,
+        "committedTickets": 1,
+        "customerAndStaffAvailability": {
+          "seated": 98,
+          "wheelchair": 10
+        }
+      },
+      {
+        "kind": "new internal gap",
+        "city": "Oulu",
+        "capacity": 100,
+        "screeningId": 7,
+        "bothRequestsObservedWaiting": true,
+        "statuses": [201, 409],
+        "committedBookings": 1,
+        "committedTickets": 1,
+        "customerAndStaffAvailability": {
+          "seated": 98,
+          "wheelchair": 10
+        }
+      },
+      {
+        "kind": "same place",
+        "city": "Tampere",
+        "capacity": 200,
+        "screeningId": 8,
+        "bothRequestsObservedWaiting": true,
+        "statuses": [201, 409],
+        "committedBookings": 1,
+        "committedTickets": 1,
+        "customerAndStaffAvailability": {
+          "seated": 198,
+          "wheelchair": 10
+        }
+      },
+      {
+        "kind": "new internal gap",
+        "city": "Tampere",
+        "capacity": 200,
+        "screeningId": 9,
+        "bothRequestsObservedWaiting": true,
+        "statuses": [201, 409],
+        "committedBookings": 1,
+        "committedTickets": 1,
+        "customerAndStaffAvailability": {
+          "seated": 198,
+          "wheelchair": 10
+        }
+      },
+      {
+        "kind": "stale availability",
+        "screeningId": 10,
+        "rejectionStatus": 409,
+        "noPartialWrites": true,
+        "explicitNewQuoteAndConfirmation": true,
+        "customerAndStaffAvailability": {
+          "seated": 97,
+          "wheelchair": 10
+        }
+      },
+      {
+        "kind": "staff stale price",
+        "screeningId": 11,
+        "code": "QUOTE_CHANGED",
+        "noPartialWrites": true,
+        "explicitNewQuoteAndConfirmation": true,
+        "customerAndStaffAvailability": {
+          "seated": 98,
+          "wheelchair": 9
+        }
+      },
+      {
+        "kind": "committed response loss and session recovery",
+        "screeningId": 12,
+        "bookingId": 27,
+        "realResponseDropped": true,
+        "expiredAndLoggedOutSessionRejected": true,
+        "signInDidNotReplay": true,
+        "explicitRetryReturnedOriginal": true,
+        "storedSnapshotUnchanged": true,
+        "droppedCommittedResponses": 1,
+        "matchedRetries": 1,
+        "customerAndStaffAvailability": {
+          "seated": 98,
+          "wheelchair": 9
+        }
+      }
+    ]
+  },
+  "browser": {
+    "environment": "Current built staff/customer apps, independent loopback gateways, actual Express sessions/CSRF and disposable PostgreSQL 18",
+    "fault": "After real commit, the gateway returned only the start of the actual 201 JSON body; not a fake provider response",
+    "actor": "Generated Oulu cashier",
+    "screeningId": 1,
+    "capacity": 100,
+    "bookingId": 9,
+    "places": ["Seat 3 adult", "W1 child"],
+    "totalCents": 1800,
+    "helsinkiShowtime": "2026-12-11T12:00:00+02:00",
+    "storedDeadline": "2026-12-11T10:00:00+02:00",
+    "observations": [
+      "Recover reservation view warned places may already be reserved and withheld independent new confirmation",
+      "Expiring only the generated cashier session forced sign-in on explicit retry",
+      "Same cashier returned to the pending recovery; Check session did not replay a reservation",
+      "Explicit same-request retry returned Reservation 9 and saved details showed one unpaid reservation",
+      "Customer map marked seat 3 and W1 unavailable with aria-disabled=true; 97/100 seated and 8/10 wheelchair available",
+      "Cashier signed out through the UI"
+    ],
+    "reservationMutations": [
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/reservations",
+        "status": 201,
+        "responseDropped": true
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/reservations",
+        "status": 401
+      },
+      {
+        "app": "staff",
+        "method": "POST",
+        "path": "/api/staff/reservations",
+        "status": 201
+      }
+    ],
+    "faultEvidence": {
+      "droppedCommittedResponses": 1,
+      "matchedRetries": 1
+    },
+    "signInAndSessionCheckDidNotReplay": true,
+    "databaseSnapshotBefore": [
+      {
+        "id": 9,
+        "status": "reserved",
+        "staff_actor_user_id": 2,
+        "staff_expires_at": "2026-12-11T10:00:00+02:00",
+        "ticket_id": 13,
+        "seat_id": 3,
+        "ticket_category": "adult",
+        "amount_charged": 1200
+      },
+      {
+        "id": 9,
+        "status": "reserved",
+        "staff_actor_user_id": 2,
+        "staff_expires_at": "2026-12-11T10:00:00+02:00",
+        "ticket_id": 14,
+        "seat_id": 101,
+        "ticket_category": "child",
+        "amount_charged": 600
+      }
+    ],
+    "databaseSnapshotAfter": [
+      {
+        "id": 9,
+        "status": "reserved",
+        "staff_actor_user_id": 2,
+        "staff_expires_at": "2026-12-11T10:00:00+02:00",
+        "ticket_id": 13,
+        "seat_id": 3,
+        "ticket_category": "adult",
+        "amount_charged": 1200
+      },
+      {
+        "id": 9,
+        "status": "reserved",
+        "staff_actor_user_id": 2,
+        "staff_expires_at": "2026-12-11T10:00:00+02:00",
+        "ticket_id": 14,
+        "seat_id": 101,
+        "ticket_category": "child",
+        "amount_charged": 600
+      }
+    ],
+    "snapshotsIdentical": true,
+    "cleanup": {
+      "generatedDatabaseRemoved": true,
+      "privateAccessFileRemoved": true,
+      "retainedLocalDataModified": false
+    }
+  },
+  "checks": {
+    "fullBackend": {
+      "command": "npm run test:postgres",
+      "tests": 285,
+      "passed": 285,
+      "failed": 0,
+      "skipped": 0
+    },
+    "focusedFinalReport": {
+      "tests": 2,
+      "passed": 2,
+      "skipped": 0
+    },
+    "staffSessionAndReservationModels": {
+      "command": "node --test tests/reservation.test.js tests/session.test.js",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "kind": "Mocked transport/model tests, separate from real browser/HTTP evidence"
+    },
+    "frontendScope": "No frontend source or dependency changes. Current builds and preceding full app checks were reused; selected model tests reran."
+  },
+  "limitations": [
+    "Customer competitors are real guest checkout holds; customer account integration is not added here",
+    "Fixture-paid states are simulated, no Stripe/SMTP/TMDB or deployed verification claimed",
+    "Remaining assembled permission/input/scheduling failure and state matrix plus full keyboard/responsive/empty/error audit",
+    "Fresh-context third-party-blocked poster/upload/reservation and media replacement/recovery remain; Rahti/CI remain #47/#67"
+  ]
+}

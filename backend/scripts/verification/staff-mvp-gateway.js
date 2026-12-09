@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 const mime = {
@@ -18,6 +19,9 @@ export async function startMvpGateway({
   getApiOrigin,
   onRequest = () => {},
 }) {
+  let armed = false,
+    droppedFingerprint = null;
+  const fault = { droppedCommittedResponses: 0, matchedRetries: 0 };
   const root = resolve(directory);
   await readFile(resolve(root, "index.html"));
   const server = http.createServer(async (req, res) => {
@@ -30,6 +34,15 @@ export async function startMvpGateway({
         res.end();
         return;
       }
+      const reservation =
+        req.method === "POST" && path === "/api/staff/reservations";
+      const fingerprint =
+        reservation && (armed || droppedFingerprint)
+          ? createHash("sha256").update(
+              String(req.headers["idempotency-key"] ?? ""),
+            )
+          : null;
+      if (fingerprint) req.on("data", (chunk) => fingerprint.update(chunk));
       const upstream = new URL(req.url, origin);
       const proxy = http.request(
         {
@@ -40,6 +53,37 @@ export async function startMvpGateway({
           headers: req.headers,
         },
         (response) => {
+          const digest = fingerprint?.digest("hex");
+          if (reservation && response.statusCode === 201 && armed) {
+            armed = false;
+            droppedFingerprint = digest;
+            const chunks = [];
+            response.on("data", (chunk) => chunks.push(chunk));
+            response.once("end", () => {
+              fault.droppedCommittedResponses++;
+              onRequest({
+                method: req.method,
+                path,
+                status: 201,
+                responseDropped: true,
+              });
+              // Send only the beginning of the actual committed JSON. Unlike a
+              // pre-header socket close, this cannot be hidden by a browser's
+              // transport retry. The app receives an unverified success body.
+              res.writeHead(201, {
+                "Content-Type": "application/json",
+                "Cache-Control": "no-store",
+              });
+              res.end(Buffer.concat(chunks).subarray(0, 16));
+            });
+            return;
+          }
+          if (
+            reservation &&
+            response.statusCode === 201 &&
+            droppedFingerprint === digest
+          )
+            fault.matchedRetries++;
           res.writeHead(response.statusCode, {
             ...response.headers,
             "cache-control": "no-store",
@@ -90,6 +134,12 @@ export async function startMvpGateway({
   });
   return {
     origin: `http://127.0.0.1:${server.address().port}`,
+    // Explicit fixture-only fault. Forward the real mutation; drop its committed
+    // response, never invent a provider/API success or change application rules.
+    dropNextReservationResponse: () => {
+      armed = true;
+    },
+    faultEvidence: () => ({ ...fault }),
     close: () =>
       new Promise((resolve) => {
         server.closeAllConnections();
