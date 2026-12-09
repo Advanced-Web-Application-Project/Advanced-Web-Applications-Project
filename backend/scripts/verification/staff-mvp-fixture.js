@@ -219,6 +219,7 @@ export async function createStaffMvpFixture({
       database,
       databaseUrl: target.databaseUrl,
       apiOrigin: `http://127.0.0.1:${runtime.server.address().port}`,
+      customerOrigin,
       accounts,
       scenarios,
       pool,

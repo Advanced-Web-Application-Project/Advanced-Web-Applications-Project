@@ -6,6 +6,7 @@ import {
   validateMvpTestSource,
   helsinkiLocalMinute,
 } from "../scripts/verification/staff-mvp-fixture.js";
+import { verifyStaffMvpRecovery } from "../scripts/verification/staff-mvp-recovery.js";
 import { verifyStaffMvpWorkflow } from "../scripts/verification/staff-mvp-workflow.js";
 
 test("staff MVP fixture refuses shared/unapproved targets before connecting", () => {
@@ -39,7 +40,7 @@ test("staff MVP fixture refuses shared/unapproved targets before connecting", ()
 });
 
 test(
-  "assembled administrator, both city cashiers and customer data use real shared services",
+  "assembled operations, simultaneous staff/customer allocation and reservation recovery",
   { skip: !process.env.TEST_DATABASE_URL, timeout: 60000 },
   async (t) => {
     const staffOrigin = "http://127.0.0.1:5174",
@@ -54,6 +55,16 @@ test(
     assert.equal(
       report.examples.filter((e) => e.workflow === "cashier").length,
       2,
+    );
+    report.allocationAndRecovery = await verifyStaffMvpRecovery(
+      fixture,
+      staffOrigin,
+    );
+    assert.equal(report.allocationAndRecovery.examples.length, 7);
+    report.scope =
+      "Local #98 operations plus allocation/recovery acceptance; real HTTP/Express/PostgreSQL. Browser evidence is separate.";
+    report.deferred = report.deferred.filter(
+      (item) => !item.startsWith("Simultaneous cross-channel"),
     );
     if (process.env.RIO_STAFF_MVP_EVIDENCE)
       await writeFile(

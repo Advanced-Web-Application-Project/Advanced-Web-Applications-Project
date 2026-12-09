@@ -23,6 +23,11 @@ cashier administrator writes, anonymous booking reads, idempotent reservations,
 stale customer quote rejection without allocation, guest hold retry and owned
 release. These focused checks do not constitute the entire #98 security audit.
 
+The next [allocation/recovery milestone](STAFF-MVP-ALLOCATION-RECOVERY.md) now
+adds real overlapping requests on both capacities and browser recovery after a
+truncated committed response plus session expiry. Its evidence is separate from
+the first operational run above. No allocator, migration or application UI changed.
+
 ## Repeatable isolated setup
 
 Use PostgreSQL 18 on loopback with a local role allowed to create databases.
@@ -134,8 +139,9 @@ to avoid local resource contention.
 
 ## Still required before closing #98
 
-- Assembled simultaneous staff/customer allocation and newly-created-gap races;
-  full stale-state, authorization, session-expiry and failure/retry acceptance.
+- Complete the remaining assembled authorization/input/scheduling-failure and
+  booking-state matrix. Allocation races, stale availability/price, committed-response
+  recovery, session expiry and logout now have the linked local evidence.
 - Full keyboard, empty-state and responsive audit across the selected workflows.
   The user confirmed narrow-screen #60 editing, which is separate manual evidence.
 - Fresh browser context with third-party hosts blocked: retained own-media
