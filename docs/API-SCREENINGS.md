@@ -1,7 +1,8 @@
 # Screening read API
 
 Implemented by #53. Existing city and film filters are retained; screen filtering
-and the `film_id` response field are additive. No schema migration is required.
+and the `film_id` response field were additive without a migration at that milestone.
+The current shared instant reader requires migration 0022; see below.
 
 ## Request
 
@@ -68,19 +69,17 @@ combination. A valid city's screen and another city's `cityId` cannot match.
 
 ## Timestamp interpretation
 
-The existing schema stores `screening_time` as `timestamp without time zone`.
-M0 fixture values represent Europe/Helsinki wall time. Continue running the
-current development backend with `TZ=Europe/Helsinki`; the existing PostgreSQL
-parser then produces the ISO UTC string returned by Express. For example,
-14 November 2026 at 18:00 Helsinki is `2026-11-14T16:00:00.000Z`.
+The API returns exact ISO UTC instants using `public.screening_start(sc)`.
+Migration 0022 adds `start_instant` for explicit staff-created occurrences while
+retaining `screening_time` as Helsinki wall time. Legacy null instants fall back
+to the previous PostgreSQL `AT TIME ZONE 'Europe/Helsinki'` interpretation.
+No historical timestamp or ID is rewritten. Ordering uses the effective instant.
 
-The current customer interface formats these instants explicitly in
-`Europe/Helsinki`, rather than using the browser's default timezone. Winter and
-summer offsets are covered by tests. No timestamp field was renamed, reformatted
-or migrated here. A different process timezone or differently interpreted legacy
-data can still produce incorrect instants; production adoption and a timezone-
-aware storage migration need a separately agreed change. This endpoint does not
-resolve ambiguous/nonexistent local times at daylight-saving transitions.
+The customer interface formats showtimes in `Europe/Helsinki` and includes
+EEST/EET, distinguishing both occurrences of an autumn 03:30. This reader no
+longer relies on the Node process timezone for screening timestamp parsing.
+See [staff scheduling](STAFF-SCHEDULING.md) for spring-gap rejection, explicit
+autumn choice, legacy ambiguity limits and compatible migration/backend rollout.
 
 ## Implementation and verification
 

@@ -1,0 +1,110 @@
+{
+  "date": "2026-12-09",
+  "branch": "feature/60-screening-scheduling",
+  "issue": 60,
+  "scope": "Administrator screening creation; safe editing of existing screenings remains incomplete.",
+  "environment": "Local Express/PostgreSQL 18 with disposable fixtures; production Vite builds in local verification copies. No retained/shared database migration or hosted verification.",
+  "migration": "0022_staff_screening_creation.sql",
+  "acceptance": {
+    "administrator_authorization": "Real HTTP rejects anonymous, cashier, revoked actor, invalid CSRF and foreign origin without allocation.",
+    "server_owned_data": "Real HTTP validates city/screen, film revision, positive runtime, future start and complete inventory; rejects forged actor/runtime/instant.",
+    "overlap": "PostgreSQL tests verify runtime plus 30 minutes, both insertion orders, exact boundary, concurrent different-film creation and runtime-edit race.",
+    "initial_availability": "Both capacities verified: 99/100 and 199/200 plus ten wheelchair spaces; existing CEO trigger commits atomically.",
+    "helsinki_choice": "Normal dates resolve automatically; spring gaps rejected; repeated hour requires explicit EEST/EET. Both exact starts survive staff/customer reads, quotes and stored reservation expiry.",
+    "retention": "Migration tests preserve existing records; explicit new instant must match wall time; legacy fields remain null and retain previous PostgreSQL interpretation.",
+    "draft_recovery": "Component and unit tests preserve same-account unsaved fields through recheck/remount and clear drafts on session/account change.",
+    "customer_integration": "Real browser showed both new zoned showtimes in the customer flow, selected EET and opened its seat map."
+  },
+  "automated": {
+    "backend": {
+      "command": "npm run test:postgres",
+      "passed": 274,
+      "failed": 0,
+      "skipped": 0,
+      "database": "Disposable local test databases only"
+    },
+    "focused_scheduling": {
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "staff": {
+      "unit_passed": 46,
+      "component_passed": 74,
+      "lint": "passed",
+      "production_build": "passed"
+    },
+    "customer": {
+      "unit_passed": 29,
+      "component_passed": 113,
+      "lint": "passed",
+      "production_build": "passed"
+    },
+    "runner_note": "Concurrent broad UI runs timed out at the default five seconds; complete component suites passed when rerun separately with --maxWorkers=1. No test timeout or application behaviour was changed to obtain this result.",
+    "verification_copy_note": "Frontend suites/builds used complete local temporary copies because cloud-backed source reads intermittently stalled. Changed frontend source was synchronized with the worktree; backend full suite ran from the worktree."
+  },
+  "real_browser": {
+    "steps": [
+      "Sign in as disposable administrator",
+      "Create short-film screening at 2030-10-27 03:30 EEST",
+      "Open actual created detail; 99/100 and 10/10 wheelchair available",
+      "Retry same occurrence; receive overlap error and retain form fields",
+      "Choose EET; create second non-overlapping screening",
+      "Customer selects matching city/screen/film and sees both zoned showtimes",
+      "Select EET and open seat map"
+    ],
+    "stored_records": [
+      {
+        "id": 1,
+        "helsinki_wall": "2030-10-27 03:30",
+        "start_instant": "2030-10-27T00:30:00Z",
+        "audit_complete": true,
+        "ceo_bookings": 1,
+        "ceo_tickets": 1
+      },
+      {
+        "id": 2,
+        "helsinki_wall": "2030-10-27 03:30",
+        "start_instant": "2030-10-27T01:30:00Z",
+        "audit_complete": true,
+        "ceo_bookings": 1,
+        "ceo_tickets": 1
+      }
+    ],
+    "film_runtime_minutes": 20,
+    "turnaround_minutes": 30,
+    "customer_allocations_created": 0,
+    "fixture_note": "Generated disposable films and account, local bundled placeholder images; no actual cinema programme or provider request."
+  },
+  "limitations": [
+    "Existing screening editing, active-allocation protection and the CEO-only edit exception remain the next #60 slice.",
+    "Legacy ambiguous wall times cannot reveal their originally intended occurrence; no historical instant is invented.",
+    "An existing unknown runtime conservatively blocks potentially conflicting creation; repair with future screenings needs the safe-edit slice.",
+    "Atomic overlap enforcement is the application-service locking contract; arbitrary external SQL must follow it.",
+    "Narrow viewport override did not take effect in the browser tool. Responsive CSS exists; actual mobile rendering remains unverified.",
+    "No deployed Rahti, cookie/ingress, SMTP or payment-provider verification is claimed.",
+    "The retained local database was subsequently upgraded with user approval; shared/CSC environments remain unchanged. Matching readers are required when deploying or rolling back after explicit autumn-occurrence creations."
+  ],
+  "cleanup": "Own browser preview stopped; named disposable browser database removed; isolated test PostgreSQL cluster stopped.",
+  "retained_local_upgrade": {
+    "date": "2026-12-09",
+    "database": "rio_dev",
+    "authorized_by_user": true,
+    "applied": ["0022_staff_screening_creation.sql"],
+    "private_backup_restored_and_rehearsed": true,
+    "existing_public_table_fingerprints_preserved": true,
+    "sequences_preserved": true,
+    "old_migration_ledger_preserved": true,
+    "historical_new_fields_remain_null": true,
+    "installed_time_helper_constraints_and_lock_trigger_verified": true,
+    "rerun_no_op": true,
+    "counts": {
+      "films": 76,
+      "screenings": 264,
+      "bookings": 272,
+      "tickets": 287,
+      "users": 3
+    },
+    "shared_or_hosted_changes": false
+  }
+}

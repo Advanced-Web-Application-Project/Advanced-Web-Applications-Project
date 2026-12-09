@@ -93,5 +93,6 @@ export function formatShowtime(value) {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
+    timeZoneName: "short",
   }).format(new Date(value));
 }

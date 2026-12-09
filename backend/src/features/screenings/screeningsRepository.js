@@ -16,7 +16,7 @@ export function createScreeningsRepository(pool) {
       const result = await pool.query(
         `
         SELECT screenings.id,
-               screenings.screening_time,
+               public.screening_start(screenings) AS screening_time,
                screenings.film_id,
                films.title AS film_title,
                screens.id AS screen_id,
@@ -27,7 +27,7 @@ export function createScreeningsRepository(pool) {
         JOIN screens ON screenings.screen_id = screens.id
         JOIN cities ON screens.city_id = cities.id
         ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
-        ORDER BY screenings.screening_time ASC, screenings.id ASC
+        ORDER BY public.screening_start(screenings) ASC, screenings.id ASC
       `,
         parameters,
       );

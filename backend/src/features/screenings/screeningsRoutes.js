@@ -1,3 +1,5 @@
+import { createScreeningSchedulingService } from "./screeningSchedulingService.js";
+import { createScreeningSchedulingRepository } from "./screeningSchedulingRepository.js";
 import { createSeatsRepository } from "../seats/seatsRepository.js";
 import { createStaffScreeningsRepository } from "./staffScreeningsRepository.js";
 import { createStaffScreeningsService } from "./staffScreeningsService.js";
@@ -8,6 +10,9 @@ import { createScreeningsService } from "./screeningsService.js";
 import { createScreeningsController } from "./screeningsController.js";
 
 export function registerScreeningRoutes(app, pool, staffAuth) {
+  const scheduling = createScreeningSchedulingService(
+    createScreeningSchedulingRepository(pool),
+  );
   const repository = createScreeningsRepository(pool);
   const service = createScreeningsService(repository);
   const controller = createScreeningsController(service);
@@ -17,7 +22,21 @@ export function registerScreeningRoutes(app, pool, staffAuth) {
     createCinemasRepository(pool),
     createSeatsRepository(pool),
   );
-  const staffController = createStaffScreeningsController(staffService);
+  const staffController = createStaffScreeningsController(
+    staffService,
+    scheduling,
+  );
+  app.get(
+    "/api/staff/screening-time-options",
+    ...staffAuth.requireSession,
+    staffController.timeOptions,
+  );
+  app.post(
+    "/api/staff/screenings",
+    ...staffAuth.requireSession,
+    staffAuth.requireCsrf,
+    staffController.create,
+  );
   app.get(
     "/api/staff/screenings/:screeningId",
     ...staffAuth.requireSession,

@@ -116,6 +116,7 @@ test(
         "0019_customer_reservation_payments.sql",
         "0020_ticket_confirmations.sql",
         "0021_absolute_checkout_expiry.sql",
+        "0022_staff_screening_creation.sql",
       ],
     });
     const after = await snapshot();
@@ -133,6 +134,16 @@ test(
           assert.equal(booking[key], null);
           delete booking[key];
         }
+    for (const screening of after.screenings)
+      for (const field of [
+        "start_instant",
+        "created_at",
+        "created_by_user_id",
+        "created_by_email",
+      ]) {
+        assert.equal(screening[field], null);
+        delete screening[field];
+      }
     assert.deepEqual(after, before);
     assert.equal(
       (
@@ -144,7 +155,7 @@ test(
       1357,
     );
     assert.deepEqual(await migrateDatabase(target), {
-      previouslyApplied: 21,
+      previouslyApplied: 22,
       applied: [],
     });
   },

@@ -69,10 +69,10 @@ export function createBookingsRepository(pool) {
       return (
         await pool.query(
           `SELECT b.id AS booking_id,b.booking_type,b.status,b.expiry_time,
-        sc.screening_time,f.title AS film_title,ARRAY_AGG(t.seat_id ORDER BY t.id) AS seat_id
+        public.screening_start(sc) AS screening_time,f.title AS film_title,ARRAY_AGG(t.seat_id ORDER BY t.id) AS seat_id
         FROM bookings b JOIN screenings sc ON sc.id=b.screening_id JOIN screens s ON s.id=sc.screen_id JOIN films f ON f.id=sc.film_id
         LEFT JOIN tickets t ON t.booking_id=b.id ${conditions.length ? "WHERE " + conditions.join(" AND ") : ""}
-        GROUP BY b.id,sc.screening_time,f.title ORDER BY b.id DESC`,
+        GROUP BY b.id,sc.id,f.title ORDER BY b.id DESC`,
           parameters,
         )
       ).rows;
@@ -157,9 +157,9 @@ export function createBookingsRepository(pool) {
               (
                 await client.query(
                   `WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS as_of)
-              SELECT sc.screening_time AT TIME ZONE 'Europe/Helsinki' AS starts_at,
-                (sc.screening_time AT TIME ZONE 'Europe/Helsinki')-interval '2 hours' AS expires_at,
-                public.staff_reservation_eligible(sc.screening_time AT TIME ZONE 'Europe/Helsinki',clock.as_of) AS eligible,
+              SELECT public.screening_start(sc) AS starts_at,
+                (public.screening_start(sc))-interval '2 hours' AS expires_at,
+                public.staff_reservation_eligible(public.screening_start(sc),clock.as_of) AS eligible,
                 clock.as_of,s.city_id,c.name AS city_name,f.title AS film_title
               FROM screenings sc JOIN screens s ON s.id=sc.screen_id
               JOIN cities c ON c.id=s.city_id JOIN films f ON f.id=sc.film_id CROSS JOIN clock
@@ -187,9 +187,9 @@ export function createBookingsRepository(pool) {
               INSERT INTO bookings(screening_id,guest_email,status,booking_time,expiry_time,
                 ${ownerColumn},${prefix}_created_at,${prefix}_expires_at,${prefix}_request_key_hash,${prefix}_request_fingerprint,${prefix}_quote_snapshot)
               SELECT sc.id,$2,'reserved',clock.now AT TIME ZONE 'Europe/Helsinki',
-                ((sc.screening_time AT TIME ZONE 'Europe/Helsinki')-interval '2 hours') AT TIME ZONE 'Europe/Helsinki',
-                $3,clock.now,(sc.screening_time AT TIME ZONE 'Europe/Helsinki')-interval '2 hours',$4,$5,$6::jsonb
-              FROM screenings sc CROSS JOIN clock WHERE sc.id=$1 AND public.staff_reservation_eligible(sc.screening_time AT TIME ZONE 'Europe/Helsinki',clock.now)
+                ((public.screening_start(sc))-interval '2 hours') AT TIME ZONE 'Europe/Helsinki',
+                $3,clock.now,(public.screening_start(sc))-interval '2 hours',$4,$5,$6::jsonb
+              FROM screenings sc CROSS JOIN clock WHERE sc.id=$1 AND public.staff_reservation_eligible(public.screening_start(sc),clock.now)
               RETURNING *`,
                   [
                     request.screeningId,
@@ -247,7 +247,7 @@ export function createBookingsRepository(pool) {
             return (
               await client.query(
                 `SELECT f.title AS film_title,c.name AS city_name,
-              s.capacity,sc.screening_time AT TIME ZONE 'Europe/Helsinki' AS starts_at,
+              s.capacity,public.screening_start(sc) AS starts_at,
               (SELECT jsonb_agg(jsonb_build_object('seatId',t.seat_id,'category',t.ticket_category,
                 'amountCharged',t.amount_charged,'label',seat.display_label,'wheelchair',seat.is_wheelchair)
                 ORDER BY t.id) FROM tickets t JOIN seats seat ON seat.id=t.seat_id WHERE t.booking_id=b.id) AS tickets
@@ -280,8 +280,8 @@ export function createBookingsRepository(pool) {
             return (
               (
                 await client.query(
-                  `SELECT id,screen_id,film_id,screening_time,screening_time > statement_timestamp() AT TIME ZONE 'Europe/Helsinki' AS is_future
-              FROM screenings WHERE id=$1 AND screen_id=$2 FOR NO KEY UPDATE`,
+                  `SELECT sc.id,sc.screen_id,sc.film_id,public.screening_start(sc) AS screening_time,public.screening_start(sc)>statement_timestamp() AS is_future
+              FROM screenings sc WHERE sc.id=$1 AND sc.screen_id=$2 FOR NO KEY UPDATE`,
                   [id, reference.screen_id],
                 )
               ).rows[0] ?? null

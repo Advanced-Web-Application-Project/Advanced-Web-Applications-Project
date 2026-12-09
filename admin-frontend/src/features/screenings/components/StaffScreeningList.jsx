@@ -1,3 +1,4 @@
+import CreateScreening from "./CreateScreening.jsx";
 import { useStaffRead } from "../../session/hooks/useStaffRead.js";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -118,6 +119,26 @@ export default function StaffScreeningList() {
     : "";
   return (
     <section aria-label="Staff screenings" className="screening-list">
+      <CreateScreening
+        onCreated={(created, date) => {
+          setParams({
+            cityId: String(created.city_id),
+            screenId: String(created.screen_id),
+            dateFrom: date,
+            dateTo: date,
+          });
+          refresh();
+        }}
+        onReview={(form) => {
+          setParams({
+            cityId: form.cityId,
+            screenId: form.screenId,
+            dateFrom: form.localStart.slice(0, 10),
+            dateTo: form.localStart.slice(0, 10),
+          });
+          refresh();
+        }}
+      />
       <div className="list-toolbar">
         <p className="hint">
           Availability is a snapshot. Viewing this list does not reserve places.

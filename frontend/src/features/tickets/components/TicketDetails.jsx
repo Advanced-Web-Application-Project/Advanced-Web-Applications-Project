@@ -1,3 +1,4 @@
+import { helsinkiDateTime } from "../../../shared/utils/helsinkiDateTime.js";
 export default function TicketDetails({ data }) {
   return (
     <div className="printable-ticket">
@@ -12,14 +13,7 @@ export default function TicketDetails({ data }) {
         </p>
       )}
       {data.visit?.startsAt && (
-        <p>
-          {new Intl.DateTimeFormat("en-GB", {
-            timeZone: "Europe/Helsinki",
-            dateStyle: "medium",
-            timeStyle: "short",
-          }).format(new Date(data.visit.startsAt))}{" "}
-          (Helsinki)
-        </p>
+        <p>{helsinkiDateTime(data.visit.startsAt)} (Helsinki)</p>
       )}
       <p>
         Status: <strong>Paid</strong>

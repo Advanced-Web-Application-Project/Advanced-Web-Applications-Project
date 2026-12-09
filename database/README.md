@@ -473,3 +473,19 @@ Migration0021_absolute_checkout_expiry.sql adds paired absolute guest hold insta
 and extends the existing occupancy/overlap guards. Existing records are not
 backfilled or re-timed. The user authorized the retained rio_dev upgrade to0021 on 7 December 2026. Its private backup restored and migrated first; all existing records, sequence values, payment/email history and earlier ledger entries were preserved. New fields stayed null for existing rows and the rerun was a no-op. Installed-schema read-only DST checks passed; shared/CSC databases remain untouched. See
 [expiry setup and rollout boundaries](../docs/CHECKOUT-EXPIRY.md).
+
+## 0022 — Staff screening creation
+
+Adds explicit screening start instants and nullable creation audit without
+rewriting legacy rows. All effective-time consumers use the shared
+`public.screening_start(sc)` helper. Existing CEO allocation remains atomic.
+See [scheduling contract and rollout compatibility](../docs/STAFF-SCHEDULING.md)
+and [isolated verification](verification/staff-screening-creation.json).
+The user authorized the retained local `rio_dev` upgrade on 9 December 2026.
+A private full backup was restored and migrated first. Only 0022 was applied;
+all existing public-table row fingerprints, sequence values and earlier ledger
+entries were preserved. Existing screenings retain null new instant/audit fields,
+the installed helper distinguishes both autumn occurrences, constraints and the
+film-lock trigger are present, and rerunning was a no-op. Retained counts:
+76 films, 264 screenings, 272 bookings, 287 tickets and 3 users. Shared/CSC and
+hosted databases remain unchanged by this follow-up.

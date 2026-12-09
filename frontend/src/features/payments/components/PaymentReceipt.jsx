@@ -1,3 +1,4 @@
+import { helsinkiDateTime } from "../../../shared/utils/helsinkiDateTime.js";
 import TicketDetails from "../../tickets/components/TicketDetails.jsx";
 import ReceiptActions from "../../tickets/components/ReceiptActions.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -136,14 +137,7 @@ export default function PaymentReceipt({
                 </p>
               )}
               {data.visit?.startsAt && (
-                <p>
-                  {new Intl.DateTimeFormat("en-GB", {
-                    timeZone: "Europe/Helsinki",
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(new Date(data.visit.startsAt))}{" "}
-                  (Helsinki)
-                </p>
+                <p>{helsinkiDateTime(data.visit.startsAt)} (Helsinki)</p>
               )}
               <p>
                 Total:{" "}

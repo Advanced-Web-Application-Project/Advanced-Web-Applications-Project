@@ -31,12 +31,12 @@ store is introduced. A current server-branded actor must have `screenings:read`.
 The feature's route/service/repository live in `backend/src/features/screenings/`.
 `GET /api/screenings` retains its existing public/customer behavior and filters.
 
-| Filter | Meaning |
-| --- | --- |
-| `dateFrom` | YYYY-MM-DD, defaults to the server's current Europe/Helsinki date. |
-| `dateTo` | Inclusive date, defaults to `dateFrom`. At most 31 calendar days including both endpoints. |
-| `cityId` | Optional database ID. Administrator can choose either city or all; cashier's assigned city is always enforced. |
-| `screenId` | Optional database ID, validated against current screen/city and actor scope. |
+| Filter     | Meaning                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `dateFrom` | YYYY-MM-DD, defaults to the server's current Europe/Helsinki date.                                             |
+| `dateTo`   | Inclusive date, defaults to `dateFrom`. At most 31 calendar days including both endpoints.                     |
+| `cityId`   | Optional database ID. Administrator can choose either city or all; cashier's assigned city is always enforced. |
+| `screenId` | Optional database ID, validated against current screen/city and actor scope.                                   |
 
 Reject malformed/repeated/array/bracketed filters, invalid real calendar dates,
 reversed/oversized ranges and unknown filter keys with 400
@@ -80,13 +80,12 @@ If either inventory count is incomplete, both available counts are null and the
 UI reports that availability cannot be confirmed. Stored charged amounts and
 booking/expiry history are never recalculated or changed by this read.
 
-The schema's screening timestamp remains Helsinki wall time. SQL filters the
-half-open interval from `dateFrom` midnight through the day after `dateTo`, then
-explicitly interprets screening timestamps with `AT TIME ZONE 'Europe/Helsinki'`
-before producing ISO UTC instants. The browser formats them explicitly in Helsinki.
-This introduces no scheduling/DST-input policy or schema conversion; scheduling
-ambiguity handling remains #60. Actual midnight/DST boundaries use calendar days,
-not a fixed 24-hour duration added to a UTC instant.
+Screening calendar filters still use Helsinki wall dates, from `dateFrom`
+midnight through the day after `dateTo`. Effective instants now come from
+`public.screening_start(sc)`: explicit `start_instant` for new staff creations,
+otherwise the retained PostgreSQL Helsinki interpretation. Browsers format them
+in Helsinki with the zone shown. Calendar boundaries use days, not fixed 24-hour
+UTC durations. See [#60 creation and clock-change decisions](STAFF-SCHEDULING.md).
 
 ## Frontend behavior
 
@@ -165,13 +164,13 @@ that fixture baseline). The disposable database/servers and private generated
 credential file were removed. Your retained local database/accounts/configuration
 were not altered by this milestone. See [sanitized evidence](../admin-frontend/verification/staff-screenings.json).
 
-| Agreed milestone criterion | Result |
-| --- | --- |
-| Today and permitted city/date/range/screen filters | Implemented; parser, real role/filter API and browser checks pass. |
-| Film/start/screen and separate availability counts | Implemented; both capacities and customer parity verified. |
-| Backend city authorization | Enforced in service and SQL; forged filters/direct reads rejected. |
+| Agreed milestone criterion                                     | Result                                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Today and permitted city/date/range/screen filters             | Implemented; parser, real role/filter API and browser checks pass.     |
+| Film/start/screen and separate availability counts             | Implemented; both capacities and customer parity verified.             |
+| Backend city authorization                                     | Enforced in service and SQL; forged filters/direct reads rejected.     |
 | Loading/error/empty/freshness/refresh and stale reply handling | Component checks plus real empty/refresh/filter/browser workflow pass. |
-| Representative real layers, keyboard/mobile and docs | Verified as above, fixtures cleaned up, commands/contracts recorded. |
+| Representative real layers, keyboard/mobile and docs           | Verified as above, fixtures cleaned up, commands/contracts recorded.   |
 
 The subsequent [detail/map milestone](STAFF-SCREENING-DETAIL.md) adds protected
 occupancy and filter return. Next are narrowly scoped booking/contact reads. #65

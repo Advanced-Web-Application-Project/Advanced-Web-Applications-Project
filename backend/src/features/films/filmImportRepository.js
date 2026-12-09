@@ -13,8 +13,8 @@ const UPSERT_TMDB_FILM_SQL = `
   WHERE metadata_api_id IS NOT NULL AND metadata_api_id LIKE 'tmdb:%'
   DO UPDATE SET
     runtime_minutes = CASE WHEN films.runtime_minutes IS NULL AND NOT films.staff_managed_text
-      AND NOT EXISTS (SELECT 1 FROM public.screenings WHERE film_id=films.id
-        AND screening_time >= (clock_timestamp() AT TIME ZONE 'Europe/Helsinki'))
+      AND NOT EXISTS (SELECT 1 FROM public.screenings sc WHERE sc.film_id=films.id
+        AND public.screening_start(sc)>=clock_timestamp())
       THEN EXCLUDED.runtime_minutes ELSE films.runtime_minutes END,
     title = CASE WHEN films.staff_managed_text THEN films.title ELSE EXCLUDED.title END,
     description = CASE WHEN films.staff_managed_text THEN films.description ELSE COALESCE(EXCLUDED.description, films.description) END,
@@ -62,8 +62,8 @@ export function createFilmImportRepository(pool, { database } = {}) {
           !current.staff_managed_text
         ) {
           const future = await client.query(
-            `SELECT 1 FROM public.screenings WHERE film_id=$1
-            AND screening_time >= (clock_timestamp() AT TIME ZONE 'Europe/Helsinki') LIMIT 1`,
+            `SELECT 1 FROM public.screenings sc WHERE sc.film_id=$1
+            AND public.screening_start(sc)>=clock_timestamp() LIMIT 1`,
             [candidate.id],
           );
           if (future.rowCount) status = "skipped-screenings";

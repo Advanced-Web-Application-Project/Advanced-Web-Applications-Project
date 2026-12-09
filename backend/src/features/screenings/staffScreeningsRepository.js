@@ -10,7 +10,7 @@ export function createStaffScreeningsRepository(pool) {
         SELECT statement_timestamp() AS as_of,
           statement_timestamp() AT TIME ZONE 'Europe/Helsinki' AS local_now
       ), selected AS (
-        SELECT sc.id, sc.film_id, f.title AS film_title, sc.screening_time AT TIME ZONE 'Europe/Helsinki' AS screening_time,
+        SELECT sc.id, sc.film_id, f.title AS film_title, public.screening_start(sc) AS screening_time,
           s.id AS screen_id, s.city_id, c.name AS city_name, s.capacity, s.wheelchair_capacity
         FROM screenings sc JOIN screens s ON s.id=sc.screen_id
         JOIN cities c ON c.id=s.city_id JOIN films f ON f.id=sc.film_id
@@ -19,7 +19,7 @@ export function createStaffScreeningsRepository(pool) {
           AND ($3::integer IS NULL OR s.id=$3)
           AND sc.screening_time >= $4::date
           AND sc.screening_time < $5::date + interval '1 day'
-        ORDER BY sc.screening_time,sc.id LIMIT 501
+        ORDER BY public.screening_start(sc),sc.id LIMIT 501
       ), counted AS (
         SELECT sc.*, clock.as_of, inv.* FROM selected sc CROSS JOIN clock
         CROSS JOIN LATERAL (

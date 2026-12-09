@@ -209,3 +209,8 @@ test("showtime formatting uses Helsinki winter/summer time instead of machine ti
   assert.match(formatShowtime("2030-07-15T15:00:00Z"), /18:00/);
   assert.match(formatShowtime("2030-01-01T23:30:00Z"), /2 Jan 2030/);
 });
+
+test("autumn showtime labels distinguish both Helsinki occurrences", () => {
+  assert.match(formatShowtime("2030-10-27T00:30:00Z"), /03:30 EEST/);
+  assert.match(formatShowtime("2030-10-27T01:30:00Z"), /03:30 EET/);
+});
