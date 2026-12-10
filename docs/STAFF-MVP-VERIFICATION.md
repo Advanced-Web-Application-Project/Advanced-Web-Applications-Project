@@ -137,19 +137,26 @@ to avoid local resource contention.
   behavior, migration or retained local data changed.
 - All generated staff-MVP databases and private access files were removed.
 
+The [provider-fallback verification](STAFF-MVP-PROVIDER-FALLBACK.md) adds a repeatable
+blocked-provider fixture and fixes the film editor losing its native upload input
+on session revalidation. Its completed fresh-private-browser upload/reservation
+and local process replacement evidence is recorded separately from deployment limits.
+
 ## Still required before closing #98
 
 The [staff acceptance audit](STAFF-MVP-ACCEPTANCE-AUDIT.md) now records the
 remaining local permission/input/scheduling rejections, occupancy/history and
 selected keyboard/responsive/error/retry/empty workflows, with 286 backend tests
-and both full frontend suites passing. All three local milestones are complete;
-this does not complete the media/provider and hosted acceptance below.
+and both full frontend suites passing. The local operational, allocation, audit
+and provider-fallback milestones are complete; this does not establish deployed behavior or complete the release
+conditions below.
 
-- Fresh browser context with third-party hosts blocked: retained own-media
-  posters, manual metadata edit/upload, customer selection/quote and staff
-  reservation together. This run does not block providers or prove cache independence.
-- Media process/container replacement and recovery, including deployment evidence
-  supplied by the teammate under #59/#67. See the [film acceptance record](FILM-ACCEPTANCE.md)
+- TMDB cache inventory/refresh/purge operations remain release work under #59.
+  The provider-fallback run verifies retained originals, manual upload, customer
+  selection/quote and a staff reservation in a fresh private window; it does not
+  establish unlimited image retention rights.
+- Actual hosted media container replacement and recovery, including deployment
+  evidence supplied by the teammate under #59/#67. See the [film acceptance record](FILM-ACCEPTANCE.md)
   and [Rahti handoff](FILM-RAHTI-HANDOFF.md). Hosted CI/cookies/ingress remain #47/#67.
 
 Company workflows, CEO release, revenue metrics and customer loyalty remain

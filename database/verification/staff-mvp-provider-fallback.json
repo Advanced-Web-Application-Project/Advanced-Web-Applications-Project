@@ -1,0 +1,230 @@
+{
+  "sourceRevision": "67953745eca6b0cdf406657d226f0f3a2e74242a plus this branch changes",
+  "httpAndPersistence": {
+    "verifiedAt": "2026-12-10T19:54:33.995Z",
+    "scope": "Real local HTTP/Express/PostgreSQL and full Node process replacement; browser evidence separate",
+    "sourceFetchedAt": "2026-12-08T00:09:16.155Z",
+    "providerHash": "49fc3f8b3f880a532eca8ca8e7d1acc43c3e98f4047dfa5d0f674c21c17a9af7",
+    "manualHash": "30b07a2d0240b35f216c1339385239aa501ba65344f7b79e1c36b922ed996aaf",
+    "manualFilmId": 4,
+    "providerFilmId": 3,
+    "bookingId": 9,
+    "totalCents": 1800,
+    "invalidAndStaleUploadPreservedGoodImage": true,
+    "contactAndActorSeparate": true,
+    "storedDeadlineHoursBeforeShowtime": 2,
+    "newBackendProcess": true,
+    "retainedDataHash": "01fc2ded928c7725f925f5dd35c874aa23821b3b2f770dfa808f89f85f5ee04a",
+    "imagesIdenticalAfterReplacement": true,
+    "sessionAndIdempotentRetrySurvived": true,
+    "browserPhaseReplacement": {
+      "verifiedAt": "2026-12-10T20:09:59.896Z",
+      "newBackendProcess": true,
+      "retainedDataHash": "3a7b2eef5ae278d4546d688c49071ece5715e2a5a159e23981d425b01b25b988",
+      "referencedImages": 2,
+      "imagesIdenticalAfterReplacement": true
+    }
+  },
+  "runtimeDenials": [
+    {
+      "pid": 81300,
+      "deniedHosts": [
+        "api.themoviedb.org",
+        "image.tmdb.org",
+        "www.youtube.com",
+        "example.com"
+      ]
+    },
+    {
+      "pid": 81302,
+      "deniedHosts": [
+        "api.themoviedb.org",
+        "image.tmdb.org",
+        "www.youtube.com",
+        "example.com"
+      ]
+    },
+    {
+      "pid": 89637,
+      "deniedHosts": [
+        "api.themoviedb.org",
+        "image.tmdb.org",
+        "www.youtube.com",
+        "example.com"
+      ]
+    }
+  ],
+  "browser": {
+    "verifiedAt": "2026-12-10T20:12:13.923Z",
+    "browser": "Safari; newly opened private window and previously unused app origins; no-store gateways",
+    "providerDenialsObservedOnBothOrigins": true,
+    "manualFilm": {
+      "id": 5,
+      "version": 3,
+      "nativeChooserRetainedEditorAndFile": true,
+      "createdEditedUploadedInBrowser": true,
+      "successfulAuditRevisions": 3
+    },
+    "reservation": {
+      "bookingId": 10,
+      "screeningId": 4,
+      "city": "Tampere",
+      "capacity": 200,
+      "actorUserId": 3,
+      "contactSeparateFromActor": true,
+      "contactMatchesFixture": true,
+      "customerAccountId": null,
+      "status": "reserved",
+      "bookingType": "customer",
+      "showtime": "2026-12-12T10:00:00.000Z",
+      "storedExpiry": "2026-12-12T08:00:00.000Z",
+      "tickets": [
+        {
+          "display_label": "3",
+          "amount_charged": 1200
+        },
+        {
+          "display_label": "W1",
+          "amount_charged": 600
+        }
+      ],
+      "totalCents": 1800
+    },
+    "customer": {
+      "retainedProviderPosterRendered": true,
+      "retainedTextRendered": true,
+      "reservedSeat3AndW1Unavailable": true,
+      "seatedAvailable": 197,
+      "wheelchairAvailable": 8,
+      "freeW2SelectionValidated": true,
+      "adultWheelchairQuoteCents": 1200,
+      "noCheckoutHoldCreated": true
+    },
+    "afterReplacement": {
+      "bookingReopenedInBrowser": true,
+      "customerAvailabilityReloaded": true,
+      "manualPosterUncachedBrowserDecode": {
+        "width": 400,
+        "height": 600
+      }
+    },
+    "paymentProviderLedgerRows": 0,
+    "limitations": [
+      "Local app-page CSP and worker fetch restriction, not a host-wide firewall",
+      "Synthetic listing metadata and paid fixture state; retained real provider image and generated upload PNG distinguished",
+      "No Rahti verification or TMDB refresh/purge completion"
+    ]
+  },
+  "browserDenials": [
+    {
+      "app": "staff",
+      "providerDenied": true,
+      "host": "api.themoviedb.org",
+      "directive": "connect-src"
+    },
+    {
+      "app": "staff",
+      "providerDenied": true,
+      "host": "image.tmdb.org",
+      "directive": "connect-src"
+    },
+    {
+      "app": "staff",
+      "providerDenied": true,
+      "host": "www.youtube.com",
+      "directive": "connect-src"
+    },
+    {
+      "app": "staff",
+      "providerDenied": true,
+      "host": "example.com",
+      "directive": "connect-src"
+    },
+    {
+      "app": "staff",
+      "providerDenied": true,
+      "host": "image.tmdb.org",
+      "directive": "img-src"
+    },
+    {
+      "app": "staff",
+      "providerDenied": true,
+      "host": "www.youtube.com",
+      "directive": "frame-src"
+    },
+    {
+      "app": "customer",
+      "providerDenied": true,
+      "host": "api.themoviedb.org",
+      "directive": "connect-src"
+    },
+    {
+      "app": "customer",
+      "providerDenied": true,
+      "host": "image.tmdb.org",
+      "directive": "connect-src"
+    },
+    {
+      "app": "customer",
+      "providerDenied": true,
+      "host": "www.youtube.com",
+      "directive": "connect-src"
+    },
+    {
+      "app": "customer",
+      "providerDenied": true,
+      "host": "example.com",
+      "directive": "connect-src"
+    },
+    {
+      "app": "customer",
+      "providerDenied": true,
+      "host": "image.tmdb.org",
+      "directive": "img-src"
+    },
+    {
+      "app": "customer",
+      "providerDenied": true,
+      "host": "www.youtube.com",
+      "directive": "frame-src"
+    }
+  ],
+  "actualMediaResponses": [
+    {
+      "app": "staff",
+      "method": "GET",
+      "path": "/api/media/posters/30b07a2d0240b35f216c1339385239aa501ba65344f7b79e1c36b922ed996aaf.jpg",
+      "status": 200
+    },
+    {
+      "app": "staff",
+      "method": "GET",
+      "path": "/api/media/posters/tmdb-49fc3f8b3f880a532eca8ca8e7d1acc43c3e98f4047dfa5d0f674c21c17a9af7.webp",
+      "status": 200
+    },
+    {
+      "app": "customer",
+      "method": "GET",
+      "path": "/api/media/posters/tmdb-49fc3f8b3f880a532eca8ca8e7d1acc43c3e98f4047dfa5d0f674c21c17a9af7.webp",
+      "status": 200
+    },
+    {
+      "app": "customer",
+      "method": "GET",
+      "path": "/api/media/posters/30b07a2d0240b35f216c1339385239aa501ba65344f7b79e1c36b922ed996aaf.jpg",
+      "status": 200
+    }
+  ],
+  "validation": {
+    "staffUnitTests": 47,
+    "staffComponentTests": 83,
+    "focusedBackendChecks": 6,
+    "focusedBackendSkipped": 0,
+    "hermeticProviderIntegrationChecks": 3,
+    "hermeticProviderSkipped": 0,
+    "staffLint": "passed",
+    "changedFileFormatting": "passed",
+    "staffProductionBuild": "passed",
+    "testTransport": "component/unit responses controlled; HTTP/PostgreSQL/process/browser evidence separate"
+  }
+}

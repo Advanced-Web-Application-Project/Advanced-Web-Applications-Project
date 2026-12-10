@@ -49,6 +49,7 @@ export async function createStaffMvpFixture({
   staffOrigin,
   customerOrigin,
   mediaDirectory,
+  startRuntime = startServer,
 }) {
   const sourceName = validateMvpTestSource(databaseUrl, mode),
     admin = createClient(databaseUrl);
@@ -200,7 +201,7 @@ export async function createStaffMvpFixture({
         ],
       });
     }
-    runtime = await startServer({
+    const runtimeOptions = {
       config: {
         databaseUrl: target.databaseUrl,
         port: 0,
@@ -214,11 +215,22 @@ export async function createStaffMvpFixture({
         },
       },
       host: "127.0.0.1",
-    });
+    };
+    runtime = await startRuntime(runtimeOptions);
     return {
       database,
       databaseUrl: target.databaseUrl,
-      apiOrigin: `http://127.0.0.1:${runtime.server.address().port}`,
+      get apiOrigin() {
+        return `http://127.0.0.1:${runtime.server.address().port}`;
+      },
+      get runtimePid() {
+        return runtime.pid ?? process.pid;
+      },
+      async restartRuntime() {
+        if (disposed) throw Error("Fixture has been disposed");
+        await runtime.shutdown();
+        runtime = await startRuntime(runtimeOptions);
+      },
       customerOrigin,
       accounts,
       scenarios,

@@ -2,6 +2,7 @@ import http from "node:http";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
+import { PROVIDER_CSP, handleProviderProbe } from "./provider-browser.js";
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -18,6 +19,7 @@ export async function startMvpGateway({
   directory,
   getApiOrigin,
   onRequest = () => {},
+  blockProviders = false,
 }) {
   let failedReadPath = null;
   let armed = false,
@@ -27,6 +29,10 @@ export async function startMvpGateway({
   await readFile(resolve(root, "index.html"));
   const server = http.createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
+    if (blockProviders) {
+      res.setHeader("Content-Security-Policy", PROVIDER_CSP);
+      if (await handleProviderProbe(req, res, onRequest)) return;
+    }
     const path = new URL(req.url, "http://127.0.0.1").pathname;
     if (req.method === "GET" && path === failedReadPath) {
       failedReadPath = null;
@@ -107,6 +113,9 @@ export async function startMvpGateway({
           res.writeHead(response.statusCode, {
             ...response.headers,
             "cache-control": "no-store",
+            ...(blockProviders
+              ? { "content-security-policy": PROVIDER_CSP }
+              : {}),
           });
           response.pipe(res);
           response.once("end", () =>

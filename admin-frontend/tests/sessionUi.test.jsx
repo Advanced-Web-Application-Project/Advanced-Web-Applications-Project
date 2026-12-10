@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { occupancyData } from "./fixtures/occupancyData.js";
@@ -100,6 +107,96 @@ function install({
   };
 }
 const password = () => crypto.randomUUID() + crypto.randomUUID();
+
+test("native poster chooser retains the edit and file only after the same session revalidates", async () => {
+  const user = userEvent.setup(),
+    pending = deferred();
+  let rechecking = false,
+    uploads = 0;
+  const film = {
+    id: 1,
+    title: "Retained film",
+    runtime_minutes: 90,
+    description: "Fixture",
+    artwork_url: null,
+    version: 1,
+  };
+  const api = install({
+    path: "/films",
+    current: () => (rechecking ? pending.promise : response(identity())),
+    extraRead: (url, options) => {
+      if (url === "/api/staff/films") return response([film]);
+      if (url === "/api/staff/films/1/poster") {
+        uploads++;
+        expect(options.body).toBe(file);
+        return response({
+          ...film,
+          artwork_url: "/api/media/posters/" + "a".repeat(64) + ".jpg",
+          version: 2,
+        });
+      }
+    },
+  });
+  await user.click(await screen.findByRole("button", { name: "Edit film" }));
+  const title = screen.getByLabelText("Title"),
+    input = screen.getByLabelText("Poster image");
+  await user.clear(title);
+  await user.type(title, "Unsaved draft");
+  const file = new File(["fixture image"], "fixture.png", {
+    type: "image/png",
+  });
+  await act(async () => window.dispatchEvent(new Event("blur")));
+  expect(screen.queryByRole("navigation")).toBe(null);
+  fireEvent.change(input, { target: { files: [file] } });
+  await expect(
+    api.model.request("/staff/films/1/poster", { method: "PUT", body: file }),
+  ).rejects.toMatchObject({ code: "STAFF_AUTH_REQUIRED" });
+  expect(uploads).toBe(0);
+  rechecking = true;
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(screen.queryByRole("navigation")).toBe(null);
+  await act(async () => pending.resolve(response(identity())));
+  expect((await screen.findByLabelText("Title")).value).toBe("Unsaved draft");
+  expect(screen.getByLabelText("Poster image")).toBe(input);
+  expect(input.files[0]).toBe(file);
+  await user.click(screen.getByRole("button", { name: "Upload poster" }));
+  expect(uploads).toBe(1);
+});
+
+test.each(["expired", "failed", "changed session"])(
+  "revalidation discards the film draft on %s",
+  async (outcome) => {
+    const user = userEvent.setup();
+    const api = install({
+      initial: identity(),
+      path: "/films",
+      extraRead: (url) => (url === "/api/staff/films" ? response([]) : null),
+    });
+    const title = await screen.findByLabelText("Title");
+    await user.type(title, "Private unsaved draft");
+    await act(async () => window.dispatchEvent(new Event("blur")));
+    if (outcome === "expired") api.setSession(null);
+    else if (outcome === "changed session")
+      api.setSession({ ...identity(), csrfToken: "b".repeat(43) });
+    else {
+      api.fetch.mockImplementationOnce(async () => {
+        throw Error("Session service unavailable");
+      });
+    }
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    if (outcome === "changed session")
+      expect((await screen.findByLabelText("Title")).value).toBe("");
+    else {
+      await screen.findByRole("heading", {
+        name:
+          outcome === "expired"
+            ? "Sign in to RIO"
+            : "Couldn’t check your session",
+      });
+      expect(screen.queryByLabelText("Title")).toBe(null);
+    }
+  },
+);
 async function signIn(user) {
   await screen.findByRole("heading", { name: "Sign in to RIO" });
   await user.type(

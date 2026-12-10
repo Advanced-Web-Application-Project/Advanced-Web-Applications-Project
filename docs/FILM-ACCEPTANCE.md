@@ -1,15 +1,20 @@
 # Film administration acceptance — #59
 
-## Current status — 9 December 2026
+## Current status — 10 December 2026
 
-Keep #59 open for the remaining media/provider/persistence acceptance. The
-implementation is now on main through `2e3b10c`, including #60 scheduling
+Keep #59 open for TMDB cache refresh/purge operations and actual hosted media
+persistence/recovery evidence. The implementation is now on main through `2e3b10c`, including #60 scheduling
 creation and safe editing. Runtime changes use coordinated locks and interval
 checks; the old conservative blanket restriction below is historical.
 The first [#98 operational run](STAFF-MVP-VERIFICATION.md) also completed both
 cashiers' reservation forms in the browser, but did not block providers, upload
 artwork or establish a fresh browser context. It does not complete the combined
 blocked-provider criterion.
+
+The current [provider-fallback milestone](STAFF-MVP-PROVIDER-FALLBACK.md) records
+repeatable isolated HTTP/process checks and the native file-chooser/session fix.
+Its fresh-private-browser upload/reservation and local process-replacement checks
+are complete; hosted limits remain explicit. The historical partial run below is preserved as historical evidence.
 
 ## Historical provider-blocked run — 9 December 2026
 
@@ -89,7 +94,9 @@ No new application code was introduced by that provider-blocked verification mil
 
 ## Closing sequence
 
-1. Complete the missing fresh-browser blocked-provider upload/reservation steps.
+1. The fresh-private-browser blocked-provider upload/reservation and local full
+   backend replacement checks are complete in the current record linked above.
+   Preserve that evidence separately from deployed acceptance.
 2. Finish safe TMDB cache inventory/refresh/purge operations. Respect manual image
    choice and never delete a referenced file during ordinary cleanup.
 3. Deployment teammate completes [the Rahti handoff](FILM-RAHTI-HANDOFF.md),
