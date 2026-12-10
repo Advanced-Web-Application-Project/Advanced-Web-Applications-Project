@@ -219,3 +219,21 @@ Read full description / Show less button so the synopsis remains available.
 The Films workspace uses its available width and preserves the existing stacked
 list/form breakpoint. The customer movie card uses the existing RIO retry-button
 appearance for its disclosure action.
+
+## Final page-flow direction — 10 December 2026
+
+The user approved a poster-led customer catalogue, dedicated film/showtime page,
+focused seat/review/confirmation pages and a unified future My bookings area.
+Staff keeps Screenings/Films/Prices, with focused create/edit pages and operational
+screening details. See [the approved plan and delivery boundaries](CUSTOMER-UI-FLOW.md).
+The first catalogue milestone adds responsive grids, compact page headings,
+consistent 2:3 artwork, labelled date controls and preserved browsing context.
+Existing RIO fonts/colours and customer/staff seat metrics remain unchanged.
+Staff page restructuring is a later milestone; do not copy business logic across
+applications. The latest approved overall page flow supersedes old single-page
+browsing descriptions, not the existing seat/legend parity decisions.
+
+Customer-facing copy must avoid internal IDs, versions, migration/provider or
+implementation notes. Staff keeps useful operational rules and clearly expressed
+validation guidance. Technical provenance belongs in documentation/logging, while
+fixture labels remain truthful and retained fixture data is not silently rewritten.

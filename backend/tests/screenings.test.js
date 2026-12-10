@@ -116,6 +116,42 @@ test("unexpected database failures retain the existing safe 500 envelope", async
   });
 });
 
+test("calendar ranges reject invalid, repeated, reversed and overlong dates before SQL", async (t) => {
+  const pool = fakePool();
+  const { server, shutdown } = await startServer({
+    config,
+    pool,
+    host: "127.0.0.1",
+  });
+  t.after(shutdown);
+  const base = `http://127.0.0.1:${server.address().port}/api/screenings`;
+  const before = pool.calls.length;
+  for (const query of [
+    "dateFrom=2030-02-30",
+    "dateFrom=2030-01-01&dateTo=2030-02-01",
+    "dateFrom=2030-01-02&dateTo=2030-01-01",
+    "dateTo=2030-01-02",
+    "dateFrom=2030-01-01&dateFrom=2030-01-02",
+    "dateFrom[]=2030-01-01",
+    "dateFrom=2030-01-01&dateTo[]=2030-01-02",
+    "dateFrom=2030-01-01&dateTo=",
+    "dateFrom=0000-01-01",
+  ]) {
+    assert.equal((await fetch(`${base}?${query}`)).status, 400, query);
+  }
+  assert.equal(pool.calls.length, before);
+  const response = await fetch(
+    `${base}?cityId=1&dateFrom=2030-03-31&dateTo=2030-04-30`,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(pool.calls.at(-1).parameters, [
+    1,
+    "2030-03-31",
+    "2030-04-30",
+  ]);
+  assert.match(pool.calls.at(-1).sql, /Europe\/Helsinki/);
+});
+
 test(
   "real PostgreSQL screening filters",
   { skip: !databaseUrl, timeout: 30000 },
@@ -238,6 +274,45 @@ test(
           assert.deepEqual(
             all.map((row) => row.id),
             sorted.map((row) => row.id),
+          );
+        },
+      );
+
+      await t.test(
+        "calendar filters use Helsinki boundaries including a 25-hour autumn day",
+        async () => {
+          const instants = [
+            "2030-10-26T20:59:00Z",
+            "2030-10-26T21:00:00Z",
+            "2030-10-27T00:30:00Z",
+            "2030-10-27T01:30:00Z",
+            "2030-10-27T21:59:00Z",
+            "2030-10-27T22:00:00Z",
+          ];
+          const inserted = [];
+          for (let index = 0; index < instants.length; index++) {
+            const startsAt = instants[index];
+            // Distinct fixture films/screens keep scheduling interval guards meaningful.
+            const fixtureFilm = (
+              await client.query(
+                "INSERT INTO films (title) VALUES ($1) RETURNING id",
+                [`Calendar fixture ${index}`],
+              )
+            ).rows[0];
+            const row = (
+              await client.query(
+                "INSERT INTO screenings (film_id,screen_id,screening_time,start_instant) VALUES ($1,$2,$3::timestamptz AT TIME ZONE 'Europe/Helsinki',$3::timestamptz) RETURNING id",
+                [fixtureFilm.id, screen.id, startsAt],
+              )
+            ).rows[0];
+            inserted.push(row.id);
+          }
+          const rows = await get(`?screenId=${screen.id}&dateFrom=2030-10-27`);
+          assert.deepEqual(
+            rows
+              .filter((row) => inserted.includes(row.id))
+              .map((row) => row.id),
+            inserted.slice(1, 5),
           );
         },
       );

@@ -164,7 +164,7 @@ test("listFilms and getFilm redact audit fields unless includeAudit or staff met
   const publicFilms = await service.listFilms();
   assert.equal(publicFilms[0].version, undefined);
   assert.equal(publicFilms[0].updated_by_email, undefined);
-  assert.equal(publicFilms[0].runtime_minutes, undefined);
+  assert.equal(publicFilms[0].runtime_minutes, 110);
 
   const publicFilm = await service.getFilm("1");
   assert.equal(publicFilm.version, undefined);

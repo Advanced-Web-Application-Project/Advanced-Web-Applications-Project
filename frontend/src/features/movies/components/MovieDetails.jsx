@@ -2,14 +2,25 @@ import FilmPoster from "../../../shared/components/FilmPoster.jsx";
 import { useId, useState } from "react";
 import { useMovieDetails } from "../hooks/useMovieDetails.js";
 
-export default function MovieDetails({ filmId }) {
+export default function MovieDetails({ filmId, standalone = false }) {
   const { status, movie, retry } = useMovieDetails(filmId);
   const id = useId();
   const [expandedFilm, setExpandedFilm] = useState(null);
   const expanded = expandedFilm === filmId;
+  const Title = standalone ? "h1" : "h4";
   return (
-    <section className="movie-details selection-summary" aria-labelledby={id}>
-      <h3 id={id}>Movie details</h3>
+    <section
+      className={
+        standalone ? "film-detail-page" : "movie-details selection-summary"
+      }
+      aria-labelledby={id}
+    >
+      {!standalone && <h3 id={id}>Movie details</h3>}
+      {standalone && status !== "ready" && (
+        <h1 id={id} tabIndex={-1}>
+          Film details
+        </h1>
+      )}
       {status === "loading" && <p role="status">Loading movie details…</p>}
       {status === "error" && (
         <>
@@ -29,7 +40,15 @@ export default function MovieDetails({ filmId }) {
             className="movie-poster"
           />
           <div className="movie-film-card-body">
-            <h4>{movie.title}</h4>
+            <Title
+              id={standalone ? id : undefined}
+              tabIndex={standalone ? -1 : undefined}
+            >
+              {movie.title}
+            </Title>
+            {movie.runtimeMinutes && (
+              <p className="film-runtime">{movie.runtimeMinutes} min</p>
+            )}
             <p
               id={`${id}-description`}
               className={`movie-description${expanded ? "" : " is-collapsed"}`}

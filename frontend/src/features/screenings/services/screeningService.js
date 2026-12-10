@@ -1,10 +1,15 @@
 import { apiGet } from "../../../shared/services/apiClient.js";
 
 export async function getScreenings(cityId, screenId, { signal } = {}) {
-  const query = new URLSearchParams({
-    cityId: String(cityId),
-    screenId: String(screenId),
-  });
+  return getBrowseScreenings({ cityId, screenId }, { signal });
+}
+
+export async function getBrowseScreenings(filters, { signal } = {}) {
+  const query = new URLSearchParams();
+  for (const name of ["cityId", "screenId", "filmId", "dateFrom", "dateTo"]) {
+    if (filters[name] !== null && filters[name] !== undefined)
+      query.set(name, String(filters[name]));
+  }
   const screenings = await apiGet(`/screenings?${query}`, { signal });
   if (
     !Array.isArray(screenings) ||

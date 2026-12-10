@@ -73,7 +73,7 @@ export default function GuestCheckout({ context, onBack }) {
                   className="selection-field"
                 >
                   <label htmlFor={`${id}-${item.seatId}`}>
-                    Ticket for {placeLabel(place)} (ID {item.seatId})
+                    Ticket for {placeLabel(place)}
                   </label>
                   <select
                     id={`${id}-${item.seatId}`}

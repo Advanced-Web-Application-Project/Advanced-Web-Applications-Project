@@ -1,5 +1,28 @@
 # Customer browsing contracts — #40 / #18 / #8
 
+## Current catalogue additions — 10 December 2026
+
+Public `/api/films` and `/api/films/:id` now retain `runtime_minutes` (nullable)
+as customer information. Staff version, edit actor/email, update time and internal
+poster/source fields remain redacted. Customer artwork continues to use managed
+RIO poster URLs with a bundled placeholder.
+
+`GET /api/screenings` retains optional `cityId`, `screenId`, `filmId` and existing
+chronological ordering, and adds `screen_capacity` from its joined screen record.
+Optional `dateFrom=YYYY-MM-DD&dateTo=YYYY-MM-DD` select inclusive Helsinki calendar
+days, with an exclusive next-day boundary. `dateTo` defaults to `dateFrom`;
+`dateTo` without `dateFrom`, repeated/bracketed values, impossible dates, reversed
+ranges and ranges over 31 inclusive days return 400 before SQL. Dates are bound
+parameters. Both clock-change occurrences are retained by comparing the existing
+`screening_start` instant to Helsinki midnight boundaries. ID-only reads retain
+past rows for compatibility. The customer UI independently removes started
+showtimes and refreshes that clock every 30 seconds; allocation still revalidates
+on the server. No endpoint read reserves seats.
+
+The earlier sections below retain historical evidence. Their runtime redaction
+and four-select layout descriptions are superseded by this addition and the
+[customer page milestone](CUSTOMER-UI-FLOW.md).
+
 ## Delivered scope
 
 Cities/screens and retained films now follow feature routes → controllers →

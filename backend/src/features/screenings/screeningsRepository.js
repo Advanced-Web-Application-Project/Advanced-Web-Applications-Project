@@ -1,6 +1,6 @@
 export function createScreeningsRepository(pool) {
   return {
-    async findScreenings({ filmId, cityId, screenId }) {
+    async findScreenings({ filmId, cityId, screenId, dateFrom, dateTo }) {
       const conditions = [];
       const parameters = [];
       for (const [column, value] of [
@@ -13,6 +13,16 @@ export function createScreeningsRepository(pool) {
           conditions.push(`${column} = $${parameters.length}`);
         }
       }
+      if (dateFrom !== undefined) {
+        parameters.push(dateFrom);
+        conditions.push(
+          `public.screening_start(screenings) >= ($${parameters.length}::date::timestamp AT TIME ZONE 'Europe/Helsinki')`,
+        );
+        parameters.push(dateTo);
+        conditions.push(
+          `public.screening_start(screenings) < (($${parameters.length}::date + interval '1 day') AT TIME ZONE 'Europe/Helsinki')`,
+        );
+      }
       const result = await pool.query(
         `
         SELECT screenings.id,
@@ -21,6 +31,7 @@ export function createScreeningsRepository(pool) {
                films.title AS film_title,
                screens.id AS screen_id,
                screens.city_id,
+               screens.capacity AS screen_capacity,
                cities.name AS city_name
         FROM screenings
         JOIN films ON screenings.film_id = films.id

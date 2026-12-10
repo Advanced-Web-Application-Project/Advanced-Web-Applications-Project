@@ -48,6 +48,26 @@ routes including the prices feature. Customer `features/movies/`
 provides retained title/description details through the shared API client; it
 does not request third-party media. See [the current browsing contract](API-BROWSING.md).
 
+## Customer page architecture — 10 December 2026
+
+`frontend/src/routes/CustomerRoutes.jsx` composes BrowserRouter routes inside
+`layouts/CustomerLayout.jsx`. `pages/FilmsPage.jsx` owns catalogue composition,
+`FilmPage.jsx` composes film/showtime features, and `BookingPage.jsx` retains the
+previous HomePage booking/receipt composition without the marketing shell.
+The obsolete HomePage file is removed. Pages do not allocate places or calculate
+prices. Existing feature services, selection validation, checkout and receipt
+models remain authoritative interfaces to Express. The shared `useRead` hook is
+extracted from the existing abort/race-safe selection loader; it is presentation
+request state, not another business service. Customer and staff builds remain
+independent, with deliberate local UI copies rather than cross-app imports.
+
+Public screening reads add optional bounded Helsinki calendar dates without
+changing ID-only reads. Public film reads expose runtime while retaining staff
+version/actor/media-source redaction. No schema or migration changes are required.
+Existing root proof/payment links enter their existing components before catalogue
+rendering. Full account/checkout page separation and signed-in immediate-purchase
+ownership remain the next milestones; see [the UI flow](CUSTOMER-UI-FLOW.md).
+
 ## Implemented staff identity foundation
 
 `backend/src/features/staff/` owns local provisioning rules, repository SQL and

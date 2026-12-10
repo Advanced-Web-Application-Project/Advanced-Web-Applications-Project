@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SeatSelection from "../src/features/seats/components/SeatSelection.jsx";
-import HomePage from "../src/pages/HomePage.jsx";
+import HomePage from "../src/pages/BookingPage.jsx";
 import {
   seatData,
   response,

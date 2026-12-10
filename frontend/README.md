@@ -3,6 +3,41 @@
 React with JavaScript and Vite. Requires Node.js 22.13 or later in the Node 22
 release line (verified with 22.14.0). Dependencies are separate from `backend/`.
 
+## Current customer pages — 10 December 2026
+
+The approved final flow is City → Film → Showtime → Seats → Review → Payment or
+eligible account reservation → Confirmation. The first page milestone delivers:
+
+- `/`: poster catalogue of films with upcoming screenings, initially over the next
+  seven Helsinki calendar days. City, title search and date controls filter it.
+- `/films/:filmId`: retained poster, title, runtime and synopsis, plus dated
+  showtimes across screens. Screen capacity is shown with each time.
+- `/booking?cityId=...&screenId=...&filmId=...&screeningId=...`: revalidates the
+  complete identity before opening the existing seat selection/review/checkout.
+- `/reservations`: existing account reservation list, moved off the catalogue.
+- Root emailed receipt/activation/reset fragments and payment-return query links
+  remain supported. Receipt proofs retain their existing private handling.
+
+Search/city/date context travels in public page URLs, without private proofs.
+Back to films and Change screening preserve that context. A booking reload checks
+current server records and availability; it does not restore selected seats or
+create another hold. Checkout's own return action retains the screening and starts
+fresh seat choices. The existing compact booking composition remains state-based
+inside `/booking`; dedicated checkout/account pages and account-owned immediate
+purchases are subsequent approved milestones, not delivered here.
+
+Only films with future showtimes matching the selected dates/city appear in the
+catalogue. Imported films without screenings remain available to staff. No genre,
+certificate, cast, trailer or release-date metadata is invented. Technical audit
+fields are absent from customer film cards. Development fixtures remain labelled
+as fixtures in their data; this milestone does not rewrite retained records.
+
+See [the approved flow, scope and verification](../docs/CUSTOMER-UI-FLOW.md).
+The chronological sections below describe earlier milestones; their four-select
+browsing layout and page-state navigation are historical. The selection feature
+remains as the booking identity adapter and its fallback/component regression
+coverage, while public discovery now uses the catalogue and film pages.
+
 ## Movie details and browsing verification
 
 Choosing a movie displays its retained title and description from `/api/films/:id`.
@@ -27,8 +62,7 @@ npm run dev
 ```
 
 Open `http://127.0.0.1:5173/`. The development server uses a fixed port and refuses
-to silently switch to another port. The page uses real city, screen and screening APIs. Choose a city, a screen,
-a movie and a showtime to see the complete screening summary.
+to silently switch to another port. The page uses real city, screen and screening APIs. Choose a film, then a showtime to open its seating page.
 
 `VITE_API_BASE_URL` defaults to `/api`. The Vite development proxy forwards that
 path to `http://127.0.0.1:3000`; the browser makes same-origin requests. If you
