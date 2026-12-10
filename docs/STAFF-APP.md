@@ -68,14 +68,23 @@ its response; if the response fails, it offers explicit sign-out retry or a
 server session check without claiming logout succeeded.
 
 Blur, page hiding/cache transitions and cross-tab identity-change notifications
-hide/clear private content and cancel old requests. Focus/visibility/page restore
-rechecks the server before showing the workspace. Late replies cannot restore a
-previous identity. BroadcastChannel carries only a change notification; receivers
-read identity from the server. Visible authenticated pages also recheck every
-60 seconds. Background timers may be throttled by browsers; focus revalidation
-and backend enforcement remain authoritative. A restored page never authorizes
-from a stored role. Future editors must account for revalidation unmounting the
-workspace; no editor is delivered here.
+immediately hide private content and cancel old requests. Focus/visibility/page
+restore rechecks the server before showing the workspace. Late replies cannot
+restore a previous identity. BroadcastChannel carries only a change notification;
+receivers read identity from the server. Visible authenticated pages also recheck
+every 60 seconds. Background timers may be throttled; focus revalidation and
+backend enforcement remain authoritative.
+
+The film editor now preserves its hidden DOM and draft during revalidation,
+including the native file input while its chooser changes window focus. React's
+[Activity boundary](https://react.dev/reference/react/Activity) hides the editor
+and cleans up its effects. The session model rejects every protected request
+while checking. The saved editor is restored only when the server verifies the
+same account, role, city and CSRF session identity. A changed identity/session,
+expired session, failed check or sign-out discards it. No draft or file is saved
+to browser storage, and no mutation is automatically replayed. Other staff pages
+retain their existing clearing behavior. This replaces the original foundation
+instruction that every session recheck must unmount future editors.
 
 In the original session foundation only `/screenings` was accepted as a return
 destination. Current delivery also allows screening detail with supported filters

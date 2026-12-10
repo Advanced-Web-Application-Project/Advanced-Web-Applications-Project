@@ -1,4 +1,5 @@
 import ScreeningDetailPage from "../pages/ScreeningDetailPage.jsx";
+import { Activity } from "react";
 import {
   Navigate,
   Route,
@@ -17,10 +18,12 @@ import FilmsPage from "../pages/FilmsPage.jsx";
 import { safeReturnPath } from "./returnPath.js";
 
 export default function StaffRoutes() {
-  const { status, model } = useSession(),
+  const { status, model, session } = useSession(),
     location = useLocation(),
     [params] = useSearchParams();
-  if (status === "checking" || status === "signingOut")
+  const retainFilmEditor =
+    location.pathname === "/films" && session?.user.role === "administrator";
+  if ((status === "checking" && !retainFilmEditor) || status === "signingOut")
     return (
       <StatusPanel
         title={
@@ -71,7 +74,10 @@ export default function StaffRoutes() {
         </button>
       </StatusPanel>
     );
-  if (status !== "authenticated")
+  if (
+    status !== "authenticated" &&
+    !(status === "checking" && retainFilmEditor)
+  )
     return location.pathname === "/sign-in" ? (
       <SignInForm />
     ) : (
@@ -88,18 +94,33 @@ export default function StaffRoutes() {
   if (location.pathname === "/sign-in")
     return <Navigate to={safeReturnPath(params.get("returnTo"))} replace />;
   return (
-    <Routes>
-      <Route element={<StaffLayout />}>
-        <Route index element={<Navigate to="/screenings" replace />} />
-        <Route path="screenings" element={<ScreeningsPage />} />
-        <Route
-          path="screenings/:screeningId"
-          element={<ScreeningDetailPage />}
-        />
-        <Route path="prices" element={<PricesPage />} />
-        <Route path="films" element={<FilmsPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <>
+      {status === "checking" && (
+        <StatusPanel title="Checking your session…" busy>
+          <p>Please wait.</p>
+        </StatusPanel>
+      )}
+      {/* Keep the native file input alive while its chooser changes focus.
+          Activity hides the editor and cleans up effects during revalidation.
+          A changed account, scope or session discards the entire saved tree. */}
+      <Activity
+        key={JSON.stringify([session.user, session.csrfToken])}
+        mode={status === "checking" ? "hidden" : "visible"}
+      >
+        <Routes>
+          <Route element={<StaffLayout />}>
+            <Route index element={<Navigate to="/screenings" replace />} />
+            <Route path="screenings" element={<ScreeningsPage />} />
+            <Route
+              path="screenings/:screeningId"
+              element={<ScreeningDetailPage />}
+            />
+            <Route path="prices" element={<PricesPage />} />
+            <Route path="films" element={<FilmsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </Activity>
+    </>
   );
 }

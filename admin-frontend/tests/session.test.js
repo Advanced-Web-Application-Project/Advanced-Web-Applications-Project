@@ -77,7 +77,7 @@ test("late session replies cannot restore a prior identity", async () => {
   assert.equal(model.getSnapshot().session.user.id, 2);
   model.stop();
 });
-test("suspension clears identity, aborts in-flight reads and discards a late result", async () => {
+test("suspension blocks access, aborts in-flight reads and discards a late result", async () => {
   const slow = deferred();
   let signal;
   const model = createSessionModel({
@@ -90,7 +90,10 @@ test("suspension clears identity, aborts in-flight reads and discards a late res
   await model.check();
   const read = model.request("/bookings");
   model.pause();
-  assert.equal(model.getSnapshot().session, null);
+  assert.equal(model.getSnapshot().status, "checking");
+  await assert.rejects(model.request("/bookings"), {
+    code: "STAFF_AUTH_REQUIRED",
+  });
   assert.equal(signal.aborted, true);
   slow.resolve(response([{ id: 99 }]));
   await assert.rejects(read, { name: "AbortError" });

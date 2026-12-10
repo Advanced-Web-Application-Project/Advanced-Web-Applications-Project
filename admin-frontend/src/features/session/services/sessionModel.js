@@ -73,7 +73,9 @@ export function createSessionModel({
     pause() {
       cancel();
       logoutToken = null;
-      if (state.status === "authenticated") publish("checking");
+      // Retain the identity only to keep a hidden film editor's DOM/draft.
+      // request() still refuses every operation until revalidation succeeds.
+      if (state.status === "authenticated") publish("checking", state.session);
     },
     stop() {
       cancel();
@@ -84,7 +86,7 @@ export function createSessionModel({
       const revision = epoch,
         controller = new AbortController();
       pending = controller;
-      publish("checking");
+      publish("checking", state.session);
       try {
         const session = await service.current(controller.signal);
         if (revision === epoch) publish("authenticated", session);
