@@ -20,10 +20,22 @@ function takeLink() {
     "",
     window.location.pathname + window.location.search,
   );
-  return match ? { purpose: match[1], token: match[2] } : { invalid: true };
+  return match
+    ? { purpose: match[1], token: match[2] }
+    : {
+        invalid: true,
+        purpose: hash.startsWith("#reset-password")
+          ? "reset-password"
+          : "verify-email",
+      };
 }
 
-export default function CustomerLinkFlow() {
+export default function CustomerLinkFlow({
+  onClose,
+  emptyMessage,
+  expectedPurpose,
+  onLinkChange,
+}) {
   const { model } = useCustomerSession();
   const [link, setLink] = useState(null);
   const [password, setPassword] = useState("");
@@ -39,13 +51,16 @@ export default function CustomerLinkFlow() {
     const generation = revision;
     const pendingRequest = request;
     const read = () => {
-      const next = takeLink();
+      let next = takeLink();
+      if (next && expectedPurpose && next.purpose !== expectedPurpose)
+        next = { invalid: true, purpose: expectedPurpose };
       if (next) {
         revision.current++;
         request.current?.abort();
         submitting.current = false;
         setBusy(false);
         setLink(next);
+        onLinkChange?.(true);
         setPassword("");
         setConfirmation("");
         setError("");
@@ -59,12 +74,12 @@ export default function CustomerLinkFlow() {
       pendingRequest.current?.abort();
       window.removeEventListener("hashchange", read);
     };
-  }, []);
+  }, [expectedPurpose, onLinkChange]);
   useEffect(() => {
     if (!busy && error === DIFFERENT_PASSWORD_MESSAGE)
       passwordField.current?.focus();
   }, [busy, error]);
-  if (!link) return null;
+  if (!link) return emptyMessage ? <p role="status">{emptyMessage}</p> : null;
   const reset = link.purpose === "reset-password";
   async function submit(event) {
     event.preventDefault();
@@ -201,6 +216,8 @@ export default function CustomerLinkFlow() {
           submitting.current = false;
           setBusy(false);
           setLink(null);
+          onLinkChange?.(false);
+          onClose?.();
         }}
       >
         Close

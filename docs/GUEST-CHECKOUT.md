@@ -11,6 +11,17 @@ Guest Stripe sandbox payment now extends it; see [payment contracts, setup and
 verification](GUEST-PAYMENTS.md). Historical unpaid-only verification remains
 valid for that earlier milestone and is not evidence of provider payment.
 
+## Routed checkout presentation — 11 December 2026
+
+Checkout now uses a dedicated `/checkout` route and bookings-owned in-memory
+workspace that remains mounted across account detours. The original form,
+quote/hold/private-retry/release and payment rules below are retained. Returning
+from account navigation refreshes an unallocated draft's quote; held/uncertain
+attempts keep their original body/key/deadline. Full reload loses the draft and
+never repeats a write. See [the route and draft contract](CUSTOMER-UI-FLOW.md#checkoutaccount-routes--11-december-2026)
+and [acceptance evidence](../database/verification/customer-checkout-account-pages.json).
+The original descriptions below of one booking page are historical presentation.
+
 ## Original confirmed scope
 
 Email is the only contact field. Currency is EUR, with approved isolated local

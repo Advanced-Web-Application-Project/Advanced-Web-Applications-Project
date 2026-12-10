@@ -5,13 +5,20 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useCustomerSession } from "../hooks/useCustomerSession.js";
 
-export default function CustomerAccount() {
+export default function CustomerAccount({
+  pageMode,
+  onModeChange,
+  onSignedIn,
+}) {
   const { status, session, model } = useCustomerSession();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [formMode, setFormMode] = useState("login");
+  const [localMode, setLocalMode] = useState("login");
+  const formMode = pageMode ?? localMode;
+  const setFormMode = (mode) =>
+    pageMode ? onModeChange(mode) : setLocalMode(mode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -31,8 +38,9 @@ export default function CustomerAccount() {
   }, []);
 
   useEffect(() => {
-    if (open && status === "anonymous") emailField.current?.focus();
-  }, [open, status]);
+    if ((open || pageMode) && status === "anonymous")
+      emailField.current?.focus();
+  }, [open, status, pageMode]);
 
   async function submit(event) {
     event.preventDefault();
@@ -75,7 +83,7 @@ export default function CustomerAccount() {
           setNotice(
             "Check your email to activate your account before signing in.",
           );
-          setFormMode("login");
+          if (!pageMode) setFormMode("login");
         }
       } else if (emailOnly) {
         if (formMode === "reset") await model.requestReset(email.trim());
@@ -89,6 +97,7 @@ export default function CustomerAccount() {
         if (isMounted.current) {
           setOpen(false);
           setFormMode("login");
+          onSignedIn?.();
         }
       }
     } catch (failure) {
@@ -145,7 +154,7 @@ export default function CustomerAccount() {
   }
 
   function toggleFormMode() {
-    setFormMode((mode) => (mode === "login" ? "register" : "login"));
+    setFormMode(formMode === "login" ? "register" : "login");
     setNotice("");
     setError("");
     setUnknown(false);
@@ -155,32 +164,33 @@ export default function CustomerAccount() {
 
   return (
     <div className="customer-account">
-      {status === "authenticated" || status === "signingOut" ? (
-        <button
-          className="account-button"
-          type="button"
-          onClick={signOut}
-          disabled={busy || status === "signingOut"}
-        >
-          {busy || status === "signingOut" ? "Signing out…" : "Sign out"}
-        </button>
-      ) : (
-        <button
-          className="account-button"
-          type="button"
-          ref={trigger}
-          aria-expanded={open}
-          aria-controls="customer-account-panel"
-          onClick={() => {
-            setOpen((value) => !value);
-            setPassword("");
-            setConfirmPassword("");
-          }}
-        >
-          Sign in
-        </button>
-      )}
-      {open && status !== "authenticated" && (
+      {!pageMode &&
+        (status === "authenticated" || status === "signingOut" ? (
+          <button
+            className="account-button"
+            type="button"
+            onClick={signOut}
+            disabled={busy || status === "signingOut"}
+          >
+            {busy || status === "signingOut" ? "Signing out…" : "Sign out"}
+          </button>
+        ) : (
+          <button
+            className="account-button"
+            type="button"
+            ref={trigger}
+            aria-expanded={open}
+            aria-controls="customer-account-panel"
+            onClick={() => {
+              setOpen((value) => !value);
+              setPassword("");
+              setConfirmPassword("");
+            }}
+          >
+            Sign in
+          </button>
+        ))}
+      {(open || pageMode) && status !== "authenticated" && (
         <section
           className="account-panel"
           id="customer-account-panel"

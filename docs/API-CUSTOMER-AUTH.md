@@ -56,11 +56,19 @@ Without SMTP, existing verified users can sign in, but register/resend/reset
 requests return 503 before creating an account.
 
 Run `npm ci` and `npm run dev` in `backend/` and `frontend/`. Register in the
-customer header; open the email, explicitly activate, then sign in. Forgotten
+customer `/account/register` page; open the email, explicitly activate, then sign in
+at `/account/sign-in`. Forgotten
 password and activation resend take only email. Reset requires a new password
 and confirmation; sign in explicitly afterwards. Refreshing a link page after
 its fragment was removed requires reopening the email; proofs are never persisted
 in browser storage.
+
+The dedicated activation/reset routes and legacy root emailed links both retain
+in-memory proof handling, clear fragments and require explicit confirmation.
+Same-tab sign-in can return to an existing checkout draft using a validated
+internal destination; a full reload or another tab cannot restore that draft.
+See [the checkout/account route contract](CUSTOMER-UI-FLOW.md#checkoutaccount-routes--11-december-2026).
+No auth API, mail origin, password policy or migration changes accompany these pages.
 
 ## API contract
 

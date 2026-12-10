@@ -65,8 +65,25 @@ Public screening reads add optional bounded Helsinki calendar dates without
 changing ID-only reads. Public film reads expose runtime while retaining staff
 version/actor/media-source redaction. No schema or migration changes are required.
 Existing root proof/payment links enter their existing components before catalogue
-rendering. Full account/checkout page separation and signed-in immediate-purchase
-ownership remain the next milestones; see [the UI flow](CUSTOMER-UI-FLOW.md).
+rendering. Checkout/account page separation is implemented below; signed-in immediate-purchase
+ownership remains future work. See [the UI flow](CUSTOMER-UI-FLOW.md).
+
+## Checkout/account page boundaries — 11 December 2026
+
+Customer routes now add `/checkout` and `/account/:action` alongside the existing
+catalogue/film/booking/reservations routes. Account pages compose the established
+session and proof features; the header supplies navigation/sign-out. Bookings owns
+`BookingDraftProvider` and a persistent `CheckoutWorkspace` under the common
+layout. Its in-memory state survives account route changes; quote reads refresh
+on return while immutable pending attempts stay mounted. Navigation guards prevent
+abandoning an unresolved allocation through another selection screen. Full reload
+uses fresh screening reads and never restores/replays an allocation.
+
+`bookingNavigation.js` owns the explicit internal return allowlist/public-query
+projection. No private credential, contact or proof is put in router history or
+browser storage. Backend authorization/pricing/deadline/idempotency remains
+unchanged. See [the route/lifetime contract and verification](CUSTOMER-UI-FLOW.md#checkoutaccount-routes--11-december-2026).
+Account-owned immediate purchases and unified My bookings remain future work.
 
 ## Implemented staff identity foundation
 

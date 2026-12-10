@@ -1,7 +1,8 @@
-import { Outlet, Link, useLocation } from "react-router";
+import { Outlet, Link, Navigate, useLocation } from "react-router";
 import { useContext, useEffect } from "react";
-import CustomerAccount from "../features/account/components/CustomerAccount.jsx";
-import CustomerLinkFlow from "../features/account/components/CustomerLinkFlow.jsx";
+import AccountNavigation from "../features/account/components/AccountNavigation.jsx";
+import CheckoutWorkspace from "../features/bookings/components/CheckoutWorkspace.jsx";
+import { useBookingDraft } from "../features/bookings/BookingDraftContext.js";
 import { CustomerSessionContext } from "../features/account/CustomerSessionContext.js";
 import { MyReservationsLink } from "../features/bookings/components/MyReservations.jsx";
 import MovieCredits from "../shared/components/MovieCredits.jsx";
@@ -9,6 +10,7 @@ import MovieCredits from "../shared/components/MovieCredits.jsx";
 export default function CustomerLayout() {
   const model = useContext(CustomerSessionContext),
     location = useLocation();
+  const { draft, locked } = useBookingDraft();
   useEffect(() => {
     const heading = document.querySelector("main h1");
     heading?.focus({ preventScroll: true });
@@ -30,14 +32,27 @@ export default function CustomerLayout() {
           {model && (
             <>
               <MyReservationsLink />
-              <CustomerAccount />
+              <AccountNavigation />
             </>
           )}
         </nav>
       </header>
       <main id="main" className="shell customer-main">
-        <CustomerLinkFlow />
-        <Outlet />
+        {draft && location.pathname !== "/checkout" && (
+          <p>
+            <Link className="back-link" to={`/checkout?${draft.query}`}>
+              Resume checkout
+            </Link>
+          </p>
+        )}
+        {locked &&
+        location.pathname !== "/checkout" &&
+        !location.pathname.startsWith("/account/") ? (
+          <Navigate to={`/checkout?${draft.query}`} replace />
+        ) : (
+          <Outlet />
+        )}
+        <CheckoutWorkspace />
       </main>
       <footer className="site-footer shell">
         <div>

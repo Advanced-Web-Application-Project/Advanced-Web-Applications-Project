@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-11",
+  "timezone": "Europe/Helsinki",
+  "baseCommit": "1b800589952637dea43ba2a110eaa10ac79884cc",
+  "scope": "Dedicated customer checkout/account routes and same-tab in-memory draft/return behavior; partial progress for #119.",
+  "automated": {
+    "frontend": {
+      "commands": [
+        "npm run lint",
+        "npm run format:check",
+        "npm test",
+        "npm run build"
+      ],
+      "unitPassed": 33,
+      "componentPassed": 136,
+      "result": "passed",
+      "execution": "Source/config/tests matched temporary verification copy. Existing dependencies with matching lockfile. Component HTTP is mocked; Node transport checks use loopback HTTP."
+    },
+    "backend": {
+      "command": "TZ=Europe/Helsinki node --test tests/customerAuth.test.js tests/customerReservations.test.js",
+      "environment": "TEST_DATABASE_URL selected a new disposable PostgreSQL 18 cluster. Existing tests generate/drop their databases and use a local-only SMTP catcher.",
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "meaning": "Real account/session/registration/activation/reset, revocation and reservation ownership contracts; no external inbox delivery."
+    }
+  },
+  "localBrowser": {
+    "stack": "Production customer build -> verification gateway -> actual Express -> generated PostgreSQL database; local SMTP catcher, synthetic programme/artwork and clearly simulated paid fixture allocations.",
+    "fixtureSetup": "Actual HTTP registration and activation through a captured local SMTP proof created the browser sign-in account. This setup is not browser registration/reset completion evidence.",
+    "passed": [
+      "100-seat selection by Space/Enter -> dedicated checkout; child category and contact retained through real sign-in; refreshed EUR18 server quote.",
+      "One real guest hold -> browser Back -> sign-out/sign-in detour -> same countdown/hold; cancel -> fresh seats with no selection. SQL confirms original 300-second deadline, retained contact, expired/released state and no blocking allocation.",
+      "Adult/child categories retained when choosing an account reservation; one explicit owned unpaid reservation for EUR18; receipt hidden on sign-out and restored for the original account.",
+      "My reservations navigation and full reload read the existing owned reservation without allocating again.",
+      "Direct checkout/full reload without a draft shows reselect guidance and preserves bounded public screening context; no write on reload.",
+      "200-seat screening displays 210 places, reaches dedicated checkout and falls back safely after reload.",
+      "Narrow account/checkout/held/receipt pages: 390x844, document client/scroll widths375/375. Desktop registration: 1280x800, widths1265/1265.",
+      "Keyboard form submission, neutral real password-reset request to local SMTP, registration/reset/activation form rendering and legacy root proof handling.",
+      "Final real native fragment navigation on an already-open activation page mounts the confirmation and clears the fragment without submitting it. Header account links preserve return destinations and return labels match seats/checkout."
+    ],
+    "writes": {
+      "POST /api/seats/validate 200": 3,
+      "POST /api/bookings/quote 200": 6,
+      "POST /api/customer/login 200": 3,
+      "POST /api/bookings 201": 1,
+      "POST /api/customer/logout 200": 3,
+      "DELETE /api/bookings/9 200": 1,
+      "POST /api/customer/reservations/quote 200": 1,
+      "POST /api/customer/reservations 201": 1,
+      "POST /api/customer/password-reset/request 202": 1
+    },
+    "sqlCorroboration": {
+      "guestHoldCreated": 1,
+      "guestHoldReleased": 1,
+      "holdIntervalSeconds": 300,
+      "guestContactRetained": true,
+      "holdBlocksPlacesAfterRelease": false,
+      "accountReservationCreated": 1,
+      "accountReservationTotalCents": 1800,
+      "accountReservationHasOwner": true,
+      "paymentRows": 0
+    }
+  },
+  "criticalRegressionCoverage": [
+    "Supported internal return allowlist strips unknown/private query keys and rejects external, protocol-relative, backslash, hash and unsupported destinations.",
+    "Categories/contact survive account navigation; quote refreshes before confirmation and categories transfer to account reservation review.",
+    "Held/pending attempts keep their request key; dropped-response retry uses exactly the same body/key after sign-in; failed release stays recoverable.",
+    "Reservation session loss/account switch hides original contact/receipt data; only the original account can resume.",
+    "Dedicated and root email/payment/receipt entry compatibility, proof-purpose mismatch rejection and actual hash-change handling.",
+    "New read context hides stale reservation quote errors until its own response."
+  ],
+  "cleanup": {
+    "fixtureServersStopped": true,
+    "smtpCatcherStopped": true,
+    "generatedDatabasesRemaining": 0,
+    "disposableClusterStopped": true,
+    "retainedOrSharedDatabaseChanged": false
+  },
+  "limits": [
+    "No external SMTP/inbox, Stripe/provider transaction, Nginx/container or Rahti verification. Browser gateway is not ingress proof.",
+    "Registration and password-reset completion are covered by component and real HTTP/local SMTP suites, not a manual browser credential-creation/reset run.",
+    "Full reload/new tab intentionally loses in-memory draft/private retry credentials. A previously started hold retains its original server deadline; reload never allocates or renews it.",
+    "No whole-backend/staff suite rerun; backend, schema, dependencies, allocation/payment policy and staff code are unchanged.",
+    "Immediate purchases still use the existing guest payment path; account-owned immediate purchases, unified My bookings and staff page restructuring remain subsequent milestones.",
+    "#119 remains partial: no issue closure, assignment, project status or GitHub mutation is implied."
+  ]
+}

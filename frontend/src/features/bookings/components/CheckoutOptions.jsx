@@ -1,4 +1,6 @@
-import { useContext, useState, useSyncExternalStore } from "react";
+import { Link, useInRouterContext, useLocation } from "react-router";
+import { accountPath } from "../services/bookingNavigation.js";
+import { useCallback, useContext, useState, useSyncExternalStore } from "react";
 import { CustomerSessionContext } from "../../account/CustomerSessionContext.js";
 import GuestCheckout from "./GuestCheckout.jsx";
 import CustomerReservation from "./CustomerReservation.jsx";
@@ -18,15 +20,31 @@ export default function CheckoutOptions(props) {
 function AccountCheckout({ model, ...props }) {
   const state = useSyncExternalStore(model.subscribe, model.getSnapshot);
   const [mode, setMode] = useState("guest");
+  const [guestLocked, setGuestLocked] = useState(false);
+  const [categories, setCategories] = useState(null);
+  const notifyLock = props.onLockChange;
+  const onGuestLock = useCallback(
+    (locked) => {
+      setGuestLocked(locked);
+      notifyLock?.(locked);
+    },
+    [notifyLock],
+  );
   if (mode !== "guest")
-    return <CustomerReservation ownerId={mode} {...props} />;
+    return (
+      <CustomerReservation
+        ownerId={mode}
+        initialItems={categories}
+        {...props}
+      />
+    );
   return (
     <>
       <div className="seat-selection-actions">
         <button
           type="button"
           className="retry-button"
-          disabled={state.status !== "authenticated"}
+          disabled={state.status !== "authenticated" || guestLocked}
           onClick={() => setMode(state.session.user.id)}
         >
           Reserve now, pay later
@@ -34,11 +52,28 @@ function AccountCheckout({ model, ...props }) {
         {state.status !== "authenticated" && (
           <p>
             Sign in to make an unpaid reservation. Guest checkout remains
-            available.
+            available. <CheckoutSignIn />
           </p>
         )}
       </div>
-      <GuestCheckout {...props} />
+      <GuestCheckout
+        {...props}
+        onLockChange={onGuestLock}
+        onCategoriesChange={setCategories}
+      />
     </>
+  );
+}
+
+function CheckoutSignIn() {
+  const routed = useInRouterContext();
+  return routed ? <CheckoutSignInLink /> : null;
+}
+function CheckoutSignInLink() {
+  const location = useLocation();
+  return (
+    <Link to={accountPath("sign-in", location.pathname + location.search)}>
+      Sign in to reserve
+    </Link>
   );
 }

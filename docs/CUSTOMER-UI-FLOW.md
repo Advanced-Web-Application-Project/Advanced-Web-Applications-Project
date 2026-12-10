@@ -67,9 +67,10 @@ controlled responses. Local integration uses generated isolated PostgreSQL data
 and a clearly synthetic poster. No live provider purchase, email delivery or
 hosted deployment is certified by this UI milestone.
 
-## Deliberate next milestones
+## Remaining page-flow milestones
 
-1. Dedicated checkout and account pages, with consistent return/draft behavior.
+1. Dedicated checkout/account pages and same-tab draft/return behavior are locally
+   implemented and verified below; review/delivery remains separate.
 2. Signed-in immediate-purchase ownership and unified My bookings, requiring
    backend ownership work before renaming the existing reservations list.
 3. Focused staff list/detail/create/edit pages using the same visual rules.
@@ -148,3 +149,71 @@ existing `createStaffMvpFixture`/`startMvpGateway` helpers described in
 [the staff fixture guide](STAFF-MVP-ACCEPTANCE-AUDIT.md). Publish synthetic artwork
 with `createPosterStorage.store` and attach the resulting managed key/URL only to
 the generated fixture film; never place an image directly in the media root.
+
+## Checkout/account routes — 11 December 2026
+
+The second page milestone separates checkout and account screens while retaining
+existing backend/session/quote/allocation/payment contracts. It is partial progress
+for #119, not completion of that issue or the complete final customer flow.
+
+| Route                      | Responsibility                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `/booking?...`             | Resolve the four public IDs; select/check seats.                                                                          |
+| `/checkout?...`            | Review categories/contact, explicitly start a guest hold or an eligible owned reservation, and show its existing receipt. |
+| `/account/sign-in`         | Customer sign-in and validated return to the originating visit.                                                           |
+| `/account/register`        | Registration with activation instructions.                                                                                |
+| `/account/forgot-password` | Neutral reset-email request.                                                                                              |
+| `/account/verify-email`    | Activation proof confirmation or resend request.                                                                          |
+| `/account/reset-password`  | Single-use proof/password form, or guidance to request a new email.                                                       |
+| `/reservations`            | Existing owner-only reservations; deliberately not renamed My bookings.                                                   |
+
+A bookings-feature provider owns only a same-tab, in-memory draft. The checkout
+workspace stays mounted across account routes so categories, contact, private
+request identity and original deadlines survive route navigation. Hidden checkout
+reads pause. Returning to checkout changes its read context and requests a fresh
+server quote; navigation or sign-in never confirms an allocation automatically.
+Categories carry into the account reservation review; its contact remains the
+backend-verified account email. Guest purchases do not become account-owned.
+
+While a guest hold or unresolved allocation exists, browsing/seat navigation
+returns to the existing checkout. Account detours remain possible for session
+recovery. Switching mode cannot discard a pending guest attempt. Explicit cancel
+uses the existing recover/release path before returning to fresh seats; a failed
+release retains the attempt. Account session loss/switch hides owner-specific
+contact and receipt data, and an uncertain reservation requires the original
+account. A successful owned receipt can be reopened through My reservations.
+
+Only allowlisted internal return paths and public city/screen/film/screening/date/
+range/title context enter links. External/protocol-relative/backslash destinations,
+fragments and unknown private parameters cannot become return targets. Passwords,
+account/receipt proofs, CSRF, contact and retry credentials are not copied into
+URLs, browser storage or history state. Legacy root email/receipt/payment links
+retain their handlers. Dedicated proof routes reject a mismatched purpose, clear
+the fragment and wait for explicit submission; proof handling also works when a
+fragment arrives on an already-open activation/reset page.
+
+A full reload/new tab intentionally loses the draft. The checkout shows clear
+reselection guidance and a bounded identity-only link back to fresh seats; it
+never restores selected places or replays/renews an allocation. A previous hold
+can remain until its original deadline. Email links opened in a different tab
+therefore do not restore the original tab's draft.
+
+### Acceptance evidence
+
+Customer lint/format/build, **33 unit + 136 component tests**, and **27 focused
+backend checks with disposable PostgreSQL/local SMTP and zero skips** passed.
+Tests used a source-matched temporary copy with existing matching dependencies.
+Controlled component tests cover unknown outcomes, exact retries, failed release,
+account switching, stale quote replies/errors, safe returns and proof handling.
+Real built-app checks separately covered sign-in/return, one guest hold/release,
+one EUR18 owned reservation, receipt privacy/recovery, both capacities, reload,
+keyboard operation and narrow/desktop layouts. The browser also exposed and
+verified fixes for lost header return context and same-page incoming email proofs.
+
+See [sanitized evidence](../database/verification/customer-checkout-account-pages.json).
+Registration/reset completion has component and real HTTP/local SMTP coverage;
+the browser rendered these forms and sent a local reset request, but did not
+perform manual credential creation/reset. No external delivery, provider payment,
+container/Nginx or Rahti behavior is certified. Fixture servers/SMTP stopped,
+generated databases were removed and the separate disposable cluster stopped.
+No retained/shared data, backend code, migration or dependency changed.
