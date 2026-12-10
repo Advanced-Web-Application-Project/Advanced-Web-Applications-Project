@@ -130,8 +130,9 @@ function install({ quote, create, release, capacity = 100 } = {}) {
 const start = () =>
   screen.getByRole("button", { name: "Start five-minute checkout" });
 const email = () => screen.getByLabelText("Email address");
-const seatCategory = () => screen.getByLabelText("Ticket for Seat 2 (row 1)");
-const wheelCategory = () => screen.getByLabelText("Ticket for Wheelchair W3");
+const seatCategory = () =>
+  screen.getByLabelText(/^Ticket for Seat 2 \(row 1\)/);
+const wheelCategory = () => screen.getByLabelText(/^Ticket for Wheelchair W3/);
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -145,6 +146,17 @@ for (const capacity of [100, 200])
     render(<GuestCheckout context={api.ctx} onBack={onBack} />);
     await screen.findByText("€24.00");
     expect(api.calls.creates.length).toBe(0);
+    const [seat, wheelchair] = api.ctx.selected;
+    expect(
+      screen.getByRole("combobox", {
+        name: `Ticket for Seat 2 (row 1) (ID ${seat.id})`,
+      }),
+    ).toBe(seatCategory());
+    expect(
+      screen.getByRole("combobox", {
+        name: `Ticket for Wheelchair W3 (ID ${wheelchair.id})`,
+      }),
+    ).toBe(wheelCategory());
     expect(api.calls.quotes[0].clientEmail).toBe(undefined);
     await user.selectOptions(wheelCategory(), "child");
     await screen.findByText("€18.00");
@@ -154,7 +166,9 @@ for (const capacity of [100, 200])
     expect(document.activeElement).toBe(email());
     expect(email().getAttribute("aria-invalid")).toBe("true");
     await user.type(email(), "customer@example.invalid");
-    await user.click(start());
+    await user.tab();
+    expect(document.activeElement).toBe(start());
+    await user.keyboard("{Enter}");
     await screen.findByText(
       "Places held for checkout. Your booking is unpaid.",
     );
