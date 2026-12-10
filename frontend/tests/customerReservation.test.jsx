@@ -283,3 +283,44 @@ test("only an acknowledged reservation notifies the account list to refresh", as
   await screen.findByText("Reservation #41");
   expect(onReserved).toHaveBeenCalledTimes(1);
 });
+
+test("returning to a new read context hides the old quote error while revalidating", async () => {
+  const pending = deferred();
+  let count = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      if (++count === 1) throw Error("Old quote unavailable");
+      return pending.promise;
+    }),
+  );
+  const state = { status: "authenticated", session };
+  const model = {
+    getSnapshot: () => state,
+    subscribe: () => () => {},
+    check: vi.fn(),
+  };
+  const ui = (ctx) => (
+    <CustomerSessionContext.Provider value={model}>
+      <CustomerReservation context={ctx} onBack={vi.fn()} />
+    </CustomerSessionContext.Provider>
+  );
+  const view = render(ui(context));
+  await screen.findByRole("alert");
+  view.rerender(ui({ ...context }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("Checking availability and prices…")).toBeTruthy();
+  await act(async () =>
+    pending.resolve(
+      response(
+        price({
+          seatId: [
+            { seatId: 2, category: "adult" },
+            { seatId: 101, category: "adult" },
+          ],
+        }),
+      ),
+    ),
+  );
+  await screen.findByText("€24.00");
+});

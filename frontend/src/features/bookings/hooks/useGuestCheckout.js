@@ -7,7 +7,7 @@ import {
   definitiveFailure,
 } from "../services/checkoutService.js";
 
-export function useGuestCheckout(context, onBack) {
+export function useGuestCheckout(context, onBack, active = true) {
   const [items, setItems] = useState(() =>
     context.selected.map((p) => ({ seatId: p.id, category: "adult" })),
   );
@@ -27,22 +27,31 @@ export function useGuestCheckout(context, onBack) {
     items,
   });
   const quoteKey = `${signature}:${quoteAttempt}`;
-  const quote = quoteState?.key === quoteKey ? quoteState : null;
+  const quote =
+    quoteState?.key === quoteKey && quoteState.context === context
+      ? quoteState
+      : null;
   useEffect(() => {
+    if (!active || state.attempt) return;
     const controller = new AbortController();
     getQuote(context, JSON.parse(signature).items, {
       signal: controller.signal,
     })
       .then((data) => {
         if (!controller.signal.aborted)
-          saveQuote({ key: quoteKey, data, receivedAt: performance.now() });
+          saveQuote({
+            context,
+            key: quoteKey,
+            data,
+            receivedAt: performance.now(),
+          });
       })
       .catch((error) => {
         if (!controller.signal.aborted)
-          saveQuote({ key: quoteKey, error: error.message });
+          saveQuote({ context, key: quoteKey, error: error.message });
       });
     return () => controller.abort();
-  }, [context, signature, quoteKey]);
+  }, [context, signature, quoteKey, active, state.attempt]);
   useEffect(() => {
     if (!state.hold) return;
     const timer = setInterval(() => setClock(performance.now()), 1000);

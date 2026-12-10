@@ -64,13 +64,18 @@ export default function CustomerReservation({
   onBack,
   ownerId,
   onReserved,
+  active = true,
+  onLockChange,
+  initialItems,
 }) {
   const { status, session, model } = useCustomerSession(),
     id = useId();
   const [owner] = useState(() => ownerId ?? session?.user.id);
   const ownsSession = status === "authenticated" && session?.user.id === owner;
-  const [items, setItems] = useState(() =>
-    context.selected.map((p) => ({ seatId: p.id, category: "adult" })),
+  const [items, setItems] = useState(
+    () =>
+      initialItems ??
+      context.selected.map((p) => ({ seatId: p.id, category: "adult" })),
   );
   const [quoteState, setQuote] = useState(null),
     [attempt, setAttempt] = useState(null),
@@ -93,10 +98,17 @@ export default function CustomerReservation({
   }, [receipt]);
   const signature = JSON.stringify(items),
     quoteKey = `${signature}:${retry}:${session?.csrfToken}`;
-  const quote = quoteState?.key === quoteKey ? quoteState.data : null;
+  const currentQuote =
+    quoteState?.key === quoteKey && quoteState.context === context
+      ? quoteState
+      : null;
+  const quote = currentQuote?.data;
   const reviewed = attempt?.quote ?? quote;
   useEffect(() => {
-    if (!ownsSession || receipt || attempt) return;
+    onLockChange?.(busy || Boolean(attempt && !receipt));
+  }, [onLockChange, busy, attempt, receipt]);
+  useEffect(() => {
+    if (!active || !ownsSession || receipt || attempt) return;
     const controller = new AbortController();
     reservationRequest("/quote", session, {
       method: "POST",
@@ -117,14 +129,24 @@ export default function CustomerReservation({
           throw new Error(
             "Screening details changed. Return to seats and review your visit.",
           );
-        if (!controller.signal.aborted) setQuote({ key: quoteKey, data });
+        if (!controller.signal.aborted)
+          setQuote({ context, key: quoteKey, data });
       })
       .catch((failure) => {
         if (!controller.signal.aborted)
-          setQuote({ key: quoteKey, error: failure.message });
+          setQuote({ context, key: quoteKey, error: failure.message });
       });
     return () => controller.abort();
-  }, [ownsSession, session, context, signature, quoteKey, receipt, attempt]);
+  }, [
+    ownsSession,
+    session,
+    context,
+    signature,
+    quoteKey,
+    receipt,
+    attempt,
+    active,
+  ]);
   async function confirm(event) {
     event.preventDefault();
     if (working.current || !ownsSession || (!attempt && !quote)) return;
@@ -268,7 +290,7 @@ export default function CustomerReservation({
               })}
             </ul>
           </fieldset>
-          {!quote && !attempt && !quoteState?.error && (
+          {!quote && !attempt && !currentQuote?.error && (
             <p role="status">Checking availability and prices…</p>
           )}
           {reviewed && (
@@ -282,8 +304,8 @@ export default function CustomerReservation({
               </p>
             </>
           )}
-          {(error || (quoteState?.key === quoteKey && quoteState.error)) && (
-            <p role="alert">{error || quoteState.error}</p>
+          {(error || currentQuote?.error) && (
+            <p role="alert">{error || currentQuote.error}</p>
           )}
           <div className="seat-selection-actions">
             <button

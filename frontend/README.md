@@ -3,17 +3,20 @@
 React with JavaScript and Vite. Requires Node.js 22.13 or later in the Node 22
 release line (verified with 22.14.0). Dependencies are separate from `backend/`.
 
-## Current customer pages — 10 December 2026
+## Current customer pages — 11 December 2026
 
 The approved final flow is City → Film → Showtime → Seats → Review → Payment or
-eligible account reservation → Confirmation. The first page milestone delivers:
+eligible account reservation → Confirmation. The current routes provide:
 
 - `/`: poster catalogue of films with upcoming screenings, initially over the next
   seven Helsinki calendar days. City, title search and date controls filter it.
 - `/films/:filmId`: retained poster, title, runtime and synopsis, plus dated
   showtimes across screens. Screen capacity is shown with each time.
 - `/booking?cityId=...&screenId=...&filmId=...&screeningId=...`: revalidates the
-  complete identity before opening the existing seat selection/review/checkout.
+  complete identity before opening seat selection and its validated summary.
+- `/checkout?...`: dedicated review/hold/reservation/receipt workspace.
+- `/account/sign-in`, `/account/register`, `/account/forgot-password`,
+  `/account/verify-email`, `/account/reset-password`: dedicated account pages.
 - `/reservations`: existing account reservation list, moved off the catalogue.
 - Root emailed receipt/activation/reset fragments and payment-return query links
   remain supported. Receipt proofs retain their existing private handling.
@@ -22,9 +25,12 @@ Search/city/date context travels in public page URLs, without private proofs.
 Back to films and Change screening preserve that context. A booking reload checks
 current server records and availability; it does not restore selected seats or
 create another hold. Checkout's own return action retains the screening and starts
-fresh seat choices. The existing compact booking composition remains state-based
-inside `/booking`; dedicated checkout/account pages and account-owned immediate
-purchases are subsequent approved milestones, not delivered here.
+fresh seat choices. A same-tab in-memory checkout draft survives account navigation;
+returning from sign-in refreshes server quotes without confirming a booking.
+Full reload/new-tab entry cannot restore that draft or its private credentials:
+checkout offers a fresh seat-selection link and never automatically writes.
+Only allowlisted internal return paths and public screening/filter IDs are linked.
+Account-owned immediate purchases/unified My bookings remain subsequent work.
 
 Only films with future showtimes matching the selected dates/city appear in the
 catalogue. Imported films without screenings remain available to staff. No genre,

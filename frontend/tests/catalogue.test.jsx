@@ -2,6 +2,8 @@ import { afterEach, expect, test, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router";
+import { createCustomerSessionModel } from "../src/features/account/services/customerSessionModel.js";
+import { ApiError } from "../src/shared/services/apiClient.js";
 import CustomerRoutes from "../src/routes/CustomerRoutes.jsx";
 import CustomerSessionProvider from "../src/features/account/components/CustomerSessionProvider.jsx";
 import {
@@ -108,7 +110,7 @@ function install(override) {
   vi.stubGlobal("scrollTo", vi.fn());
   return fetch;
 }
-function start(path = "/") {
+function start(path = "/", suppliedModel) {
   window.history.replaceState({}, "", path);
   const state = { status: "anonymous", session: null };
   const model = {
@@ -118,7 +120,7 @@ function start(path = "/") {
     stop: vi.fn(),
   };
   return render(
-    <CustomerSessionProvider model={model}>
+    <CustomerSessionProvider model={suppliedModel ?? model}>
       <BrowserRouter>
         <CustomerRoutes />
       </BrowserRouter>
@@ -316,3 +318,342 @@ test.each([
     expect(window.location.search).toBe("");
   },
 );
+
+function routeAccount() {
+  let session = null;
+  const user = { id: 8, email: "route-customer@example.invalid" };
+  const makeSession = (id = 8) => ({
+    user: {
+      ...user,
+      id,
+      email: id === 8 ? user.email : "other@example.invalid",
+    },
+    expiresAt: "2030-01-01T00:00:00.000Z",
+    csrfToken: "a".repeat(43),
+  });
+  const model = createCustomerSessionModel({
+    request: async (path) => {
+      if (path === "/customer/login") {
+        session = makeSession();
+        return session;
+      }
+      if (path === "/customer/logout") {
+        session = null;
+        return { signedOut: true };
+      }
+      if (path === "/customer/session" && session) return session;
+      throw new ApiError("Sign in required", 401);
+    },
+  });
+  return {
+    model,
+    async change(id) {
+      session = id ? makeSession(id) : null;
+      await act(async () => model.check());
+    },
+  };
+}
+function checkoutApi({ dropFirst = false, releaseFails = false } = {}) {
+  const creates = [],
+    releases = [],
+    quotes = [];
+  const quote = (items) => ({
+    screeningid: 111,
+    screenId: 11,
+    filmId: 31,
+    screeningTime: shows[0].screening_time,
+    currency: "EUR",
+    asOf: new Date().toISOString(),
+    quoteFingerprint: "a".repeat(64),
+    tickets: items.map((item) => ({
+      ...item,
+      amountCharged: item.category === "child" ? 600 : 1200,
+    })),
+    totalCents: items.reduce(
+      (sum, item) => sum + (item.category === "child" ? 600 : 1200),
+      0,
+    ),
+  });
+  install((url, options) => {
+    if (url.pathname === "/api/bookings/quote") {
+      const items = JSON.parse(options.body).seatId;
+      quotes.push(items);
+      return response(quote(items));
+    }
+    if (url.pathname === "/api/bookings") {
+      const body = JSON.parse(options.body),
+        key = options.headers["Idempotency-Key"];
+      creates.push({ body, key });
+      if (dropFirst && creates.length === 1)
+        return Promise.reject(Error("response lost"));
+      return response(
+        {
+          ...quote(body.seatId),
+          bookingId: 52,
+          status: "hold",
+          paymentStatus: "unpaid",
+          holdToken: key,
+          expiresAt: new Date(Date.now() + 300000).toISOString(),
+        },
+        201,
+      );
+    }
+    if (url.pathname === "/api/bookings/52") {
+      releases.push(options.headers.Authorization);
+      return releaseFails
+        ? Promise.reject(Error("release lost"))
+        : response({ bookingId: 52, status: "expired", historyRetained: true });
+    }
+    if (url.pathname === "/api/payments/config")
+      return response({ enabled: false });
+    if (url.pathname === "/api/customer/reservations/quote") {
+      const items = JSON.parse(options.body).seatId,
+        q = quote(items);
+      return response({
+        ...q,
+        screeningId: 111,
+        filmTitle: "Northern Lights",
+        cityName: "Oulu",
+        expiresAt: new Date(
+          Date.parse(shows[0].screening_time) - 7200000,
+        ).toISOString(),
+        tickets: q.tickets.map((t) => ({
+          ...t,
+          displayLabel: "2",
+          isWheelchair: false,
+        })),
+      });
+    }
+  });
+  return { creates, releases, quotes };
+}
+async function openCheckout(user, model) {
+  start(
+    `/booking?cityId=1&screenId=11&filmId=31&screeningId=111&q=Northern`,
+    model,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: /^Row 1, seat 2,/ }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Check selection", exact: true }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Continue to checkout",
+      exact: true,
+    }),
+  );
+  await screen.findAllByText("€12.00");
+  expect(window.location.pathname).toBe("/checkout");
+}
+async function signInFromCheckout(user) {
+  await user.click(screen.getByRole("link", { name: "Sign in to reserve" }));
+  await user.type(
+    await screen.findByRole("textbox", { name: "Email address", exact: true }),
+    "route-customer@example.invalid",
+  );
+  await user.type(screen.getByLabelText("Password"), "Route-password1!");
+  await user.click(
+    screen.getByRole("button", { name: "Sign in", exact: true }),
+  );
+  await screen.findByRole("heading", { name: "Review your visit" });
+}
+test("checkout draft survives account sign-in, refreshes quote and keeps categories when reserving", async () => {
+  const api = checkoutApi(),
+    account = routeAccount(),
+    user = userEvent.setup();
+  await openCheckout(user, account.model);
+  await user.selectOptions(
+    screen.getByLabelText(/^Ticket for Seat 2/),
+    "child",
+  );
+  await user.type(
+    screen.getByLabelText("Email address"),
+    "draft@example.invalid",
+  );
+  await screen.findAllByText("€6.00");
+  const before = api.quotes.length;
+  await signInFromCheckout(user);
+  expect(screen.getByLabelText("Email address").value).toBe(
+    "draft@example.invalid",
+  );
+  expect(screen.getByLabelText(/^Ticket for Seat 2/).value).toBe("child");
+  await waitFor(() => expect(api.quotes.length).toBeGreaterThan(before));
+  expect(api.creates).toHaveLength(0);
+  await user.click(
+    screen.getByRole("button", { name: "Reserve now, pay later" }),
+  );
+  expect((await screen.findByLabelText("Seat 2")).value).toBe("child");
+  expect(window.localStorage.length).toBe(0);
+  expect(window.sessionStorage.length).toBe(0);
+  expect(window.location.href).not.toContain("draft@example.invalid");
+});
+test("held checkout survives account navigation and browser back without another allocation", async () => {
+  const api = checkoutApi(),
+    account = routeAccount(),
+    user = userEvent.setup();
+  await openCheckout(user, account.model);
+  await user.type(
+    screen.getByLabelText("Email address"),
+    "hold@example.invalid",
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Start five-minute checkout" }),
+  );
+  await screen.findByRole("heading", { name: "Your checkout hold" });
+  await signInFromCheckout(user);
+  expect(
+    screen.getByRole("button", { name: "Reserve now, pay later" }).disabled,
+  ).toBe(true);
+  expect(api.creates).toHaveLength(1);
+  await user.click(screen.getByRole("link", { name: "Films", exact: true }));
+  await screen.findByRole("heading", { name: "Your checkout hold" });
+  expect(window.location.pathname).toBe("/checkout");
+  await user.click(
+    screen.getByRole("button", { name: "Cancel checkout and return to seats" }),
+  );
+  await screen.findByText("No places selected.");
+  expect(api.creates).toHaveLength(1);
+  expect(api.releases).toEqual([`Bearer ${api.creates[0].key}`]);
+  expect(window.location.search).toContain("q=Northern");
+});
+test("uncertain hold retries exact request after an account detour; failed release retains recovery", async () => {
+  const api = checkoutApi({ dropFirst: true, releaseFails: true }),
+    account = routeAccount(),
+    user = userEvent.setup();
+  await openCheckout(user, account.model);
+  await user.type(
+    screen.getByLabelText("Email address"),
+    "retry@example.invalid",
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Start five-minute checkout" }),
+  );
+  await screen.findByRole("button", { name: "Retry checkout" });
+  await signInFromCheckout(user);
+  await user.click(screen.getByRole("button", { name: "Retry checkout" }));
+  await screen.findByRole("heading", { name: "Your checkout hold" });
+  expect(api.creates).toHaveLength(2);
+  expect(api.creates[0]).toEqual(api.creates[1]);
+  await user.click(
+    screen.getByRole("button", { name: "Cancel checkout and return to seats" }),
+  );
+  await screen.findByText(/could not confirm the release/);
+  expect(window.location.pathname).toBe("/checkout");
+});
+test("a fresh checkout URL never restores or submits a lost draft", async () => {
+  const api = checkoutApi();
+  start(
+    `/checkout?cityId=1&screenId=11&filmId=31&screeningId=111&token=private`,
+  );
+  await screen.findByRole("heading", { name: "Choose your places again" });
+  expect(
+    screen
+      .getByRole("link", { name: "Return to seat selection" })
+      .getAttribute("href"),
+  ).toBe("/booking?cityId=1&screenId=11&filmId=31&screeningId=111");
+  expect(api.creates).toHaveLength(0);
+  expect(api.quotes).toHaveLength(0);
+});
+test("owner reservation remains hidden after session loss and another account cannot adopt it", async () => {
+  checkoutApi();
+  const account = routeAccount(),
+    user = userEvent.setup();
+  await account.change(8);
+  await openCheckout(user, account.model);
+  await user.click(
+    screen.getByRole("button", { name: "Reserve now, pay later" }),
+  );
+  await screen.findByText(/Contact: route-customer@example.invalid/);
+  await account.change(null);
+  await screen.findByText(/Sign in with the original account/);
+  expect(screen.queryByText(/Contact: route-customer/)).toBeNull();
+  await account.change(9);
+  expect(screen.queryByText(/Contact: route-customer/)).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Confirm reservation" }),
+  ).toBeNull();
+  await account.change(8);
+  await screen.findByText(/Contact: route-customer@example.invalid/);
+});
+test("routed account modes clear passwords and reject external return destinations", async () => {
+  install();
+  const account = routeAccount(),
+    user = userEvent.setup();
+  start("/account/sign-in?returnTo=https%3A%2F%2Fevil.invalid", account.model);
+  await user.type(
+    await screen.findByLabelText("Password"),
+    "secret-not-to-carry",
+  );
+  await user.click(screen.getByRole("button", { name: "Create an account" }));
+  expect(screen.getByLabelText("Password (8 to 128 characters)").value).toBe(
+    "",
+  );
+  expect(
+    screen.getByRole("link", { name: "Back to films" }).getAttribute("href"),
+  ).toBe("/");
+});
+test.each(["verify-email", "reset-password"])(
+  "dedicated %s email entry clears proofs without a write",
+  async (purpose) => {
+    const fetch = install();
+    start(`/account/${purpose}#${purpose}=${"a".repeat(43)}`);
+    await screen.findByRole("button", {
+      name:
+        purpose === "verify-email" ? "Activate account" : "Save new password",
+    });
+    expect(window.location.hash).toBe("");
+    expect(
+      fetch.mock.calls.filter(([, options]) => options?.method === "POST"),
+    ).toHaveLength(0);
+  },
+);
+
+test("dedicated reset route rejects an activation proof without sending it", async () => {
+  const fetch = install();
+  start(`/account/reset-password#verify-email=${"a".repeat(43)}`);
+  await screen.findByText(
+    "This link is invalid. Request a new email from Sign in.",
+  );
+  expect(window.location.hash).toBe("");
+  expect(screen.queryByRole("button", { name: "Activate account" })).toBeNull();
+  expect(
+    fetch.mock.calls.filter(([, options]) => options?.method === "POST"),
+  ).toHaveLength(0);
+});
+
+test("header sign-in preserves the original destination across account pages", async () => {
+  install();
+  const user = userEvent.setup();
+  start(
+    "/account/register?returnTo=%2Fbooking%3FcityId%3D1%26screenId%3D11%26filmId%3D31%26screeningId%3D111",
+  );
+  await screen.findByRole("heading", { name: "Create your RIO account" });
+  expect(
+    screen.getByRole("link", { name: "Return to seats" }).getAttribute("href"),
+  ).toBe("/booking?cityId=1&screenId=11&filmId=31&screeningId=111");
+  await user.click(screen.getByRole("link", { name: "Sign in", exact: true }));
+  expect(new URLSearchParams(window.location.search).get("returnTo")).toBe(
+    "/booking?cityId=1&screenId=11&filmId=31&screeningId=111",
+  );
+});
+
+test("an email proof arriving on an already-open account page is consumed", async () => {
+  install();
+  start("/account/verify-email");
+  await screen.findByRole("button", {
+    name: "Resend activation email",
+    exact: true,
+  });
+  await act(async () => {
+    window.history.pushState(
+      window.history.state,
+      "",
+      `/account/verify-email#verify-email=${"a".repeat(43)}`,
+    );
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await screen.findByRole("button", { name: "Activate account", exact: true });
+  expect(window.location.hash).toBe("");
+});

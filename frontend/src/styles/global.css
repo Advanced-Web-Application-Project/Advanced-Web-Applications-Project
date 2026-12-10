@@ -1379,3 +1379,28 @@ h3 {
     transition: none;
   }
 }
+
+/* Routed forms reuse the account controls without the header popover positioning. */
+.account-page {
+  width: min(100%, 38rem);
+  margin-inline: auto;
+}
+.account-page .account-panel {
+  position: static;
+  width: auto;
+  max-width: 100%;
+  margin-top: 1.5rem;
+}
+.account-page .customer-account {
+  display: block;
+}
+.account-page .account-link-panel {
+  width: auto;
+  max-width: 100%;
+}
+.account-button {
+  text-decoration: none;
+}
+.checkout-workspace[hidden] {
+  display: none;
+}

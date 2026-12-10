@@ -14,6 +14,7 @@ export default function BookingPage({
   compact = false,
   onChangeScreening,
   onExit,
+  onCheckout,
 }) {
   const [ticketLink, setTicketLink] = useState(() => {
     const token = /^#ticket=([0-9a-f-]{36}\.[A-Za-z0-9_-]{43})$/.exec(
@@ -127,7 +128,7 @@ export default function BookingPage({
                   {...context}
                   {...selection}
                   onCheckout={() =>
-                    setCheckout({
+                    (onCheckout ?? setCheckout)({
                       city: context.city,
                       film: context.film,
                       screen: context.screen,

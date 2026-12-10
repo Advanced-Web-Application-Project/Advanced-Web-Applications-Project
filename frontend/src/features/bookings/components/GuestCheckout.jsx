@@ -10,21 +10,33 @@ const placeLabel = (p) =>
     ? `Wheelchair ${p.display_label}`
     : `Seat ${p.display_label} (row ${p.row_label})`;
 
-export default function GuestCheckout({ context, onBack }) {
-  const checkout = useGuestCheckout(context, onBack),
+export default function GuestCheckout({
+  context,
+  onBack,
+  active = true,
+  onLockChange,
+  onCategoriesChange,
+}) {
+  const checkout = useGuestCheckout(context, onBack, active),
     id = useId(),
     heading = useRef(null),
     emailControl = useRef(null);
   const { state, quote, locked, busy, remaining } = checkout;
   useEffect(() => {
-    heading.current?.focus();
-  }, [state.hold]);
+    if (active) heading.current?.focus();
+  }, [state.hold, active]);
   const emailInvalid = state.error === "Enter a valid email address.";
   useEffect(() => {
     if (emailInvalid) emailControl.current?.focus();
   }, [emailInvalid]);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const held = Boolean(state.hold);
+  useEffect(() => {
+    onCategoriesChange?.(checkout.items);
+  }, [onCategoriesChange, checkout.items]);
+  useEffect(() => {
+    onLockChange?.(locked || busy || paymentBusy);
+  }, [onLockChange, locked, busy, paymentBusy]);
   return (
     <section
       id="cinemas"

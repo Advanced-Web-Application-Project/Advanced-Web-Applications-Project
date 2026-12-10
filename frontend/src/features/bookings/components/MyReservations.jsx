@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCustomerSession } from "../../account/hooks/useCustomerSession.js";
 import {
@@ -16,9 +17,9 @@ import {
 export function MyReservationsLink() {
   const { status } = useCustomerSession();
   return status === "authenticated" ? (
-    <a className="header-link" href="/reservations#my-reservations">
+    <Link className="header-link" to="/reservations#my-reservations">
       My reservations
-    </a>
+    </Link>
   ) : null;
 }
 export default function MyReservations() {
