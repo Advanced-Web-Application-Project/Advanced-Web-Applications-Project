@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import GuestCheckout from "../src/features/bookings/components/GuestCheckout.jsx";
-import HomePage from "../src/pages/HomePage.jsx";
+import HomePage from "../src/pages/BookingPage.jsx";
 import {
   response,
   deferred,
@@ -146,15 +146,14 @@ for (const capacity of [100, 200])
     render(<GuestCheckout context={api.ctx} onBack={onBack} />);
     await screen.findByText("€24.00");
     expect(api.calls.creates.length).toBe(0);
-    const [seat, wheelchair] = api.ctx.selected;
     expect(
       screen.getByRole("combobox", {
-        name: `Ticket for Seat 2 (row 1) (ID ${seat.id})`,
+        name: "Ticket for Seat 2 (row 1)",
       }),
     ).toBe(seatCategory());
     expect(
       screen.getByRole("combobox", {
-        name: `Ticket for Wheelchair W3 (ID ${wheelchair.id})`,
+        name: "Ticket for Wheelchair W3",
       }),
     ).toBe(wheelCategory());
     expect(api.calls.quotes[0].clientEmail).toBe(undefined);

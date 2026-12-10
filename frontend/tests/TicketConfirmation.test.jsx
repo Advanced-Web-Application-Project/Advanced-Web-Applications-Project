@@ -1,4 +1,4 @@
-import HomePage from "../src/pages/HomePage.jsx";
+import HomePage from "../src/pages/BookingPage.jsx";
 import ReceiptActions from "../src/features/tickets/components/ReceiptActions.jsx";
 import { afterEach, expect, test, vi } from "vitest";
 import {

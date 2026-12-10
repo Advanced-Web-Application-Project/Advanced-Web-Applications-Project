@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-11",
+  "timezone": "Europe/Helsinki",
+  "baseCommit": "2c9c28ee1ad3bcff0f4fc48ce984fa9cf57fce17",
+  "scope": "Customer catalogue and film-page milestone; local acceptance of uncommitted source.",
+  "verification": {
+    "frontend": {
+      "commands": [
+        "npm run lint",
+        "npm run format:check",
+        "npm test",
+        "npm run build"
+      ],
+      "result": "passed",
+      "unitTests": 32,
+      "componentTests": 124,
+      "execution": "Temporary verification copy; source/tests/config matched the checkout; existing dependencies with matching frontend lockfile. Component HTTP is mocked; unit transports include a real loopback server."
+    },
+    "backend": {
+      "command": "TZ=Europe/Helsinki node --test tests/screenings.test.js tests/films.test.js",
+      "environment": "TEST_SCREENINGS_DATABASE_URL selected a new isolated PostgreSQL 18 cluster. Tests generated their own databases.",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "coverage": "Film runtime projection; screening date validation, Helsinki boundaries and both autumn clock-hour occurrences. Includes explicitly mocked malformed-query cases."
+    },
+    "browser": {
+      "stack": "Production customer build -> verification gateway -> real Express -> generated PostgreSQL database; synthetic film, artwork and simulated paid fixtures.",
+      "poster": {
+        "mediaHttpStatus": 200,
+        "decodedWidth": 400,
+        "decodedHeight": 600,
+        "successfulMediaResponses": 7,
+        "finding": "createPosterStorage.store writes under MEDIA_STORAGE_DIR/posters. Publishing through that interface loads real managed artwork. The prior root-directory fixture did not follow this contract; no application poster fix was required."
+      },
+      "flows": [
+        "City/search catalogue -> film details -> exact 100/200-seat showtime links in Oulu and Tampere.",
+        "Keyboard Space/Enter selection; arrow and Home navigation on the 200-seat map.",
+        "Today/Next 7 days shortcuts; keyboard date increment and native-calendar selection; empty dates.",
+        "Film/catalogue back navigation and reload preserve city/date/range/title query context.",
+        "Mismatched booking identities show unavailable guidance without opening seats.",
+        "Oulu 100: seat 3 + W1; empty email focuses email; adult + child quote EUR18; one real unpaid hold; cancel; fresh seats; reload clears selection.",
+        "Tampere 200: 210 rendered places, keyboard selection, quote and checkout label verification after the fix.",
+        "Activation/reset forms clear synthetic proof fragments; private-receipt and guest/account payment returns retain their dedicated handling. Valid private receipt exchange is additionally covered by the component suite."
+      ],
+      "viewports": [
+        {
+          "width": 390,
+          "height": 844,
+          "documentClientWidth": 375,
+          "documentScrollWidth": 375,
+          "pages": "Catalogue, film, 100/200-seat selection and guest checkout; 200-seat map scrolls inside a 335px panel with 358px content."
+        },
+        {
+          "width": 1280,
+          "height": 800,
+          "documentClientWidth": 1265,
+          "documentScrollWidth": 1265,
+          "pages": "Film/showtimes and 200-seat selection."
+        }
+      ],
+      "hold": {
+        "created": 1,
+        "released": 1,
+        "storedDurationSeconds": 300,
+        "finalStoredStatus": "expired",
+        "blocksPlacesAfterRelease": false,
+        "paymentRows": 0
+      },
+      "writes": {
+        "POST /api/seats/validate 200": 2,
+        "POST /api/bookings/quote 200": 3,
+        "POST /api/bookings 201": 1,
+        "DELETE /api/bookings/9 200": 1
+      }
+    },
+    "cleanup": {
+      "fixtureServersStopped": true,
+      "generatedBrowserDatabaseRemoved": true,
+      "disposableClusterStopped": true,
+      "retainedOrSharedDatabaseChanged": false
+    }
+  },
+  "fixes": [
+    "Remove internal database seat IDs from guest category labels; keep seat/row and wheelchair labels.",
+    "Prevent SPA HTML fallback for bare /api and missing public static assets; keep deep page fallback and ingress-owned API routing.",
+    "Add activation/reset and guest/account payment return routing regressions."
+  ],
+  "limits": [
+    "No Nginx or Docker executable was available; container config was reviewed but not executed. The browser gateway is not proof of Nginx behavior.",
+    "No Rahti deployment, external SMTP delivery or payment-provider transaction was verified.",
+    "No whole-backend regression rerun; focused film/screening checks cover the affected backend reads.",
+    "Dedicated account/checkout pages, account-owned immediate purchases/unified My bookings and staff page restructuring remain subsequent milestones."
+  ]
+}

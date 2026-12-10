@@ -1,11 +1,13 @@
-import CustomerLinkFlow from "./features/account/components/CustomerLinkFlow.jsx";
-import HomePage from "./pages/HomePage.jsx";
+import { BrowserRouter } from "react-router";
+import CustomerRoutes from "./routes/CustomerRoutes.jsx";
 import CustomerSessionProvider from "./features/account/components/CustomerSessionProvider.jsx";
 
 export default function App() {
   return (
     <CustomerSessionProvider>
-      <HomePage accountLink={<CustomerLinkFlow />} />
+      <BrowserRouter>
+        <CustomerRoutes />
+      </BrowserRouter>
     </CustomerSessionProvider>
   );
 }

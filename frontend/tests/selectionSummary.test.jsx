@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import HomePage from "../src/pages/HomePage.jsx";
+import HomePage from "../src/pages/BookingPage.jsx";
 import ScreeningAvailability from "../src/features/screenings/components/ScreeningAvailability.jsx";
 import {
   seatData,

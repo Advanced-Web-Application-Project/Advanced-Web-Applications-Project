@@ -1,6 +1,6 @@
 import MovieDetails from "../../movies/components/MovieDetails.jsx";
 import ScreeningAvailability from "./ScreeningAvailability.jsx";
-import { useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import { useScreeningOptions } from "../hooks/useScreeningOptions.js";
 import {
   formatShowtime,
@@ -41,6 +41,8 @@ function RequestFeedback({ request, subject }) {
 export default function ScreeningSelection({
   renderSeatSelection,
   initialChoices = initialSelection,
+  compact = false,
+  onChangeScreening,
 } = {}) {
   const [selection, dispatch] = useReducer(selectionReducer, initialChoices);
   const [now, setNow] = useState(() => Date.now());
@@ -56,25 +58,91 @@ export default function ScreeningSelection({
     selection,
     now,
   });
-  function select(type, value) {
-    const id = value ? Number(value) : null;
-    const currentTime = Date.now();
-    setNow(currentTime);
-    if (
-      type === "screening" &&
-      id !== null &&
-      !options.showtimes.some(
-        (row) => row.id === id && Date.parse(row.screening_time) > currentTime,
-      )
-    ) {
-      dispatch({ type, id: null });
-      return;
-    }
-    dispatch({ type, id });
-  }
+  const select = useCallback(
+    (type, value) => {
+      const id = value ? Number(value) : null;
+      const currentTime = Date.now();
+      setNow(currentTime);
+      if (
+        type === "screening" &&
+        id !== null &&
+        !options.showtimes.some(
+          (row) =>
+            row.id === id && Date.parse(row.screening_time) > currentTime,
+        )
+      ) {
+        dispatch({ type, id: null });
+        return;
+      }
+      dispatch({ type, id });
+    },
+    [options.showtimes],
+  );
   const hasScreenings = requests.screenings.status === "ready";
   const screeningValue = options.screening?.id ?? "";
 
+  if (compact) {
+    const pending = Object.values(requests).some(
+      (request) => request.status === "loading",
+    );
+    const failed = Object.values(requests).some(
+      (request) => request.status === "error",
+    );
+    const changeScreening =
+      onChangeScreening ?? (() => dispatch({ type: "screening", id: null }));
+    return (
+      <section className="booking-screening" aria-label="Your screening">
+        {failed ? (
+          <div role="alert">
+            <p>We couldn’t load your screening.</p>
+            <button
+              className="retry-button"
+              onClick={() =>
+                Object.values(requests).forEach((request) => request.retry())
+              }
+            >
+              Retry screening
+            </button>
+          </div>
+        ) : pending ? (
+          <p role="status">Loading your screening…</p>
+        ) : options.screening ? (
+          <>
+            <div className="booking-context">
+              <div>
+                <h2>{options.film.title}</h2>
+                <p>
+                  {options.city.name} · {options.screen.capacity}-seat screen
+                </p>
+                <p>{formatShowtime(options.screening.screening_time)}</p>
+              </div>
+              <button className="retry-button" onClick={changeScreening}>
+                Change screening
+              </button>
+            </div>
+            {renderSeatSelection?.({
+              city: options.city,
+              film: options.film,
+              screen: options.screen,
+              screening: options.screening,
+              showtime: formatShowtime(options.screening.screening_time),
+              changeScreening,
+            })}
+          </>
+        ) : (
+          <div role="status">
+            <p>
+              This screening is no longer available. Please choose another
+              showtime.
+            </p>
+            <button className="retry-button" onClick={changeScreening}>
+              Choose another showtime
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  }
   return (
     <section
       id="cinemas"

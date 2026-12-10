@@ -43,7 +43,6 @@ function formatFilm(film, { includeAudit = false } = {}) {
   const formatted = { ...film };
 
   if (!includeAudit) {
-    delete formatted.runtime_minutes;
     delete formatted.runtimeMinutes;
     delete formatted.has_missing_runtime;
     delete formatted.version;

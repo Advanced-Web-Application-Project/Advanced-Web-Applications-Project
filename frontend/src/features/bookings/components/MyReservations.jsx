@@ -16,7 +16,7 @@ import {
 export function MyReservationsLink() {
   const { status } = useCustomerSession();
   return status === "authenticated" ? (
-    <a className="header-link" href="#my-reservations">
+    <a className="header-link" href="/reservations#my-reservations">
       My reservations
     </a>
   ) : null;
