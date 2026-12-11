@@ -172,7 +172,8 @@ test("a failed poster download prevents the entire metadata import from publishi
     rawIds: "550",
     downloadPoster: async () => Buffer.from("fixture"),
     filmImportRepository: {
-      upsertBatchInTransaction: async (films) => {
+      upsertBatchInTransaction: async (films, { preparePosters }) => {
+        await preparePosters();
         assert.equal(films[0].posterUrl, "/api/media/posters/tmdb-key.jpg");
         assert.equal(
           films[0].posterSourceUrl,

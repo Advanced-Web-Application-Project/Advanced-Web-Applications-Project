@@ -158,3 +158,12 @@ backup was created first. Eight unrelated business-table fingerprints stayed
 identical. See [saved verification](../database/verification/tmdb-runtime-backfill.json).
 Those five blocked runtimes require safe scheduling/runtime work; the importer
 must not bypass the existing guard. No shared or deployed database was changed.
+
+## Cache lifecycle
+
+[Poster maintenance](POSTER-CACHE-MAINTENANCE.md) adds dry-run inventory, exact-source
+refresh and reference-safe purge. Import downloads remain before the transaction;
+file publication now occurs inside the coordinated reference transaction. Use
+bounded import batches because downloaded bytes are retained until publication.
+No retention renewal occurs without an actual validated download. Existing
+local-target guards remain; these commands do not authorize shared backfills.

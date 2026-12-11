@@ -408,3 +408,13 @@ identity/session clears it. Bounded catalogue search and a single validated
 scheduling return destination travel in public route context. Existing film and
 poster services remain authoritative interfaces; backend/media/storage contracts
 are unchanged. See [film page boundaries and evidence](STAFF-FILM-PAGES.md).
+
+## Poster cache lifecycle
+
+The films feature provides a read-only inventory and explicit refresh/purge CLI.
+All poster publishers take the common PostgreSQL transaction lock before file
+creation through database reference commit; maintenance takes that lock plus a
+film-table write lock and rereads references before unlinking. Provider cache
+sidecars retain source provenance to avoid guessing manual choices. Only expired,
+unreferenced provider images are eligible for purge; manual images and all
+referenced files remain protected. See [operations and verification](POSTER-CACHE-MAINTENANCE.md).

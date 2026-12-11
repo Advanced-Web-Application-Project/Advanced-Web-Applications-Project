@@ -107,12 +107,9 @@ export function registerPosterRoutes(
     express.raw({ type: POSTER_TYPES, limit: POSTER_MAX_BYTES }),
     async (req, res) => {
       try {
-        const key = await storage.store(
-          req.body,
-          req.get("Content-Type").split(";")[0],
-        );
         const result = await repository.updatePoster(req.posterFilmId, {
-          key,
+          createKey: () =>
+            storage.store(req.body, req.get("Content-Type").split(";")[0]),
           expectedVersion: req.posterVersion,
           actor: req.staffActor,
         });

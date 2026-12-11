@@ -2,8 +2,9 @@
 
 ## Current status — 10 December 2026
 
-Keep #59 open for TMDB cache refresh/purge operations and actual hosted media
-persistence/recovery evidence. The implementation is now on main through `2e3b10c`, including #60 scheduling
+Keep #59 open for actual hosted media persistence/recovery and operator rollout
+evidence. Local TMDB cache inventory/refresh/purge is now implemented and verified
+in [poster maintenance](POSTER-CACHE-MAINTENANCE.md). The implementation is now on main through `2e3b10c`, including #60 scheduling
 creation and safe editing. Runtime changes use coordinated locks and interval
 checks; the old conservative blanket restriction below is historical.
 The first [#98 operational run](STAFF-MVP-VERIFICATION.md) also completed both
@@ -97,8 +98,9 @@ No new application code was introduced by that provider-blocked verification mil
 1. The fresh-private-browser blocked-provider upload/reservation and local full
    backend replacement checks are complete in the current record linked above.
    Preserve that evidence separately from deployed acceptance.
-2. Finish safe TMDB cache inventory/refresh/purge operations. Respect manual image
-   choice and never delete a referenced file during ordinary cleanup.
+2. Local safe cache inventory/refresh/purge implementation and acceptance are
+   complete in [maintenance evidence](POSTER-CACHE-MAINTENANCE.md). Arrange the
+   reviewed operator execution separately; never bypass its target guards.
 3. Deployment teammate completes [the Rahti handoff](FILM-RAHTI-HANDOFF.md),
    including actual container replacement and recovery evidence.
 4. Merge any remaining reviewed changes through the user's normal Git process,

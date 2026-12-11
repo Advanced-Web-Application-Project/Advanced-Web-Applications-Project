@@ -36,11 +36,12 @@ export async function backfillTmdbPosters({
         )
       ) {
         const source = candidate.artwork_url;
-        const key = await storage.storeProviderOriginal(
-          await download(source),
-          source,
+        const bytes = await download(source);
+        const saved = await repository.publishPoster(
+          candidate,
+          () => storage.storeProviderOriginal(bytes, source),
+          null,
         );
-        const saved = await repository.publishPoster(candidate, key, null);
         results.push({
           id: candidate.id,
           status: saved ? "stored-manual" : "stale",
@@ -66,13 +67,10 @@ export async function backfillTmdbPosters({
         results.push({ id: candidate.id, status: "skipped-manual" });
         continue;
       }
-      const key = await storage.storeProviderOriginal(
-        await download(film.posterUrl),
-        film.posterUrl,
-      );
+      const bytes = await download(film.posterUrl);
       const saved = await repository.publishPoster(
         candidate,
-        key,
+        () => storage.storeProviderOriginal(bytes, film.posterUrl),
         film.posterUrl,
       );
       results.push({ id: candidate.id, status: saved ? "stored" : "stale" });
