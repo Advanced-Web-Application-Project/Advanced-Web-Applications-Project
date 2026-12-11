@@ -1,10 +1,8 @@
+import BookingReceipt from "./BookingReceipt.jsx";
 import { Link } from "react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCustomerSession } from "../../account/hooks/useCustomerSession.js";
-import {
-  CustomerReceiptLookup,
-  ReservationReceipt,
-} from "./CustomerReservation.jsx";
+import { CustomerReceiptLookup } from "./CustomerReservation.jsx";
 import {
   useCustomerReservations,
   useOwnedReceipt,
@@ -17,8 +15,8 @@ import {
 export function MyReservationsLink() {
   const { status } = useCustomerSession();
   return status === "authenticated" ? (
-    <Link className="header-link" to="/reservations#my-reservations">
-      My reservations
+    <Link className="header-link" to="/bookings">
+      My bookings
     </Link>
   ) : null;
 }
@@ -73,11 +71,8 @@ function ReservationList({ session, model, available }) {
       aria-labelledby={`${id}-title`}
     >
       <p className="eyebrow">Your RIO account</p>
-      <h2 id={`${id}-title`}>My reservations</h2>
-      <p>
-        Online reservations made with this account. Guest checkout and
-        staff-assisted reservations are separate.
-      </p>
+      <h2 id={`${id}-title`}>My bookings</h2>
+      <p>Purchases and pay-later reservations made with this account.</p>
       <div className="seat-selection-actions">
         <button
           type="button"
@@ -88,7 +83,7 @@ function ReservationList({ session, model, available }) {
           }}
           disabled={list.busy}
         >
-          Refresh reservations
+          Refresh bookings
         </button>
       </div>
       {selected && (
@@ -97,7 +92,7 @@ function ReservationList({ session, model, available }) {
           aria-labelledby={`${id}-receipt`}
         >
           <h3 id={`${id}-receipt`} ref={receiptHeading} tabIndex={-1}>
-            Reservation receipt
+            Booking receipt
           </h3>
           {!details && <p role="status">Loading receipt…</p>}
           {details?.error && (
@@ -113,9 +108,11 @@ function ReservationList({ session, model, available }) {
             </>
           )}
           {details?.receipt && (
-            <ReservationReceipt
+            <BookingReceipt
               key={`${details.receipt.bookingId}:${details.receipt.asOf}`}
               receipt={details.receipt}
+              onBack={closeReceipt}
+              onPaid={list.refresh}
             />
           )}
           <div className="seat-selection-actions">
@@ -124,30 +121,28 @@ function ReservationList({ session, model, available }) {
               className="retry-button"
               onClick={closeReceipt}
             >
-              Back to reservations
+              Back to bookings
             </button>
           </div>
         </section>
       )}
       {list.busy && (
         <p role="status">
-          {list.items.length
-            ? "Loading more reservations…"
-            : "Loading reservations…"}
+          {list.items.length ? "Loading more bookings…" : "Loading bookings…"}
         </p>
       )}
       {list.error && (
         <div role="alert">
           <p>{list.error}</p>
           <button type="button" className="retry-button" onClick={list.retry}>
-            Retry reservations
+            Retry bookings
           </button>
         </div>
       )}
       {!list.busy && !list.error && list.items.length === 0 && (
         <p>
-          No online reservations yet. Choose a screening and use Reserve now,
-          pay later at checkout.
+          No bookings yet. Choose a screening to purchase tickets or make an
+          eligible pay-later reservation.
         </p>
       )}
       <ul className="reservation-list">
@@ -158,6 +153,7 @@ function ReservationList({ session, model, available }) {
               <article aria-labelledby={`${id}-${item.bookingId}`}>
                 <h3 id={`${id}-${item.bookingId}`}>{item.filmTitle}</h3>
                 <p>
+                  {item.kind === "purchase" ? "Purchase" : "Reservation"} ·
                   Reference #{item.bookingId} · {item.cityName}
                 </p>
                 <p>
@@ -189,7 +185,9 @@ function ReservationList({ session, model, available }) {
                         ? "Expired"
                         : status === "paid"
                           ? "Paid"
-                          : "Reserved — unpaid"}
+                          : status === "hold"
+                            ? "Checkout hold — unpaid"
+                            : "Reserved — unpaid"}
                     </dd>
                   </div>
                   <div>
@@ -202,6 +200,9 @@ function ReservationList({ session, model, available }) {
                     </dd>
                   </div>
                 </dl>
+                {item.payment && (
+                  <p>Payment: {item.payment.state.replaceAll("_", " ")}</p>
+                )}
                 <button
                   type="button"
                   className="retry-button"
@@ -209,7 +210,7 @@ function ReservationList({ session, model, available }) {
                     opener.current = event.currentTarget;
                     setSelected({ id: item.bookingId });
                   }}
-                  aria-label={`Open receipt for reservation ${item.bookingId}`}
+                  aria-label={`Open receipt for booking ${item.bookingId}`}
                 >
                   Open receipt
                 </button>
@@ -228,7 +229,7 @@ function ReservationList({ session, model, available }) {
               list.loadMore();
             }}
           >
-            Load more reservations
+            Load more bookings
           </button>
         </div>
       )}
@@ -240,12 +241,12 @@ function ReservationList({ session, model, available }) {
           role="status"
         >
           Showing {list.items.length}{" "}
-          {list.items.length === 1 ? "reservation" : "reservations"}.
+          {list.items.length === 1 ? "booking" : "bookings"}.
         </p>
       )}
       <details className="reservation-reference">
-        <summary>Find a reservation by reference</summary>
-        <CustomerReceiptLookup />
+        <summary>Find a booking by reference</summary>
+        <CustomerReceiptLookup unified />
       </details>
     </section>
   );

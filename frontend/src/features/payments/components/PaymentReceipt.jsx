@@ -24,6 +24,7 @@ export default function PaymentReceipt({
   session = null,
   model = null,
   onPaid,
+  backLabel = "Return to screenings",
 }) {
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
@@ -171,7 +172,7 @@ export default function PaymentReceipt({
             <p role="status">
               Your places are confirmed.{" "}
               {session
-                ? "You can reopen the paid receipt from My reservations."
+                ? "You can reopen the paid receipt from My bookings."
                 : "Keep this page to view your confirmation in this browser."}
             </p>
           ) : (
@@ -181,7 +182,7 @@ export default function PaymentReceipt({
                 ? "This payment attempt is closed. Your reservation remains unpaid until its original deadline; you can try payment again."
                 : data.state === "refunded"
                   ? session && data.bookingStatus === "paid"
-                    ? "This payment attempt was refunded. Your reservation was paid through another attempt."
+                    ? "This payment attempt was refunded. Your booking was paid through another attempt."
                     : "Your booking remains expired. Your bank may take time to display the refund."
                   : data.state === "refund_failed"
                     ? "Your places are not confirmed. Contact RIO with your booking reference so the refund can be resolved."
@@ -220,7 +221,7 @@ export default function PaymentReceipt({
           Check again
         </button>
         <button type="button" className="retry-button" onClick={onBack}>
-          Return to screenings
+          {backLabel}
         </button>
       </div>
     </section>

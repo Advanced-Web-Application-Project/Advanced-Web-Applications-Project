@@ -1,3 +1,4 @@
+import ReservationPaymentButton from "../../payments/components/ReservationPaymentButton.jsx";
 import GuestPayment from "../../payments/components/GuestPayment.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { useGuestCheckout } from "../hooks/useGuestCheckout.js";
@@ -16,8 +17,10 @@ export default function GuestCheckout({
   active = true,
   onLockChange,
   onCategoriesChange,
+  account = null,
+  model = null,
 }) {
-  const checkout = useGuestCheckout(context, onBack, active),
+  const checkout = useGuestCheckout(context, onBack, active, account, model),
     id = useId(),
     heading = useRef(null),
     emailControl = useRef(null);
@@ -37,6 +40,16 @@ export default function GuestCheckout({
   useEffect(() => {
     onLockChange?.(locked || busy || paymentBusy);
   }, [onLockChange, locked, busy, paymentBusy]);
+  if (!checkout.ownsSession || checkout.checking)
+    return (
+      <section className="selection-summary">
+        <p role="status">
+          {checkout.checking || account?.status === "checking"
+            ? "Checking your customer session…"
+            : "Sign in to the original account to recover this purchase. Your request and original deadline are kept."}
+        </p>
+      </section>
+    );
   return (
     <section
       id="cinemas"
@@ -45,7 +58,11 @@ export default function GuestCheckout({
     >
       <p className="eyebrow">Your visit</p>
       <h2 id={`${id}-title`} tabIndex={-1} ref={heading}>
-        {held ? "Your checkout hold" : "Guest checkout"}
+        {held
+          ? "Your checkout hold"
+          : checkout.purchase
+            ? "Account checkout"
+            : "Guest checkout"}
       </h2>
       <dl>
         <div>
@@ -106,24 +123,31 @@ export default function GuestCheckout({
               );
             })}
           </ul>
-          <div className="selection-field">
-            <label htmlFor={`${id}-email`}>Email address</label>
-            <input
-              id={`${id}-email`}
-              ref={emailControl}
-              type="email"
-              autoComplete="email"
-              required
-              maxLength={254}
-              value={checkout.email}
-              onChange={(event) => checkout.setEmail(event.target.value)}
-              aria-invalid={emailInvalid || undefined}
-              aria-describedby={`${id}-email-help${emailInvalid ? ` ${id}-error` : ""}`}
-            />
-            <p id={`${id}-email-help`} className="field-feedback">
-              No account is required.
+          {checkout.purchase ? (
+            <p>
+              Contact: {checkout.session.user.email}. Your verified account
+              email is used automatically.
             </p>
-          </div>
+          ) : (
+            <div className="selection-field">
+              <label htmlFor={`${id}-email`}>Email address</label>
+              <input
+                id={`${id}-email`}
+                ref={emailControl}
+                type="email"
+                autoComplete="email"
+                required
+                maxLength={254}
+                value={checkout.email}
+                onChange={(event) => checkout.setEmail(event.target.value)}
+                aria-invalid={emailInvalid || undefined}
+                aria-describedby={`${id}-email-help${emailInvalid ? ` ${id}-error` : ""}`}
+              />
+              <p id={`${id}-email-help`} className="field-feedback">
+                No account is required.
+              </p>
+            </div>
+          )}
         </fieldset>
         {!held && (
           <>
@@ -196,11 +220,20 @@ export default function GuestCheckout({
               </time>
               .
             </p>
-            <GuestPayment
-              hold={state.hold}
-              expired={remaining <= 0}
-              onBusyChange={setPaymentBusy}
-            />
+            {checkout.purchase ? (
+              <ReservationPaymentButton
+                bookingId={state.hold.bookingId}
+                expired={remaining <= 0}
+                onBusyChange={setPaymentBusy}
+                purchase
+              />
+            ) : (
+              <GuestPayment
+                hold={state.hold}
+                expired={remaining <= 0}
+                onBusyChange={setPaymentBusy}
+              />
+            )}
           </div>
         )}
         <div className="seat-selection-actions">

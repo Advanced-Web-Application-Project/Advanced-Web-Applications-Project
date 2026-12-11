@@ -5,7 +5,7 @@ export const reservationMoney = (cents) =>
   );
 export const reservationTime = helsinkiDateTime;
 export function reservationStatus(receipt, elapsed = 0) {
-  return receipt.status === "reserved" &&
+  return ["reserved", "hold"].includes(receipt.status) &&
     Date.parse(receipt.asOf) + Math.max(0, elapsed) >=
       Date.parse(receipt.expiresAt)
     ? "expired"

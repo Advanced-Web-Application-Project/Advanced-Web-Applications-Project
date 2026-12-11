@@ -1,5 +1,8 @@
 # Account-owned immediate purchases — backend slice of #62
 
+> Current integration: [signed-in checkout and My bookings](MY-BOOKINGS.md) now use these backend APIs. Its browser acceptance remains outstanding; older future-work notes below describe the backend-only milestone.
+
+
 Verified customers can create an immediate purchase owned by their account, with
 five actual minutes to pay. Ownership is fixed at creation; guest email matching
 never claims a booking. This implements the backend allocation/payment boundary.

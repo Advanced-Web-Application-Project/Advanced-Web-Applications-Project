@@ -314,3 +314,13 @@ The existing guest countdown consumes the same ISO expiresAt contract, now deriv
 from an absolute database deadline after migration0021. Its monotonic clock and
 reselection behavior are unchanged. Tests cover spring/autumn transitions and
 browser clock rollback. See [checkout expiry](../docs/CHECKOUT-EXPIRY.md).
+
+## Signed-in checkout and My bookings
+
+Authenticated immediate checkout uses owned purchase quote/create/release APIs;
+anonymous guest attempts remain private and never change owner after sign-in.
+/bookings lists supported purchases plus reservations; /reservations is a
+compatible route alias. Account receipt/payment recovery uses owner-authorised
+reads with stored totals/deadlines, without repeating allocation. See
+[API, draft and recovery contracts](../docs/MY-BOOKINGS.md), including outstanding
+browser/visual/keyboard acceptance. No dependency or migration change is needed.

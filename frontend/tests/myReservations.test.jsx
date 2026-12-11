@@ -1,10 +1,11 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { ReservationReceipt } from "../src/features/bookings/components/CustomerReservation.jsx";
 import MyReservations from "../src/features/bookings/components/MyReservations.jsx";
 import { CustomerSessionContext } from "../src/features/account/CustomerSessionContext.js";
-import { readReservationPage } from "../src/features/bookings/services/customerReservationService.js";
+import { readBookingPage } from "../src/features/bookings/services/customerBookingService.js";
 import { response, deferred } from "./fixtures/seatData.js";
 const session = {
     user: { id: 1, email: "owner@example.invalid" },
@@ -15,6 +16,10 @@ const session = {
 function receipt(id, extra = {}) {
   return {
     bookingId: id,
+    kind: "reservation",
+    payment: null,
+    canPay: true,
+    canRelease: false,
     screeningId: 1,
     screenId: 1,
     filmId: 1,
@@ -49,7 +54,7 @@ function receipt(id, extra = {}) {
   };
 }
 const page = (reservations, nextBefore = null) => ({
-  reservations,
+  bookings: reservations,
   nextBefore,
   asOf,
 });
@@ -61,6 +66,7 @@ const failure = (status, code, error) => ({
 function setup({
   list = () => response(page([receipt(40)])),
   getReceipt = (id) => response(receipt(id)),
+  payment = null,
 } = {}) {
   let state = { status: "authenticated", session };
   const listeners = new Set(),
@@ -79,17 +85,21 @@ function setup({
   };
   const fetch = vi.fn((url, options) => {
     const path = new URL(url, "http://local"),
-      match = /\/reservations\/(\d+)$/.exec(path.pathname);
+      match = /\/bookings\/(\d+)$/.exec(path.pathname);
     calls.push({ url, options });
+    if (path.pathname.includes("/customer/payments/") && payment)
+      return response(payment);
     return match
       ? getReceipt(Number(match[1]), options)
       : list(path.searchParams.get("before"), options);
   });
   vi.stubGlobal("fetch", fetch);
   const view = render(
-    <CustomerSessionContext.Provider value={model}>
-      <MyReservations />
-    </CustomerSessionContext.Provider>,
+    <MemoryRouter>
+      <CustomerSessionContext.Provider value={model}>
+        <MyReservations />
+      </CustomerSessionContext.Provider>
+    </MemoryRouter>,
   );
   return { model, calls, fetch, ...view };
 }
@@ -101,11 +111,11 @@ afterEach(() => {
 test("loading, empty history and bounded credentialed read", async () => {
   const pending = deferred(),
     { calls } = setup({ list: () => pending.promise });
-  expect(screen.getByText("Loading reservations…")).toBeTruthy();
+  expect(screen.getByText("Loading bookings…")).toBeTruthy();
   await act(async () => pending.resolve(response(page([]))));
-  expect(screen.getByText(/No online reservations yet/)).toBeTruthy();
+  expect(screen.getByText(/No bookings yet/)).toBeTruthy();
   expect(
-    screen.queryByRole("button", { name: "Load more reservations" }),
+    screen.queryByRole("button", { name: "Load more bookings" }),
   ).toBeNull();
   expect(calls[0].options.method).toBe("GET");
   expect(calls[0].options.credentials).toBe("include");
@@ -116,22 +126,18 @@ test("list opens the existing owned receipt and restores keyboard focus", async 
   const user = userEvent.setup(),
     { calls } = setup();
   const open = await screen.findByRole("button", {
-    name: "Open receipt for reservation 40",
+    name: "Open receipt for booking 40",
   });
   await user.click(open);
-  await screen.findByRole("heading", { name: "Reservation #40" });
+  await screen.findByRole("heading", { name: "Booking #40" });
   expect(screen.getByText(/Reserved — unpaid. No payment/)).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Reservation receipt" })).toBe(
+  expect(screen.getByRole("heading", { name: "Booking receipt" })).toBe(
     document.activeElement,
   );
-  expect(calls.some((c) => c.url === "/api/customer/reservations/40")).toBe(
-    true,
-  );
+  expect(calls.some((c) => c.url === "/api/customer/bookings/40")).toBe(true);
   expect(calls.every((c) => c.options.method === "GET")).toBe(true);
-  await user.click(
-    screen.getByRole("button", { name: "Back to reservations" }),
-  );
-  expect(screen.queryByRole("heading", { name: "Reservation #40" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Back to bookings" }));
+  expect(screen.queryByRole("heading", { name: "Booking #40" })).toBeNull();
   expect(document.activeElement).toBe(open);
 });
 test("pagination appends once, refresh discards old pages and discovers new records", async () => {
@@ -151,24 +157,20 @@ test("pagination appends once, refresh discards old pages and discovers new reco
       ),
   });
   await screen.findByText("Movie 40");
-  await user.click(
-    screen.getByRole("button", { name: "Load more reservations" }),
-  );
-  await screen.findByText("Showing 25 reservations.");
+  await user.click(screen.getByRole("button", { name: "Load more bookings" }));
+  await screen.findByText("Showing 25 bookings.");
   expect(
-    screen.getAllByRole("button", { name: /Open receipt for reservation/ }),
+    screen.getAllByRole("button", { name: /Open receipt for booking/ }),
   ).toHaveLength(25);
   expect(
-    screen.queryByRole("button", { name: "Load more reservations" }),
+    screen.queryByRole("button", { name: "Load more bookings" }),
   ).toBeNull();
   latest = true;
-  await user.click(
-    screen.getByRole("button", { name: "Refresh reservations" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Refresh bookings" }));
   await screen.findByText("Movie 41");
   expect(screen.queryByText("Movie 16")).toBeNull();
   expect(
-    screen.getAllByRole("button", { name: /Open receipt for reservation/ }),
+    screen.getAllByRole("button", { name: /Open receipt for booking/ }),
   ).toHaveLength(20);
 });
 test("failed incremental loading keeps the first page and retries the same cursor", async () => {
@@ -191,16 +193,14 @@ test("failed incremental loading keeps the first page and retries the same curso
     },
   });
   await screen.findByText("Movie 40");
-  await user.click(
-    screen.getByRole("button", { name: "Load more reservations" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Load more bookings" }));
   await screen.findByText("Temporarily unavailable");
   expect(screen.getByText("Movie 40")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "Retry reservations" }));
-  await screen.findByText("Showing 21 reservations.");
+  await user.click(screen.getByRole("button", { name: "Retry bookings" }));
+  await screen.findByText("Showing 21 bookings.");
   expect(cursors).toEqual([null, "21", "21"]);
   expect(
-    screen.getAllByRole("button", { name: /Open receipt for reservation/ }),
+    screen.getAllByRole("button", { name: /Open receipt for booking/ }),
   ).toHaveLength(21);
 });
 test("initial list failures have an explicit retry without allocating anything", async () => {
@@ -213,7 +213,7 @@ test("initial list failures have an explicit retry without allocating anything",
         : Promise.reject(new TypeError("offline")),
   });
   await screen.findByText("offline");
-  await user.click(screen.getByRole("button", { name: "Retry reservations" }));
+  await user.click(screen.getByRole("button", { name: "Retry bookings" }));
   await screen.findByText("Movie 40");
   expect(calls.every((c) => c.options.method === "GET")).toBe(true);
 });
@@ -233,7 +233,7 @@ test("logout hides old list and a late receipt cannot appear for another account
     });
   await user.click(
     await screen.findByRole("button", {
-      name: "Open receipt for reservation 40",
+      name: "Open receipt for booking 40",
     }),
   );
   act(() => model.change({ status: "anonymous", session: null }));
@@ -249,8 +249,8 @@ test("logout hides old list and a late receipt cannot appear for another account
     }),
   );
   await act(async () => pending.resolve(response(receipt(40))));
-  await screen.findByText(/No online reservations yet/);
-  expect(screen.queryByRole("heading", { name: "Reservation #40" })).toBeNull();
+  await screen.findByText(/No bookings yet/);
+  expect(screen.queryByRole("heading", { name: "Booking #40" })).toBeNull();
   expect(screen.queryByText(/owner@example.invalid/)).toBeNull();
 });
 test("background checks hide private data then safely revalidate the same account", async () => {
@@ -278,13 +278,13 @@ test("receipt errors support retry and never show another reference's data", asy
   });
   await user.click(
     await screen.findByRole("button", {
-      name: "Open receipt for reservation 40",
+      name: "Open receipt for booking 40",
     }),
   );
   await screen.findByText(/receipt could not be verified/);
-  expect(screen.queryByRole("heading", { name: "Reservation #99" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Booking #99" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Retry receipt" }));
-  await screen.findByRole("heading", { name: "Reservation #40" });
+  await screen.findByRole("heading", { name: "Booking #40" });
 });
 test("list distinguishes stored paid and expired states and uses server time for elapsed deadlines", async () => {
   vi.useFakeTimers();
@@ -309,7 +309,7 @@ test("list distinguishes stored paid and expired states and uses server time for
 });
 test("malformed, duplicate, unordered and oversized pages fail closed", () => {
   const rows = Array.from({ length: 20 }, (_, i) => receipt(40 - i));
-  expect(readReservationPage(page(rows, 21)).reservations).toHaveLength(20);
+  expect(readBookingPage(page(rows, 21)).bookings).toHaveLength(20);
   for (const bad of [
     page([receipt(1), receipt(2)]),
     page([receipt(2), receipt(2)]),
@@ -318,8 +318,8 @@ test("malformed, duplicate, unordered and oversized pages fail closed", () => {
     page([...rows, receipt(20)]),
     { ...page([]), nextBefore: undefined },
   ])
-    expect(() => readReservationPage(bad)).toThrow();
-  expect(() => readReservationPage(page([receipt(30)]), 21)).toThrow();
+    expect(() => readBookingPage(bad)).toThrow();
+  expect(() => readBookingPage(page([receipt(30)]), 21)).toThrow();
 });
 
 test("an initial list reply cannot restore the previous account after a switch", async () => {
@@ -340,11 +340,11 @@ test("an initial list reply cannot restore the previous account after a switch",
       },
     }),
   );
-  await screen.findByText(/No online reservations yet/);
+  await screen.findByText(/No bookings yet/);
   await act(async () => pending.resolve(response(page([receipt(40)]))));
   expect(screen.queryByText("Movie 40")).toBeNull();
   expect(
-    screen.queryByRole("button", { name: "Open receipt for reservation 40" }),
+    screen.queryByRole("button", { name: "Open receipt for booking 40" }),
   ).toBeNull();
 });
 
@@ -361,4 +361,50 @@ test("a reopened receipt does not restart its server-based expiry clock", async 
   expect(
     screen.getByText(/Expired — your places are no longer reserved/),
   ).toBeTruthy();
+});
+
+test("mixed bookings show purchase holds and reopen refund status with reads only", async () => {
+  const user = userEvent.setup(),
+    id = "11111111-1111-4111-8111-111111111111";
+  const purchase = receipt(40, {
+    kind: "purchase",
+    status: "hold",
+    canRelease: true,
+  });
+  const refunded = receipt(38, {
+    kind: "purchase",
+    status: "expired",
+    canPay: false,
+    payment: { id, state: "refunded" },
+  });
+  const { calls } = setup({
+    list: () => response(page([purchase, receipt(39), refunded])),
+    getReceipt: () => response(refunded),
+    payment: {
+      id,
+      kind: "customer",
+      purpose: "purchase",
+      purchaseActive: false,
+      reservationActive: false,
+      bookingId: 38,
+      state: "refunded",
+      bookingStatus: "expired",
+      canPay: false,
+      amountCents: 1800,
+      currency: "EUR",
+      tickets: [],
+      expiresAt: refunded.expiresAt,
+    },
+  });
+  await screen.findByText("Checkout hold — unpaid");
+  expect(screen.getByText("Reserved — unpaid")).toBeTruthy();
+  expect(screen.getByText("Payment: refunded")).toBeTruthy();
+  await user.click(
+    screen.getByRole("button", { name: "Open receipt for booking 38" }),
+  );
+  await screen.findByRole("heading", {
+    name: "Your payment has been refunded",
+  });
+  expect(calls.every((c) => c.options.method === "GET")).toBe(true);
+  expect(screen.queryByRole("button", { name: "Continue payment" })).toBeNull();
 });

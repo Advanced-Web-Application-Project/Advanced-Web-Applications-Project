@@ -224,3 +224,13 @@ The [account-owned purchase backend](OWNED-PURCHASES.md) now supports allocation
 owner receipts/release and shared payment settlement. Frontend checkout wiring
 and unified My bookings are still separate follow-on work. Current UI purchases
 remain guest-owned; signing in does not adopt an existing guest hold.
+
+## Unified checkout and My bookings extension
+
+Signed-in immediate checkout now uses verified-owner purchase APIs; new unified
+owner reads power /bookings, with /reservations retained as a compatible alias.
+Frozen request identities, same-tab category preservation, original deadlines and
+account-switch protections remain in the mounted workspace. Paid/refund receipts
+reuse the account payment service. See [the complete contract](MY-BOOKINGS.md).
+Automated/local HTTP checks are recorded separately from the still-outstanding
+browser, responsive and keyboard acceptance; this is not deployed verification.

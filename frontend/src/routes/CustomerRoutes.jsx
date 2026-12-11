@@ -111,10 +111,19 @@ function DraftRoutes() {
           element={<AccountPage key={location.key} />}
         />
         <Route
+          path="bookings"
+          element={
+            <>
+              <h1 tabIndex={-1}>Your bookings</h1>
+              <CustomerReservationsSlot />
+            </>
+          }
+        />
+        <Route
           path="reservations"
           element={
             <>
-              <h1 tabIndex={-1}>Your reservations</h1>
+              <h1 tabIndex={-1}>Your bookings</h1>
               <CustomerReservationsSlot />
             </>
           }

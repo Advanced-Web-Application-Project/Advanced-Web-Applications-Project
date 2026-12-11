@@ -6,13 +6,24 @@ import {
   currentPaymentSession,
   paymentConfiguration,
 } from "../services/paymentService.js";
-export default function ReservationPaymentButton({ bookingId }) {
+export default function ReservationPaymentButton({
+  bookingId,
+  expired = false,
+  onBusyChange,
+  purchase = false,
+}) {
   const model = useContext(CustomerSessionContext);
   return model ? (
-    <OwnedPaymentButton key={bookingId} bookingId={bookingId} />
+    <OwnedPaymentButton
+      key={bookingId}
+      bookingId={bookingId}
+      expired={expired}
+      onBusyChange={onBusyChange}
+      purchase={purchase}
+    />
   ) : null;
 }
-function OwnedPaymentButton({ bookingId }) {
+function OwnedPaymentButton({ bookingId, expired, onBusyChange, purchase }) {
   const { status, session, model } = useCustomerSession();
   const [enabled, setEnabled] = useState(false),
     [error, setError] = useState(""),
@@ -33,9 +44,10 @@ function OwnedPaymentButton({ bookingId }) {
     };
   }, []);
   async function pay() {
-    if (working.current || status !== "authenticated") return;
+    if (working.current || status !== "authenticated" || expired) return;
     working.current = true;
     setBusy(true);
+    onBusyChange?.(true);
     setError("");
     const identity = session;
     try {
@@ -52,6 +64,7 @@ function OwnedPaymentButton({ bookingId }) {
       }
     } finally {
       working.current = false;
+      onBusyChange?.(false);
       if (alive.current) setBusy(false);
     }
   }
@@ -61,13 +74,14 @@ function OwnedPaymentButton({ bookingId }) {
       {enabled ? (
         <>
           <p>
-            Pay the stored total securely with Stripe. Your reservation keeps
-            its original payment deadline.
+            Pay the stored total securely with Stripe. Your{" "}
+            {purchase ? "purchase" : "reservation"} keeps its original payment
+            deadline.
           </p>
           <button
             type="button"
             className="check-selection-button"
-            disabled={busy}
+            disabled={busy || expired}
             onClick={pay}
           >
             {busy ? "Opening secure payment…" : "Pay now"}
@@ -75,7 +89,7 @@ function OwnedPaymentButton({ bookingId }) {
         </>
       ) : (
         <p>
-          Online payment is not available right now. Your reservation keeps its
+          Online payment is not available right now. Your booking keeps its
           original deadline.
         </p>
       )}

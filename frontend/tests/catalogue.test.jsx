@@ -300,7 +300,7 @@ test.each([
 
 test.each([
   ["payment", "Checking your payment"],
-  ["reservationPayment", "Your reservation payment"],
+  ["reservationPayment", "Your booking payment"],
 ])(
   "root %s returns stay outside catalogue and safely return to films",
   async (key, heading) => {
@@ -380,33 +380,64 @@ function checkoutApi({ dropFirst = false, releaseFails = false } = {}) {
       quotes.push(items);
       return response(quote(items));
     }
-    if (url.pathname === "/api/bookings") {
+    if (["/api/bookings", "/api/customer/purchases"].includes(url.pathname)) {
       const body = JSON.parse(options.body),
         key = options.headers["Idempotency-Key"];
       creates.push({ body, key });
       if (dropFirst && creates.length === 1)
         return Promise.reject(Error("response lost"));
+      const owned = url.pathname.includes("/customer/"),
+        createdAt = new Date().toISOString();
       return response(
         {
           ...quote(body.seatId),
+          ...(owned
+            ? {
+                kind: "purchase",
+                screeningId: 111,
+                filmTitle: "Northern Lights",
+                cityName: "Oulu",
+                contactEmail: "route-customer@example.invalid",
+                createdAt,
+                tickets: quote(body.seatId).tickets.map((t) => ({
+                  ...t,
+                  displayLabel: "2",
+                  isWheelchair: false,
+                })),
+              }
+            : {}),
           bookingId: 52,
           status: "hold",
           paymentStatus: "unpaid",
-          holdToken: key,
+          ...(!owned ? { holdToken: key } : {}),
           expiresAt: new Date(Date.now() + 300000).toISOString(),
         },
         201,
       );
     }
-    if (url.pathname === "/api/bookings/52") {
+    if (
+      ["/api/bookings/52", "/api/customer/purchases/52"].includes(url.pathname)
+    ) {
       releases.push(options.headers.Authorization);
       return releaseFails
         ? Promise.reject(Error("release lost"))
         : response({ bookingId: 52, status: "expired", historyRetained: true });
     }
+    if (url.pathname === "/api/customer/bookings")
+      return response({
+        bookings: [],
+        nextBefore: null,
+        asOf: new Date().toISOString(),
+      });
     if (url.pathname === "/api/payments/config")
       return response({ enabled: false });
-    if (url.pathname === "/api/customer/reservations/quote") {
+    if (
+      [
+        "/api/customer/reservations/quote",
+        "/api/customer/purchases/quote",
+      ].includes(url.pathname)
+    ) {
+      quotes.push(JSON.parse(options.body).seatId);
       const items = JSON.parse(options.body).seatId,
         q = quote(items);
       return response({
@@ -475,9 +506,10 @@ test("checkout draft survives account sign-in, refreshes quote and keeps categor
   await screen.findAllByText("€6.00");
   const before = api.quotes.length;
   await signInFromCheckout(user);
-  expect(screen.getByLabelText("Email address").value).toBe(
-    "draft@example.invalid",
-  );
+  expect(screen.queryByLabelText("Email address")).toBeNull();
+  expect(
+    screen.getByText(/Contact: route-customer@example.invalid/),
+  ).toBeTruthy();
   expect(screen.getByLabelText(/^Ticket for Seat 2/).value).toBe("child");
   await waitFor(() => expect(api.quotes.length).toBeGreaterThan(before));
   expect(api.creates).toHaveLength(0);
@@ -656,4 +688,39 @@ test("an email proof arriving on an already-open account page is consumed", asyn
   });
   await screen.findByRole("button", { name: "Activate account", exact: true });
   expect(window.location.hash).toBe("");
+});
+
+test.each(["/bookings", "/reservations"])(
+  "%s opens unified owner history without a write",
+  async (path) => {
+    const api = checkoutApi(),
+      account = routeAccount();
+    await account.change(8);
+    start(path, account.model);
+    await screen.findByRole("heading", { name: "My bookings" });
+    await screen.findByText(/No bookings yet/);
+    expect(api.creates).toHaveLength(0);
+    expect(
+      screen.getByRole("link", { name: "My bookings" }).getAttribute("href"),
+    ).toBe("/bookings");
+  },
+);
+test("owned hold remains mounted while reading My bookings and resumes without another allocation", async () => {
+  const api = checkoutApi(),
+    account = routeAccount(),
+    user = userEvent.setup();
+  await account.change(8);
+  await openCheckout(user, account.model);
+  await user.click(
+    screen.getByRole("button", { name: "Start five-minute checkout" }),
+  );
+  await screen.findByRole("heading", { name: "Your checkout hold" });
+  expect(api.creates).toHaveLength(1);
+  expect(api.creates[0].body.clientEmail).toBeUndefined();
+  await user.click(screen.getByRole("link", { name: "My bookings" }));
+  await screen.findByRole("heading", { name: "My bookings" });
+  expect(window.location.pathname).toBe("/bookings");
+  await user.click(screen.getByRole("link", { name: "Resume checkout" }));
+  await screen.findByRole("heading", { name: "Your checkout hold" });
+  expect(api.creates).toHaveLength(1);
 });

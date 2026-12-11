@@ -136,4 +136,8 @@ export const definitiveFailure = (error) =>
     "PRICE_NOT_CONFIGURED",
     "ALLOCATION_CONFLICT",
     "HOLD_EXPIRED",
+    "HOLD_NOT_ACTIVE",
+    "INVALID_PURCHASE_REQUEST",
+    "QUOTE_REQUIRED",
+    "IDEMPOTENCY_KEY_REQUIRED",
   ].includes(error.code);

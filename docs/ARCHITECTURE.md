@@ -375,3 +375,14 @@ Migration0024 adds immutable purchase provenance and absolute five-minute expiry
 The shared payments service separates authenticated access kind from booking
 purpose, preserving reservation retries and guest credentials. Frontend wiring
 and unified owner listing remain future work. See [the boundary](OWNED-PURCHASES.md).
+
+## Unified owner reads and checkout
+
+Bookings adds owner-scoped /api/customer/bookings list/detail projections over
+existing purchase/reservation snapshots and latest payment-attempt history. No
+new allocator, payment engine, migration or dependency is introduced. Customer
+checkout selects the existing guest or authenticated purchase transport before
+allocation and freezes identity on each attempt. /bookings and the compatible
+/reservations route compose the shared list and purpose-aware receipt/payment UI.
+See [contracts and verification boundaries](MY-BOOKINGS.md); browser acceptance
+is outstanding. Earlier future-work statements describe prior milestones.

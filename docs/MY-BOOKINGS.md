@@ -1,0 +1,121 @@
+# My bookings and signed-in immediate checkout
+
+Customer checkout now creates an account-owned immediate purchase when a verified
+customer is signed in before allocation. My bookings combines those purchases
+with supported pay-later reservations. Anonymous checkout remains private; email
+matching never claims a guest/staff booking. Backend purchase allocation/payment
+was delivered separately in [owned purchases](OWNED-PURCHASES.md).
+
+## Owner read API
+
+```http
+GET /api/customer/bookings
+GET /api/customer/bookings?before=123
+GET /api/customer/bookings/:id
+```
+
+Existing exact customer origin, verified enabled session, current actor/session
+version and absolute expiry checks apply. Every query filters by authenticated
+account ID and supported customer_quote_snapshot OR purchase_quote_snapshot.
+No owner/email override or historical backfill is accepted. Guest, staff/company,
+CEO and unsupported old records are excluded. Unknown, unsupported and foreign
+booking details all return 404 BOOKING_NOT_FOUND; invalid sessions return401.
+
+Only optional before is accepted: one positive PostgreSQL integer ID string,
+without repeated/array/unknown fields. Invalid filters return400
+INVALID_BOOKING_FILTER. A foreign cursor is only an ordering boundary, never an
+ownership proof. Rows sort by ID descending, use strict id < before, return20
+maximum and inspect one extra record to derive nextBefore. Refresh discovers
+newer bookings; loaded older pages do not shift when new bookings arrive.
+
+The success envelope contains bookings, nextBefore and server asOf. Each row
+uses immutable visit/contact/ticket/charged-total information and includes:
+
+| Field                      | Meaning                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| kind                       | purchase or reservation, determined from supported persisted provenance.                |
+| bookingId                  | Public reference, never an access credential.                                           |
+| status                     | hold/reserved, expired or paid; unpaid elapsed deadlines project expired.               |
+| paymentStatus              | Booking paid versus unpaid; detailed refund state is separate.                          |
+| createdAt, expiresAt, asOf | Stored instants and server observation time.                                            |
+| payment                    | null, or latest account attempt's id and effective persisted state.                     |
+| canPay                     | Current unpaid lifecycle, amount and latest-attempt rules permit explicit start/resume. |
+| canRelease                 | Current owned purchase hold is unpaid and unexpired.                                    |
+
+Payment history is bounded by the existing booking/history index and a latest-row
+lateral read after the owner booking page is bounded. Existing reservation and
+purchase owner indexes remain available. No migration, dependency or data rewrite
+is introduced. Existing reservation/purchase endpoints preserve their scope and
+response shapes. List/detail reads never allocate, cancel, settle, reprice or
+extend a deadline. An attempt reference remains protected by owner authentication.
+
+## Checkout identity and draft lifetime
+
+Before allocation, session checking disables checkout; authenticated customers
+use /api/customer/purchases/quote and /purchases with verified server contact.
+Anonymous customers keep the existing guest APIs/contact field. Signing in refreshes
+an unallocated draft's quote while keeping categories; it never submits a write.
+Pay-later creation remains a separate explicit choice with its existing limits.
+
+Starting an attempt freezes owner ID (or guest purpose), body, key and reviewed
+quote in the existing same-tab memory workspace. Timeouts retry that identity.
+Signing in after a guest attempt does not adopt it. An account switch/logout hides
+an owned attempt and requires its original account; there is no guest fallback or
+new allocation. Original-account reauthentication may use refreshed CSRF while
+retaining body/key/deadline. Failed quote/create/release authorization rechecks
+the session. Private state is not persisted in URL, browser storage or history.
+
+Cancel reconciles an unknown outcome before releasing through the appropriate
+guest bearer or account/CSRF endpoint. Failure retains recovery state. Paid holds
+cannot be cancelled; a stale client cannot overrule backend payment/allocation
+rules. Purchases support1–210 places and a five-minute hold, independently of
+reservation eligibility. The frontend validators distinguish those contracts,
+including purchase deadlines that may fall after a near-future showtime.
+
+The workspace stays mounted across account and owner booking reads. Those read
+routes are allowed while an attempt is locked; browsing/new seat allocation still
+returns to the unresolved checkout. Reload/new tab loses the in-memory draft and
+never reconstructs/replays a request. Owned bookings are recovered through current
+owner list/detail reads; matching a similar booking does not prove a request failed.
+
+## UI, receipts and compatibility
+
+/bookings is the new header destination. /reservations remains a compatible route
+alias showing the same combined list. Both are allowlisted account return targets.
+The list reuses bounded loading/empty/error/retry/load-more/refresh and focus
+behaviour, with purchase versus reservation labels and server-based expiry using
+monotonic elapsed time. Session checks and late replies cannot restore foreign data.
+
+Owner detail shows retained visit/places/total/contact/deadline. If a payment
+attempt exists it opens the existing authenticated payment receipt, including
+pending/refund states, without a write. No attempt exists until an explicit pay
+action. Payment start/resume/confirmation stay with the existing account payment
+service. A redirect never establishes payment. Paid receipt updates refresh the
+list. Manual owner reference lookup uses the same unified detail API.
+
+Root payment/reservationPayment/private guest receipt links stay compatible.
+Account payment copy names bookings; reservation retry explanations still apply
+only when the server says reservationActive. Confirmation/printing and guest
+proof access retain their existing restrictions. No paid cancellation, company,
+loyalty or staff UI work is included.
+
+## Validation and outstanding acceptance
+
+[Sanitized verification evidence](../database/verification/unified-my-bookings.json)
+records exact results and boundaries. Backend tests use real isolated PostgreSQL
+and loopback HTTP; component tests use mocked responses. An additional real HTTP
+workflow passes through the production SPA gateway, Express and disposable
+PostgreSQL. It verifies creation/retry, logout/reauthentication, owner list/detail,
+unchanged deadline and release without starting a provider payment.
+
+**Outstanding:** manual built-app browser workflow, desktop/narrow visual layout
+and keyboard navigation. Local browser access was unavailable and the native
+fallback failed, so these checks are not claimed passed. Existing presentation
+styles are reused, but that is not visual acceptance. No new external Stripe
+transaction/refund, external inbox or deployed verification is established.
+Do not treat automated checks as completing these outstanding acceptance items.
+
+Final automated results: **311 backend checks, 33 customer unit/transport checks
+and 146 component checks passed**, zero failures/skips. Customer lint, formatting
+and production build passed. These results do not complete the outstanding
+browser/visual/keyboard acceptance above.
