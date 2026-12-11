@@ -367,3 +367,11 @@ Shared reads and booking rules use `public.screening_start(sc)` so an EEST/EET
 choice survives every layer. Legacy values retain their earlier interpretation.
 See [contracts, limits and deployment compatibility](STAFF-SCHEDULING.md).
 Migration 0023 adds revision-checked editing, retained audit events and coordinated runtime checks. See the same scheduling contract.
+
+## Account-owned purchase backend
+
+Bookings now provides verified-owner purchase quote/create/read/release APIs.
+Migration0024 adds immutable purchase provenance and absolute five-minute expiry.
+The shared payments service separates authenticated access kind from booking
+purpose, preserving reservation retries and guest credentials. Frontend wiring
+and unified owner listing remain future work. See [the boundary](OWNED-PURCHASES.md).

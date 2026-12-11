@@ -8,10 +8,10 @@ export function createBookingsRepository(pool) {
           WHERE sc.id=$1 AND ($2::integer IS NULL OR s.city_id=$2)
         ), clock AS (SELECT statement_timestamp() AS as_of), selected AS (
           SELECT b.id AS reference,b.booking_type,b.status,
-            COALESCE(b.customer_expires_at,b.staff_expires_at,b.hold_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at,
+            COALESCE(b.purchase_expires_at,b.customer_expires_at,b.staff_expires_at,b.hold_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at,
             public.booking_blocks_place(b,clock.as_of) AS blocks_places,
             (b.status IN ('hold','reserved') AND b.booking_type <> 'ceo'
-              AND COALESCE(b.customer_expires_at,b.staff_expires_at,b.hold_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') IS NOT NULL AND NOT public.booking_blocks_place(b,clock.as_of)) AS deadline_elapsed,
+              AND COALESCE(b.purchase_expires_at,b.customer_expires_at,b.staff_expires_at,b.hold_expires_at,b.expiry_time AT TIME ZONE 'Europe/Helsinki') IS NOT NULL AND NOT public.booking_blocks_place(b,clock.as_of)) AS deadline_elapsed,
             (SELECT sum(t.amount_charged) FROM tickets t WHERE t.booking_id=b.id) AS total_cents,
             (SELECT count(*)::integer FROM tickets t WHERE t.booking_id=b.id) AS place_count,
             CASE WHEN $3::integer IS NOT NULL THEN
@@ -138,6 +138,51 @@ export function createBookingsRepository(pool) {
                   `SELECT *, clock_timestamp() AS as_of FROM bookings
               WHERE id=$1 AND user_id=$2 AND customer_quote_snapshot IS NOT NULL`,
                   [id, owner],
+                )
+              ).rows[0] ?? null
+            );
+          },
+          async readCustomerPurchase(id, owner) {
+            return (
+              (
+                await client.query(
+                  `SELECT *,clock_timestamp() AS as_of FROM bookings
+               WHERE id=$1 AND user_id=$2 AND purchase_quote_snapshot IS NOT NULL`,
+                  [id, owner],
+                )
+              ).rows[0] ?? null
+            );
+          },
+          async findPurchase(hash) {
+            return (
+              (
+                await client.query(
+                  "SELECT id FROM bookings WHERE purchase_request_key_hash=$1",
+                  [hash],
+                )
+              ).rows[0] ?? null
+            );
+          },
+          async insertPurchase(request, actor, hash, fingerprint, snapshot) {
+            return (
+              (
+                await client.query(
+                  `WITH clock AS MATERIALIZED (SELECT clock_timestamp() AS now)
+               INSERT INTO bookings(screening_id,user_id,guest_email,status,booking_time,expiry_time,
+                 purchase_created_at,purchase_expires_at,purchase_request_key_hash,purchase_request_fingerprint,purchase_quote_snapshot)
+               SELECT sc.id,$2,$3,'hold',clock.now AT TIME ZONE 'Europe/Helsinki',
+                 (clock.now+interval '5 minutes') AT TIME ZONE 'Europe/Helsinki',
+                 clock.now,clock.now+interval '5 minutes',$4,$5,$6::jsonb
+               FROM screenings sc CROSS JOIN clock WHERE sc.id=$1 AND public.screening_start(sc)>clock.now
+               RETURNING *,clock_timestamp() AS as_of`,
+                  [
+                    request.screeningId,
+                    actor.userId,
+                    actor.email,
+                    hash,
+                    fingerprint,
+                    JSON.stringify(snapshot),
+                  ],
                 )
               ).rows[0] ?? null
             );
@@ -306,7 +351,7 @@ export function createBookingsRepository(pool) {
             return (
               (
                 await client.query(
-                  `SELECT *, COALESCE(hold_expires_at,expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at
+                  `SELECT *, COALESCE(purchase_expires_at,hold_expires_at,expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at
                    FROM bookings WHERE id=$1 FOR NO KEY UPDATE`,
                   [id],
                 )

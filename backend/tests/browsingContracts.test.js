@@ -182,7 +182,7 @@ test(
           films,
           (
             await client.query(
-              "SELECT id,title,metadata_api_id,description,artwork_url FROM films ORDER BY id",
+              "SELECT id,title,metadata_api_id,description,artwork_url,runtime_minutes FROM films ORDER BY id",
             )
           ).rows,
         );
@@ -219,6 +219,7 @@ test(
                   "screening_time",
                   "film_id",
                   "film_title",
+                  "screen_capacity",
                   "screen_id",
                   "city_id",
                   "city_name",
@@ -262,6 +263,7 @@ test(
               "metadata_api_id",
               "description",
               "artwork_url",
+              "runtime_minutes",
             ].sort(),
           );
         }

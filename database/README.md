@@ -509,3 +509,11 @@ rerunning was a no-op. Retained counts: 76 films, 264 screenings, 272 bookings,
 287 tickets and 3 users. Shared/CSC and hosted targets were not changed.
 Use the complete ordered chain with the matching backend; never rewrite applied
 migrations or reset data.
+
+## Account-owned immediate purchases
+
+Migration0024 adds a distinct immutable owned-purchase snapshot and absolute
+five-minute deadline, retaining existing guest/reservation history and occupancy
+semantics. Apply before the matching backend only on an explicitly authorized
+target. This milestone verifies disposable upgrades, not retained/shared rollout.
+See [contracts and acceptance](../docs/OWNED-PURCHASES.md).

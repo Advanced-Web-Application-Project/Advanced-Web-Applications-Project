@@ -217,3 +217,10 @@ perform manual credential creation/reset. No external delivery, provider payment
 container/Nginx or Rahti behavior is certified. Fixture servers/SMTP stopped,
 generated databases were removed and the separate disposable cluster stopped.
 No retained/shared data, backend code, migration or dependency changed.
+
+## Owned purchase backend boundary
+
+The [account-owned purchase backend](OWNED-PURCHASES.md) now supports allocation,
+owner receipts/release and shared payment settlement. Frontend checkout wiring
+and unified My bookings are still separate follow-on work. Current UI purchases
+remain guest-owned; signing in does not adopt an existing guest hold.

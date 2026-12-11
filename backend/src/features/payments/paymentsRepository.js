@@ -15,6 +15,7 @@ export function createPaymentsRepository(pool) {
         existing &&
         !(
           kind === "customer" &&
+          snapshot.purpose !== "purchase" &&
           existing.provider_closed &&
           ["expired", "refunded"].includes(existing.state)
         )

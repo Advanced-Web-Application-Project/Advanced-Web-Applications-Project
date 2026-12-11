@@ -156,3 +156,10 @@ npm run format:check and npm run build. No source changes have been committed/pu
 | Guest/staff/history preservation            | Complete backend regression suite and populated 0018 upgrade rehearsal preserving payment/event/ticket IDs and values.                                             |
 | Focused plus representative verification    | 240 backend and 128 customer tests; separate actual sandbox success/refund/renewal evidence. External delayed methods and deployment remain explicitly unverified. |
 | Documentation and examples                  | Updated account/reservation/payment guides, architecture, backlog, READMEs and sanitized verification artifact.                                                    |
+
+## Account-owned purchases extension
+
+The shared account payment routes now also accept supported immediate purchases.
+Their five-minute lifecycle is distinct from pay-later reservation retries. See
+[owned purchase contracts and verification](OWNED-PURCHASES.md). The reservation
+behaviour and historical evidence above remain scoped to reservations.

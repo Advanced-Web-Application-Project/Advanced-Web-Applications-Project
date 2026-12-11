@@ -38,6 +38,24 @@ export function createBookingsController(service, staffService) {
     };
   }
   return {
+    purchaseQuote: handle((req) =>
+      service.quoteCustomerPurchase(req.body, req.customerActor),
+    ),
+    purchaseCreate: handle(
+      (req) =>
+        service.createCustomerPurchase(
+          req.body,
+          req.get("Idempotency-Key"),
+          req.customerActor,
+        ),
+      201,
+    ),
+    purchaseRead: handle((req) =>
+      service.readCustomerPurchase(req.params.id, req.customerActor),
+    ),
+    purchaseRelease: handle((req) =>
+      service.releaseCustomerPurchase(req.params.id, req.customerActor),
+    ),
     customerQuote: handle((req) =>
       service.quoteCustomerReservation(req.body, req.customerActor),
     ),

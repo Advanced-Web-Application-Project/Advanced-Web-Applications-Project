@@ -374,6 +374,7 @@ test(
               "description",
               "artwork_url",
               "metadata_api_id",
+              "runtime_minutes",
             ].sort(),
           );
           assert.equal(upstreamAttempts, 0);

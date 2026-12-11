@@ -1,0 +1,39 @@
+{
+  "verifiedOn": "2026-12-11",
+  "scope": "Backend owned purchase allocation and shared payment integration; partial #62",
+  "runtime": "Node 22.14.0; PostgreSQL 18; isolated loopback cluster and generated disposable databases",
+  "automated": {
+    "command": "DATABASE_URL=<isolated-loopback-test-target> RIO_DATABASE_MODE=isolated-development npm run test:postgres",
+    "tests": 310,
+    "passed": 310,
+    "failed": 0,
+    "skipped": 0,
+    "format": "Existing Prettier checked modified backend JavaScript and new feature guide; git diff --check passed"
+  },
+  "localWorkflows": [
+    "Actual Express HTTP and PostgreSQL verified account login, quote, purchase allocation, owner receipt/release and payment endpoints",
+    "Concurrent identical retries create one booking; request changes conflict; original deadline and charged amounts retained",
+    "Concurrent same-place and different-place/same-row requests cannot double allocate or introduce a physical gap",
+    "Invalid/protected/foreign/occupied/gap choices and injected ticket failure leave no partial writes",
+    "Owner isolation, origin/CSRF, revoked sessions, no guest email claim and guest/account API separation",
+    "Signed simulated provider settlement, uncertain session creation recovery, concurrency, confirmation capture, cancellation/settlement race, late refunds and no seat reclaim",
+    "Populated 0023 to 0024 migration preserves old rows, ledger and sequences; rerun applies nothing",
+    "Six test-only database clock cases cover winter/summer and spring/autumn DST, exact 300 seconds, expiry equality and late paid refund transition"
+  ],
+  "acceptance": {
+    "ownershipAndIdempotency": "passed locally",
+    "sameSeatAndRowConcurrency": "passed locally",
+    "invalidSelectionsAtomicity": "passed locally",
+    "retriesRollbackRealPostgres": "passed locally",
+    "browserSelectionDoesNotAllocate": "quote/no-write test; no frontend changes"
+  },
+  "limitations": [
+    "Stripe provider responses are simulated; no new external-provider transaction/refund",
+    "Captured local confirmation transport, not external SMTP or inbox delivery",
+    "No new browser UI or deployed verification",
+    "Frontend owned purchase wiring and unified My bookings are follow-on work",
+    "Company writers and complete coordinating issue acceptance are outside this slice; use Refs #62",
+    "No retained local/shared/CSC database upgrade"
+  ],
+  "regressionMaintenance": "Migration count/schema expectations extended for 0024; public film runtime and screening capacity assertions updated to contracts already present in HEAD"
+}

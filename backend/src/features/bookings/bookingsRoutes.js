@@ -52,6 +52,29 @@ export function registerBookingRoutes(app, pool, staffAuth, customerAuth) {
     ...customerAuth.requireSession,
     controller.customerReceipt,
   );
+  app.post(
+    "/api/customer/purchases/quote",
+    ...customerAuth.requireSession,
+    customerAuth.requireCsrf,
+    controller.purchaseQuote,
+  );
+  app.post(
+    "/api/customer/purchases",
+    ...customerAuth.requireSession,
+    customerAuth.requireCsrf,
+    controller.purchaseCreate,
+  );
+  app.get(
+    "/api/customer/purchases/:id",
+    ...customerAuth.requireSession,
+    controller.purchaseRead,
+  );
+  app.delete(
+    "/api/customer/purchases/:id",
+    ...customerAuth.requireSession,
+    customerAuth.requireCsrf,
+    controller.purchaseRelease,
+  );
   app.get("/api/bookings", ...staffAuth.requireSession, controller.list);
   app.post("/api/bookings/quote", controller.quote);
   app.post("/api/bookings", controller.create);

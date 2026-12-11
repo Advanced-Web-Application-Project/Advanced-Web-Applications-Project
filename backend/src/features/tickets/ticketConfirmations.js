@@ -163,7 +163,7 @@ export function createTicketConfirmations({ pool, origin, config }) {
             subject: "Your RIO booking confirmation",
             encoding: "base64",
             signal: AbortSignal.timeout(20000),
-            text: `Your payment is confirmed. Booking reference: ${payment.snapshot.bookingId}.\n\nOpen your private receipt to view your screening, places and stored total, or print/save it:\n${link.href}\n\n${payment.kind === "guest" ? "Keep this link private. It expires 24 hours after the screening. It grants receipt access, not admission validation." : "Sign in to the RIO account that owns this reservation."}`,
+            text: `Your payment is confirmed. Booking reference: ${payment.snapshot.bookingId}.\n\nOpen your private receipt to view your screening, places and stored total, or print/save it:\n${link.href}\n\n${payment.kind === "guest" ? "Keep this link private. It expires 24 hours after the screening. It grants receipt access, not admission validation." : "Sign in to the RIO account that owns this booking."}`,
             disableFileAccess: true,
             disableUrlAccess: true,
           });
