@@ -1,0 +1,29 @@
+{
+  "verifiedOn": "2026-12-11",
+  "scope": "Additive loopback development rehearsal programme",
+  "migrations": [
+    "0024_owned_purchases.sql",
+    "0025_local_rehearsal_programme.sql"
+  ],
+  "disposableRestorePassed": true,
+  "replayAddedDuplicates": false,
+  "retainedRowFieldsPreserved": true,
+  "newScreenings": 16,
+  "protectedCeoBookings": 16,
+  "dates": [
+    "2026-12-14",
+    "2026-12-15"
+  ],
+  "timezone": "Europe/Helsinki",
+  "cities": [
+    "Oulu",
+    "Tampere"
+  ],
+  "capacities": [
+    100,
+    200
+  ],
+  "newCustomerBookingsOrPayments": 0,
+  "sharedOrHostedChanges": false,
+  "newBrowserOrProviderVerification": false
+}
