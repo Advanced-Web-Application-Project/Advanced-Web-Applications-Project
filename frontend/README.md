@@ -322,5 +322,6 @@ anonymous guest attempts remain private and never change owner after sign-in.
 /bookings lists supported purchases plus reservations; /reservations is a
 compatible route alias. Account receipt/payment recovery uses owner-authorised
 reads with stored totals/deadlines, without repeating allocation. See
-[API, draft and recovery contracts](../docs/MY-BOOKINGS.md), including outstanding
-browser/visual/keyboard acceptance. No dependency or migration change is needed.
+[API, draft and recovery contracts](../docs/MY-BOOKINGS.md), including completed local
+browser/visual/keyboard acceptance and external-provider/deployment limits. No
+dependency or migration change is needed.

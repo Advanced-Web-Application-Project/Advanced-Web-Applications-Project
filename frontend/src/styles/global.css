@@ -175,10 +175,9 @@ button:focus-visible {
   font-size: var(--font-small);
 }
 .account-status {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  right: 0;
-  max-width: min(22rem, 75vw);
+  display: block;
+  margin-top: 0.35rem;
+  max-width: min(22rem, 45vw);
   color: #c2b3a3;
   font-size: var(--font-caption);
   overflow-wrap: anywhere;

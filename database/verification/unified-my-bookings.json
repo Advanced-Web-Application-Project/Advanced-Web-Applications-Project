@@ -1,7 +1,7 @@
 {
   "verifiedOn": "2026-12-11",
   "scope": "Unified owner list/detail and signed-in immediate checkout",
-  "acceptanceComplete": false,
+  "acceptanceComplete": true,
   "automated": {
     "backend": {
       "command": "DATABASE_URL=<isolated-loopback-target> RIO_DATABASE_MODE=isolated-development npm run test:postgres",
@@ -46,11 +46,110 @@
     "Absolute purchase expiry equality and DST action flags",
     "Guest and pay-later reservation regressions"
   ],
-  "outstandingAcceptance": [
-    "Manual built-app browser purchase -> reload -> My bookings -> receipt workflow",
-    "Desktop/narrow visual checks and keyboard/focus workflow"
-  ],
-  "browserBlocker": "Local browser access unavailable for this chat; native Safari fallback failed with unknown or expired continuation. No browser workflow, screenshot or responsive visual pass claimed.",
+  "outstandingAcceptance": [],
   "providerBoundary": "Existing Stripe provider responses are simulated in automated checks; no new external-provider session/refund or external inbox/deployment verification.",
-  "dataBoundary": "Only generated disposable databases used; no migration/dependency change or retained/shared database upgrade."
+  "dataBoundary": "Only generated disposable databases used; no migration/dependency change or retained/shared database upgrade.",
+  "acceptanceScope": "Local customer purchase/list/receipt, responsive and keyboard milestone; not deployed or external-provider completion",
+  "browserVerification": {
+    "verifiedOn": "2026-12-11",
+    "sourceMain": "733448ad2cc3168e091c8d7e090d25c396d6e1e7",
+    "browser": "Playwright 1.66.0 Chromium 160; explicitly authorized after unavailable DOM browser/unreliable Safari fallback",
+    "environment": "Production React build -> actual Express -> generated disposable PostgreSQL18; verified synthetic account and local SMTP activation",
+    "checks": [
+      {
+        "label": "desktop checkout",
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "label": "Signed-in email remains inside desktop header",
+        "status": 104.375,
+        "header": 133.375
+      },
+      {
+        "label": "desktop receipt",
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "label": "My bookings navigation retained exact original hold without another allocation",
+        "passed": true
+      },
+      {
+        "label": "Reload -> owner list -> same receipt/total/deadline without write",
+        "passed": true
+      },
+      {
+        "label": "Logout hides private receipt; original account reauthentication recovers it",
+        "passed": true
+      },
+      {
+        "label": "390px receipt",
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "label": "390px list",
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "label": "Keyboard Enter opens/closes receipt and restores opener focus",
+        "passed": true
+      },
+      {
+        "label": "Legacy reservations alias opens combined owner list",
+        "passed": true
+      },
+      {
+        "label": "390px 200-seat map",
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "label": "desktop mixed list",
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "label": "Eligible reservation and owned immediate purchase appear together after reload",
+        "passed": true
+      }
+    ],
+    "purchase": {
+      "bookingId": 9,
+      "totalCents": 1800,
+      "expiresAt": "2026-12-11T03:20:37.726Z"
+    },
+    "reservation": {
+      "bookingId": 10,
+      "totalCents": 1800
+    },
+    "database": {
+      "ownerStored": true,
+      "originalDeadlineRetained": true,
+      "holdSeconds": 300,
+      "tickets": 2,
+      "paymentAttempts": 0
+    },
+    "allocationWrites": [
+      {
+        "path": "/api/customer/purchases"
+      },
+      {
+        "path": "/api/customer/reservations"
+      }
+    ],
+    "providerPaymentStarted": false,
+    "screenshotsOrRecordingInFinalRun": false,
+    "headerFix": "Account status uses normal flow with bounded wrapping; measured email bottom104.375px inside header bottom133.375px at1280px width",
+    "commands": [
+      "npm --prefix frontend run build",
+      "node browser-acceptance.mjs (isolated fixture harness)",
+      "npm --prefix frontend test",
+      "npm --prefix frontend run lint",
+      "npm --prefix frontend run format:check"
+    ]
+  },
+  "historicalAutomatedBoundary": "Earlier 311 backend and 33+146 customer checks remain historical evidence on identical application logic. Customer 33+146, lint/format/build rerun for this CSS-only follow-up; backend unchanged."
 }

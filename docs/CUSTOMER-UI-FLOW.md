@@ -232,5 +232,6 @@ owner reads power /bookings, with /reservations retained as a compatible alias.
 Frozen request identities, same-tab category preservation, original deadlines and
 account-switch protections remain in the mounted workspace. Paid/refund receipts
 reuse the account payment service. See [the complete contract](MY-BOOKINGS.md).
-Automated/local HTTP checks are recorded separately from the still-outstanding
-browser, responsive and keyboard acceptance; this is not deployed verification.
+Automated/local HTTP checks are recorded separately from completed local browser,
+responsive and keyboard acceptance (11 December2026). A desktop account-status
+overflow found during that review is fixed; this is not deployed verification.
