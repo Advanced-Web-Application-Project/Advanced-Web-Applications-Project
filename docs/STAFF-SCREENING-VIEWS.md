@@ -31,3 +31,9 @@ fully disposable PostgreSQL fixtures: deep-link sign-in, stored booking details,
 filtered view/back navigation, keyboard focus/map movement,390px and desktop
 layouts,100/200-seat maps, wrong-city privacy, reload and SQL no-write checks.
 Fixture-paid records are synthetic; no provider or deployment proof is claimed.
+
+## Reservation entry follow-up
+
+Seats now links to the [dedicated reservation workspace](STAFF-RESERVATION-PAGES.md).
+It no longer embeds selection/contact/review/confirmation. Pending request recovery
+remains visible across operational views and does not repeat allocation.

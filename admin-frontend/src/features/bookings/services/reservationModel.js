@@ -71,7 +71,13 @@ export function getReservationModel(sessionModel) {
       return true;
     },
     update(values) {
-      if (!draft || draft.attempt || draft.phase === "quoting") return;
+      // Empty updates explicitly return to editing, including Back during a quote.
+      if (
+        !draft ||
+        draft.attempt ||
+        (draft.phase === "quoting" && Object.keys(values).length > 0)
+      )
+        return;
       revision++;
       quoteController?.abort();
       set({ ...draft, ...values, quote: null, phase: "edit", error: "" });

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useReservation } from "../src/features/bookings/hooks/useReservation.js";
 import { afterEach, expect, test } from "vitest";
 import { render, screen, cleanup, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -20,6 +22,16 @@ afterEach(() => {
   models.forEach((m) => m.stop());
   models = [];
 });
+function ReservationHarness(props) {
+  const { draft } = useReservation();
+  const [editingStep, setStep] = useState("selection");
+  const step = draft?.result
+    ? "confirmation"
+    : draft?.attempt || draft?.phase === "review"
+      ? "review"
+      : editingStep;
+  return <StaffReservation {...props} step={step} onStep={setStep} />;
+}
 async function install(read, context = occupancyData()) {
   const calls = [];
   const model = createSessionModel({
@@ -34,7 +46,7 @@ async function install(read, context = occupancyData()) {
   const draw = () => (
     <MemoryRouter>
       <SessionContext.Provider value={model}>
-        <StaffReservation
+        <ReservationHarness
           data={context}
           origin="/screenings/1?dateFrom=2030-01-15"
           onRefresh={() => {}}
@@ -99,6 +111,7 @@ test("keyboard selection, categories, email, explicit review and unpaid confirma
   await user.click(
     screen.getByRole("button", { name: "Wheelchair space W1, available" }),
   );
+  await user.click(screen.getByRole("button", { name: "Continue to details" }));
   await user.selectOptions(
     screen.getByLabelText("Ticket for Wheelchair W1"),
     "child",
@@ -138,6 +151,7 @@ test("sixth place is rejected, and changing a reviewed selection invalidates its
   );
   expect(screen.getByRole("alert").textContent).toContain("at most five");
   expect(api.calls.length).toBe(0);
+  await user.click(screen.getByRole("button", { name: "Continue to details" }));
   await user.type(
     screen.getByLabelText("Customer email address"),
     "guest@example.invalid",
@@ -167,6 +181,7 @@ test("uncertain confirmation survives remount and requires explicit same-request
   await user.click(
     screen.getByRole("button", { name: "Row 1, seat 6, available" }),
   );
+  await user.click(screen.getByRole("button", { name: "Continue to details" }));
   await user.type(
     screen.getByLabelText("Customer email address"),
     "guest@example.invalid",
