@@ -1,3 +1,4 @@
+import { lockPosterPublication } from "./posterLock.js";
 import { StaffAuthError } from "../staff/staffAuthError.js";
 
 const FILM_FIELDS = `
@@ -48,6 +49,7 @@ export function createFilmsRepository(pool) {
       await client.query("BEGIN");
       await client.query("SET LOCAL lock_timeout = '5s'");
       await client.query("SET LOCAL statement_timeout = '15s'");
+      await lockPosterPublication(client);
       await client.query("SELECT public.lock_schedule()");
       const currentActor = await lockAdministrator(client, actor);
       const result = await run(client, currentActor);
@@ -85,7 +87,7 @@ export function createFilmsRepository(pool) {
         ).rowCount > 0
       );
     },
-    async updatePoster(id, { key, expectedVersion, actor }) {
+    async updatePoster(id, { key, createKey, expectedVersion, actor }) {
       return transaction(actor, async (client, audit) => {
         const current = (
           await client.query(
@@ -95,6 +97,7 @@ export function createFilmsRepository(pool) {
         ).rows[0];
         if (!current) return { status: "not_found" };
         if (current.version !== expectedVersion) return { status: "conflict" };
+        key = createKey ? await createKey() : key;
         const film = (
           await client.query(
             `UPDATE public.films SET poster_media_key=$2,

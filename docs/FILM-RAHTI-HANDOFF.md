@@ -124,6 +124,7 @@ restore may run against the shared database as part of this verification.
 - Backup/restore procedure and isolated rehearsal result, or an explicit gap.
 
 Keep results pending until observed. Link evidence to #59/#98/#67 using Refs for
-partial progress. Cache refresh/purge operations remain separate unfinished work;
+partial progress. Local cache lifecycle commands now exist in [maintenance](POSTER-CACHE-MAINTENANCE.md);
+reviewed hosted execution remains separate work;
 existing backfill CLIs deliberately reject shared/production targets and must not
 be forced past their guard. See [the acceptance audit](FILM-ACCEPTANCE.md).

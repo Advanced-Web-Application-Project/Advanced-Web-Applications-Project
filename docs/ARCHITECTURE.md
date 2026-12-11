@@ -397,6 +397,17 @@ list filters; same-session memory keeps input, edit revisions and save-recovery
 state. No backend allocator, scheduling service or schema is duplicated. See
 [staff scheduling page boundaries](STAFF-SCREENING-PAGES.md).
 
+## Poster cache lifecycle
+
+The films feature provides a read-only inventory and explicit refresh/purge CLI.
+All poster publishers take the common PostgreSQL transaction lock before file
+creation through database reference commit; maintenance takes that lock plus a
+film-table write lock and rereads references before unlinking. Provider cache
+sidecars retain source provenance to avoid guessing manual choices. Only expired,
+unreferenced provider images are eligible for purge; manual images and all
+referenced files remain protected. See [operations and verification](POSTER-CACHE-MAINTENANCE.md).
+
+
 ## Dedicated staff film pages
 
 `FilmsPage` composes FilmList; FilmEditorPage composes FilmEditor at `/films/new`

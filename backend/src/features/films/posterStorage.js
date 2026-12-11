@@ -4,6 +4,7 @@ import { constants } from "node:fs";
 import { mkdir, lstat, open, link, unlink, rename } from "node:fs/promises";
 import { join } from "node:path";
 
+export const POSTER_CACHE_MAX_AGE_MS = 180 * 86400000;
 export const POSTER_MAX_BYTES = 5 * 1024 * 1024;
 export const POSTER_KEY = /^(?:tmdb-)?[a-f0-9]{64}\.(?:jpg|png|webp)$/;
 export const POSTER_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -46,7 +47,7 @@ export function createPosterStorage(directory) {
           await metadataFile.close();
         }
         const age = Date.now() - Date.parse(metadata.fetchedAt);
-        if (!Number.isFinite(age) || age < 0 || age >= 180 * 86400000)
+        if (!Number.isFinite(age) || age < 0 || age >= POSTER_CACHE_MAX_AGE_MS)
           throw posterError(
             410,
             "POSTER_REFRESH_REQUIRED",
@@ -97,6 +98,44 @@ export function createPosterStorage(directory) {
         if (!(await lstat(folder)).isDirectory())
           throw Error("Invalid media directory");
         const key = `tmdb-${hash(bytes)}.${format}`;
+        let sourceUrls = [sourceUrl],
+          provenanceIncomplete = false;
+        let previous;
+        try {
+          const file = await open(
+            join(folder, key + ".json"),
+            constants.O_RDONLY | constants.O_NOFOLLOW,
+          );
+          try {
+            const stat = await file.stat();
+            if (!stat.isFile() || stat.size > 4096)
+              throw Error("Invalid media metadata");
+            previous = JSON.parse(await file.readFile("utf8"));
+          } finally {
+            await file.close();
+          }
+          const sources = previous.sourceUrls ?? [previous.sourceUrl];
+          if (
+            !Array.isArray(sources) ||
+            sources.some(
+              (source) => typeof source !== "string" || source.length > 512,
+            )
+          )
+            throw Error("Invalid source provenance");
+          sourceUrls = [...new Set([...sources, sourceUrl])];
+          provenanceIncomplete = previous.provenanceIncomplete === true;
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+          try {
+            await lstat(join(folder, key));
+            provenanceIncomplete = true;
+          } catch (error) {
+            if (error.code !== "ENOENT") throw error;
+          }
+        }
+        if (sourceUrls.length > 16)
+          throw Error("Source provenance needs operator review");
+
         const temporary = join(folder, `${randomUUID()}.tmp`);
         try {
           const file = await open(temporary, "wx", 0o600);
@@ -113,15 +152,18 @@ export function createPosterStorage(directory) {
             if (hash(await read(key, { checkAge: false })) !== hash(bytes))
               throw Error("Stored media mismatch");
           }
+          const record = JSON.stringify({
+            sourceUrl,
+            sourceUrls,
+            provenanceIncomplete,
+            fetchedAt: new Date().toISOString(),
+            refreshBeforeDays: 180,
+          });
+          if (Buffer.byteLength(record) > 4096)
+            throw Error("Source provenance needs operator review");
           const metadata = await open(temporary + ".json", "wx", 0o600);
           try {
-            await metadata.writeFile(
-              JSON.stringify({
-                sourceUrl,
-                fetchedAt: new Date().toISOString(),
-                refreshBeforeDays: 180,
-              }),
-            );
+            await metadata.writeFile(record);
             await metadata.sync();
           } finally {
             await metadata.close();

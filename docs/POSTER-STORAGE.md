@@ -155,8 +155,9 @@ On 8 December the official terms were read directly at
 https://www.themoviedb.org/api-terms-of-use (page dated 20 October 2023).
 They cap caching at six months and require attribution. Provider files older
 than 180 days stop serving until refreshed. Operators must refresh before that
-limit and arrange compliant removal of expired/unreferenced cache files; automatic
-physical purge and hosted maintenance are not supplied by this milestone.
+limit and arrange compliant removal of expired/unreferenced cache files; operator-invoked inventory/refresh/purge is now implemented in
+[cache maintenance](POSTER-CACHE-MAINTENANCE.md). Automatic scheduling and hosted
+execution are not supplied by that local milestone.
 Do not treat retained cache files as an unlimited archive. This is a remaining
 release operation, not a claim that refusing HTTP delivery deletes cached bytes.
 
@@ -168,8 +169,11 @@ Git and frontend builds.
 
 ## Remaining #59 work
 
-Full external-host-blocked fresh-browser workflows, cache refresh/purge operations
-and actual Rahti media persistence still require #98/#67 evidence. Local tests,
+Local external-host-blocked fresh-browser workflows are recorded in the later
+[provider-fallback evidence](STAFF-MVP-PROVIDER-FALLBACK.md). Local cache lifecycle
+commands are now implemented and verified in [maintenance](POSTER-CACHE-MAINTENANCE.md).
+Actual Rahti media persistence, hosted maintenance and recovery still require
+#98/#67 evidence. Local tests,
 actual provider checks and deployed verification must remain distinct. Trailers
 remain optional. No shared or retained database backfill is performed implicitly.
 

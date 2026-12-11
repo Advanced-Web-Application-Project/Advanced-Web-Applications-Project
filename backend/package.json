@@ -23,7 +23,8 @@
     "db:reconcile:film:dev": "node scripts/db-reconcile-film.js",
     "db:runtimes:tmdb": "node src/features/films/backfillRuntimesCli.js",
     "db:posters:tmdb": "node src/features/films/backfillPostersCli.js",
-    "verify:staff-mvp": "node scripts/verify-staff-mvp.js"
+    "verify:staff-mvp": "node scripts/verify-staff-mvp.js",
+    "db:posters:maintain": "node src/features/films/posterMaintenanceCli.js"
   },
   "keywords": [],
   "author": "",

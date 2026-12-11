@@ -4,25 +4,7 @@ export async function downloadTmdbPoster(
   urlValue,
   { fetchImpl = fetch, timeoutMs = 8000 } = {},
 ) {
-  let url;
-  try {
-    url = new URL(urlValue);
-    if (
-      url.origin !== "https://image.tmdb.org" ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      !/^\/t\/p\/w500\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(url.pathname)
-    )
-      throw Error();
-  } catch {
-    throw posterError(
-      400,
-      "INVALID_POSTER_SOURCE",
-      "Poster source must be an approved TMDB w500 image.",
-    );
-  }
+  const url = new URL(validateTmdbPosterSource(urlValue));
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), timeoutMs);
   let reader;
@@ -59,4 +41,27 @@ export async function downloadTmdbPoster(
     clearTimeout(timer);
     await reader?.cancel().catch(() => {});
   }
+}
+
+export function validateTmdbPosterSource(urlValue) {
+  let url;
+  try {
+    url = new URL(urlValue);
+    if (
+      url.origin !== "https://image.tmdb.org" ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      !/^\/t\/p\/w500\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(url.pathname)
+    )
+      throw Error();
+  } catch {
+    throw posterError(
+      400,
+      "INVALID_POSTER_SOURCE",
+      "Poster source must be an approved TMDB w500 image.",
+    );
+  }
+  return url.href;
 }

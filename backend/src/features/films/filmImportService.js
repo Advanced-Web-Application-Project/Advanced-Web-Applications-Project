@@ -64,11 +64,7 @@ export async function importTmdbFilms({
     const film = mapTmdbMovieToFilm(moviePayload, tmdbId, imageConfig);
     if (posterStorage && film.posterUrl) {
       film.posterSourceUrl = film.posterUrl;
-      film.posterMediaKey = await posterStorage.storeProviderOriginal(
-        await downloadPoster(film.posterSourceUrl),
-        film.posterSourceUrl,
-      );
-      film.posterUrl = `/api/media/posters/${film.posterMediaKey}`;
+      film.posterBytes = await downloadPoster(film.posterSourceUrl);
     }
     mappedFilms.push(film);
   }
@@ -77,8 +73,22 @@ export async function importTmdbFilms({
   const orderedForWrite = [...mappedFilms].sort((a, b) => a.tmdbId - b.tmdbId);
 
   // 4. Persist the entire batch inside one atomic transaction.
-  const persisted =
-    await filmImportRepository.upsertBatchInTransaction(orderedForWrite);
+  const persisted = await filmImportRepository.upsertBatchInTransaction(
+    orderedForWrite,
+    {
+      preparePosters: async () => {
+        for (const film of orderedForWrite) {
+          if (!film.posterBytes) continue;
+          film.posterMediaKey = await posterStorage.storeProviderOriginal(
+            film.posterBytes,
+            film.posterSourceUrl,
+          );
+          delete film.posterBytes;
+          film.posterUrl = `/api/media/posters/${film.posterMediaKey}`;
+        }
+      },
+    },
+  );
 
   return {
     language: "en-US",

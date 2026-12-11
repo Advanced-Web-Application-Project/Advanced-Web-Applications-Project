@@ -1,3 +1,4 @@
+import { lockPosterPublication } from "./posterLock.js";
 import { assertConnectedLocalTarget } from "../../../scripts/database/connection.js";
 
 const ARTWORK_COLUMN = "artwork_url";
@@ -91,11 +92,29 @@ export function createFilmImportRepository(pool, { database } = {}) {
         FROM public.films WHERE metadata_api_id LIKE 'tmdb:%' ORDER BY id`)
       ).rows;
     },
-    async publishPoster(candidate, key, sourceUrl) {
+    async publishPoster(candidate, createKey, sourceUrl) {
       const client = await pool.connect();
       try {
         await assertConnectedLocalTarget(client, database);
         await client.query("BEGIN");
+        await client.query("SET LOCAL lock_timeout = '5s'");
+        await lockPosterPublication(client);
+        const current = (
+          await client.query(
+            "SELECT version,poster_media_key,poster_source_url FROM public.films WHERE id=$1 FOR UPDATE",
+            [candidate.id],
+          )
+        ).rows[0];
+        if (
+          !current ||
+          current.version !== candidate.version ||
+          (current.poster_media_key && !current.poster_source_url)
+        ) {
+          await client.query("COMMIT");
+          return false;
+        }
+        const key =
+          typeof createKey === "function" ? await createKey() : createKey;
         const result = await client.query(
           `UPDATE public.films SET poster_media_key=$2,poster_source_url=$3,artwork_url=$4
           WHERE id=$1 AND version=$5 AND metadata_api_id=$6
@@ -119,7 +138,7 @@ export function createFilmImportRepository(pool, { database } = {}) {
         client.release();
       }
     },
-    async upsertBatchInTransaction(films) {
+    async upsertBatchInTransaction(films, { preparePosters } = {}) {
       const client = await pool.connect();
       try {
         if (!database)
@@ -131,6 +150,8 @@ export function createFilmImportRepository(pool, { database } = {}) {
         await client.query("SET LOCAL search_path = public, pg_catalog");
         await client.query("SET LOCAL lock_timeout = '5s'");
         await client.query("SET LOCAL statement_timeout = '30s'");
+        await lockPosterPublication(client);
+        await preparePosters?.();
         await client.query("SELECT public.lock_schedule()");
 
         const results = [];

@@ -1,0 +1,50 @@
+{
+  "verifiedOn": "2026-12-11",
+  "scope": "#59 local poster cache inventory/refresh/purge and coordinated publication; not whole-issue/hosted completion",
+  "sourceMain": "add18dcc7fde180e94d72370100111918f12bfbe",
+  "acceptanceComplete": true,
+  "automated": {
+    "command": "DATABASE_URL=<isolated-loopback-parent> RIO_DATABASE_MODE=isolated-development npm run test:postgres",
+    "passed": 328,
+    "failed": 0,
+    "skipped": 0,
+    "environment": "Node22.14.0, disposable PostgreSQL18 databases/media, unchanged lockfile installed offline in byte-matched source copy"
+  },
+  "coverage": [
+    "Read-only inventory and no-network dry-runs",
+    "150/180-day boundaries and manual-image protection",
+    "Relative/absolute/encoded artwork references protected",
+    "Exact manual TMDB choice refresh and manual ownership preserved",
+    "Source collision provenance blocks guessed refresh",
+    "Failure/stale/rollback preservation and missing/symlink handling",
+    "Observed actual PostgreSQL lock waits in publisher-first and cleanup-first races",
+    "Import/backfill hold common lock while creating files",
+    "Actual CLI dry-run/apply and target guards",
+    "Existing full backend allocation/auth/payment/expiry regressions"
+  ],
+  "externalImage": {
+    "verifiedOn": "2026-12-11",
+    "source": "https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg",
+    "providerApiCalled": false,
+    "externalImageFetch": true,
+    "syntheticAgeDays": 151,
+    "passed": true,
+    "filmId": 3,
+    "key": "tmdb-800c3a8b2af51d97745d986a792e7b6e5bd224d38fcd851176fe93b74a0cb164.webp",
+    "bytes": 61458,
+    "sha256": "800c3a8b2af51d97745d986a792e7b6e5bd224d38fcd851176fe93b74a0cb164",
+    "dryRun": "would-refresh",
+    "apply": "refreshed",
+    "referencedImage": "kept",
+    "ownMediaStatus": 200
+  },
+  "boundaries": [
+    "Public TMDB image-host requests were actual; metadata API not called",
+    "Other provider tests use controlled responses",
+    "Only disposable fixtures changed; synthetic age151days was used for live refresh",
+    "No retained/shared upgrades, migration or dependency changes",
+    "Official terms could not be re-read automatically; existing180-day ceiling unchanged",
+    "Rahti persistence, hosted execution and recovery remain separate #59/#67/#98 acceptance"
+  ],
+  "outstandingMilestoneAcceptance": []
+}
