@@ -18,7 +18,9 @@ do not close #19/#4 from this backend milestone alone.
 ## Configuration and local setup
 
 Staff session storage was introduced in `0010_staff_sessions.sql`; current runtime
-also requires pricing through 0012 (see [migration safety](PRICE-ADMINISTRATION.md)). Apply current migrations to an explicitly
+requires the complete current product migration chain through 0024; the original
+0010/0012 milestone minimum is historical. See [current release gates](DEPLOYMENT.md)
+and [migration safety](PRICE-ADMINISTRATION.md). Apply current migrations to an explicitly
 selected isolated database. Migration 0010 only adds session, attempt-counter and
 auth-event tables. It does not rewrite users, existing bookings or charged amounts.
 Runtime never creates its own session table or falls back to a memory store.

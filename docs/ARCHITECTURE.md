@@ -1,5 +1,12 @@
 # RIO — Repository Architecture
 
+## Current Rahti source contract —11 December2026
+
+Follow [the current Rahti release runbook](DEPLOYMENT.md) for customer/staff
+image alignment, same-origin nginx API proxies, current schema/runtime gates and
+reviewed digest promotion. Media PVC/restore and actual hosted acceptance remain
+separate. Earlier dated verification below is historical evidence.
+
 RIO uses a **feature-based monorepo**: frontend and backend code share one repository, while related functionality is grouped by business feature within each application. Routes, controllers, services, and database access may form layers _inside_ a backend feature; they are not separate top-level collections for every feature.
 
 This document explains where code belongs and the intended application boundaries. It describes the target architecture; not all directories or features exist yet.

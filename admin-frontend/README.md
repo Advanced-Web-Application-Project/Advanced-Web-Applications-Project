@@ -65,26 +65,24 @@ npm run preview
 
 `npm run format` formats this app. `npm test` runs Node transport/model tests and
 React component tests. Preview serves the built SPA at `http://127.0.0.1:4174`;
-it has no API proxy. Use an explicit absolute local API build URL and configure
-the backend staff origin for 4174 when testing authenticated preview behavior.
+Vite8 inherits this project's development /api proxy for preview unless overridden.
+Configure the backend staff origin for4174 when testing authenticated preview;
+it does not exercise production nginx or TLS/proxy trust.
 Do not point an unauthorised preview origin at shared data.
 
 ## Production artifact
 
-`npm run build` creates this app's own ignored `dist/`. The Dockerfile uses only
-this directory as its build context and serves it through unprivileged nginx on
-8080 with SPA history fallback. Example for a separately verified API address:
+`npm run build` creates this app's own ignored dist/. The Dockerfile uses this
+app directory as its build context and serves it with nginx on8080. It defaults
+to VITE_API_BASE_URL=/api and supplies the production /api proxy to backend:3000,
+with SPA fallback for page links. The HTTPS edge Route and verified backend proxy
+trust are required; do not expose this proxy through an unreviewed HTTP path.
+Environment files, tests and verification artifacts are excluded from the build.
 
-```bash
-docker build --build-arg VITE_API_BASE_URL=https://<approved-api-host>/api -t rio-staff .
-```
-
-Replace the host before executing. `/api` needs a separately configured production
-reverse proxy; this image does not supply one. Vite's development proxy is absent
-in production. Environment files, tests and verification artifacts are excluded
-from the image context. Docker was unavailable during local verification, so no
-image/container execution is claimed. CI integration is #47; separate Rahti
-routes, real cross-site cookies, ingress and runtime verification remain #67.
+Follow [the current release runbook](../docs/DEPLOYMENT.md) and
+[staff proxy/runtime handoff](../docs/STAFF-DEPLOYMENT-HANDOFF.md). An absolute API
+build URL is only for a separately verified CORS/cookie arrangement. Image builds,
+actual Routes/cookies and hosted smoke/rollback require operator verification.
 
 See [behavior, contracts and acceptance evidence](../docs/STAFF-APP.md).
 

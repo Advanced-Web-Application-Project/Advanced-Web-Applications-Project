@@ -1,5 +1,12 @@
 # Film media deployment verification handoff — #59 / #67 / #98
 
+## Media and application release order —11 December2026
+
+Follow [the current Rahti release runbook](DEPLOYMENT.md) for customer/staff
+image alignment, same-origin nginx API proxies, current schema/runtime gates and
+reviewed digest promotion. Media PVC/restore and actual hosted acceptance remain
+separate. Earlier dated verification below is historical evidence.
+
 Prepared 9 December 2026 for the deployment teammate. This is a checklist and
 command guide, not evidence that Rahti was changed or tested. The user assigned
 Rahti verification to the teammate; no deployment commands were run by Codex.

@@ -389,7 +389,11 @@ See [guest checkout verification](../docs/GUEST-CHECKOUT.md).
 
 ## Price administration upgrade
 
-Pricing requires migrations through 0012; customer accounts need 0016 and current reservation runtime requires the complete set through 0017. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.
+Historical feature minimums are pricing 0012, accounts 0016 and reservations 0017.
+The full current runtime requires the ordered chain through 0024. Optional 0025 is
+loopback-only rehearsal data, not a shared programme. Use the [current Rahti
+runbook](../docs/DEPLOYMENT.md) for release gates; the local runner is not a
+production migration command. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.
 
 ## Staff-assisted reservations — migration 0013
 
