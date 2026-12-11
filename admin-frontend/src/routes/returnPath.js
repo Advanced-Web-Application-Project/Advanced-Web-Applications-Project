@@ -22,7 +22,9 @@ function internalUrl(value) {
 function screeningPath(value) {
   const url = internalUrl(value);
   if (!url) return null;
-  const match = /^\/screenings\/(\d+)(?:\/edit)?$/.exec(url.pathname);
+  const match = /^\/screenings\/(\d+)(?:\/(?:edit|bookings))?$/.exec(
+    url.pathname,
+  );
   if (
     url.pathname !== "/screenings" &&
     url.pathname !== "/screenings/new" &&

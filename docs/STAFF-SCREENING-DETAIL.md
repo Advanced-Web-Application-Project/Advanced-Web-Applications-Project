@@ -180,3 +180,9 @@ At the original map milestone, the remaining #65 gap was booking/contact reads.
 The subsequent [booking-read milestone](STAFF-BOOKINGS.md) implements that scope;
 #66 creation remains separate. No GitHub fields, branches, commits,
 pushes or deployments were changed by this implementation agent.
+
+## Current operational page composition
+
+The detail now separates [Seats and Bookings](STAFF-SCREENING-VIEWS.md). The
+existing occupancy API/map contract above is unchanged; booking history mounts
+only in the Bookings view. City/session enforcement and return filters remain.

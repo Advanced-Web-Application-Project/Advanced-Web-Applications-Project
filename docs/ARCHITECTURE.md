@@ -408,3 +408,10 @@ identity/session clears it. Bounded catalogue search and a single validated
 scheduling return destination travel in public route context. Existing film and
 poster services remain authoritative interfaces; backend/media/storage contracts
 are unchanged. See [film page boundaries and evidence](STAFF-FILM-PAGES.md).
+
+## Staff screening views
+
+The same protected screening detail composition supplies route-separated Seats
+and Bookings views. Only Bookings mounts the existing booking-history reader;
+Seats retains the map/reservation entry. Backend contracts and business rules are
+unchanged. See [page boundaries and local evidence](STAFF-SCREENING-VIEWS.md).

@@ -254,3 +254,9 @@ return to their preserved draft with refreshed film choices and no automatic
 selection/save. See [behavior and local evidence](STAFF-FILM-PAGES.md). This UI
 slice leaves #59 backend/media/import/persistence contracts unchanged. Separate
 Seats/Bookings views and assisted-reservation restructuring remain follow-on work.
+
+## Staff operational views
+
+Seats and Bookings are now separate screening-detail routes with preserved
+filters, protected reads and keyboard navigation. See [local acceptance](STAFF-SCREENING-VIEWS.md).
+Dedicated assisted-reservation pages remain the next slice.

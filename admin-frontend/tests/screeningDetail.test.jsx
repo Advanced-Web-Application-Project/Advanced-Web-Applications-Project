@@ -32,6 +32,7 @@ async function install(
   const model = createSessionModel({
     fetchImpl: async (url, options) => {
       if (url.endsWith("/staff/session")) return response(identity());
+      calls.push({ url, options });
       if (url.includes("/bookings"))
         return response({
           screening_id: Number(url.match(/screenings\/(\d+)/)[1]),
@@ -40,7 +41,6 @@ async function install(
           bookings: [],
           next_after: null,
         });
-      calls.push({ url, options });
       return read(url, options);
     },
   });
@@ -54,6 +54,10 @@ async function install(
           <Route
             path="/screenings/:screeningId"
             element={<StaffScreeningDetail />}
+          />
+          <Route
+            path="/screenings/:screeningId/bookings"
+            element={<StaffScreeningDetail view="bookings" />}
           />
           <Route path="/screenings" element={<p>Returned list</p>} />
         </Routes>
@@ -202,11 +206,57 @@ test("screening refresh preserves focus while booking controls are inspected", a
   vi.useFakeTimers();
   let api;
   await act(async () => {
-    api = await install();
+    api = await install(undefined, "/screenings/1/bookings");
   });
   const control = screen.getByRole("button", { name: "Refresh bookings" });
   control.focus();
   await act(async () => vi.advanceTimersByTimeAsync(30000));
-  expect(api.calls.length).toBe(1);
+  expect(api.calls.length).toBe(2);
   expect(document.activeElement).toBe(control);
+});
+
+test("Seats and Bookings links retain filters and isolate their read-only content", async () => {
+  const user = userEvent.setup();
+  const { calls } = await install();
+  await screen.findByRole("heading", { name: "Film 1" });
+  expect(
+    screen.getByRole("link", { name: "Seats" }).getAttribute("aria-current"),
+  ).toBe("page");
+  expect(
+    screen.queryByRole("heading", { name: "Bookings", exact: true }),
+  ).toBeNull();
+  expect(calls.some((c) => c.url.includes("/bookings"))).toBe(false);
+  const bookings = screen.getByRole("link", { name: "Bookings", exact: true });
+  expect(bookings.getAttribute("href")).toBe(
+    "/screenings/1/bookings?dateFrom=2030-01-15&cityId=7",
+  );
+  await user.click(bookings);
+  await screen.findByText("No bookings on this page.");
+  expect(screen.queryByRole("grid")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Reserve places", exact: true }),
+  ).toBeNull();
+  expect(
+    screen
+      .getByRole("link", { name: "Bookings", exact: true })
+      .getAttribute("aria-current"),
+  ).toBe("page");
+  await user.click(screen.getByRole("link", { name: "Seats", exact: true }));
+  await screen.findByRole("grid", { name: "Seated occupancy" });
+  expect(
+    calls.some((c) => c.options.method && c.options.method !== "GET"),
+  ).toBe(false);
+});
+test("direct Bookings route retains the same protected screening summary and list return", async () => {
+  await install(
+    undefined,
+    "/screenings/1/bookings?cityId=7&screenId=11&dateFrom=2030-01-15",
+  );
+  await screen.findByText("No bookings on this page.");
+  expect(screen.queryByRole("grid")).toBeNull();
+  expect(
+    screen
+      .getByRole("link", { name: "Back to screenings" })
+      .getAttribute("href"),
+  ).toBe("/screenings?cityId=7&screenId=11&dateFrom=2030-01-15");
 });
