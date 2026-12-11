@@ -122,10 +122,10 @@ test("native poster chooser retains the edit and file only after the same sessio
     version: 1,
   };
   const api = install({
-    path: "/films",
+    path: "/films/1/edit",
     current: () => (rechecking ? pending.promise : response(identity())),
     extraRead: (url, options) => {
-      if (url === "/api/staff/films") return response([film]);
+      if (url === "/api/staff/films/1") return response(film);
       if (url === "/api/staff/films/1/poster") {
         uploads++;
         expect(options.body).toBe(file);
@@ -137,7 +137,7 @@ test("native poster chooser retains the edit and file only after the same sessio
       }
     },
   });
-  await user.click(await screen.findByRole("button", { name: "Edit film" }));
+  await screen.findByLabelText("Title");
   const title = screen.getByLabelText("Title"),
     input = screen.getByLabelText("Poster image");
   await user.clear(title);
@@ -169,7 +169,7 @@ test.each(["expired", "failed", "changed session"])(
     const user = userEvent.setup();
     const api = install({
       initial: identity(),
-      path: "/films",
+      path: "/films/new",
       extraRead: (url) => (url === "/api/staff/films" ? response([]) : null),
     });
     const title = await screen.findByLabelText("Title");
@@ -597,4 +597,24 @@ test("New screening retains URL filters while the list response is still pending
   expect(link.getAttribute("href")).toBe(
     "/screenings/new?cityId=7&dateFrom=2030-01-15",
   );
+});
+
+test("sign-in returns to a dedicated film creation page with its validated scheduling destination", async () => {
+  const user = userEvent.setup();
+  const target = "/screenings/41/edit?cityId=7&dateFrom=2030-01-15";
+  const api = install({
+    path: "/films/new?" + new URLSearchParams({ returnTo: target }),
+  });
+  await signIn(user);
+  await screen.findByRole("heading", { name: "Create film", exact: true });
+  expect(
+    screen
+      .getByRole("link", { name: "Return to scheduling" })
+      .getAttribute("href"),
+  ).toBe(target);
+  expect(
+    api.calls.some(
+      (c) => c.options.method === "POST" && c.url === "/api/films",
+    ),
+  ).toBe(false);
 });

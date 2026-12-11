@@ -5,7 +5,8 @@ import {
 } from "../services/screeningDraft.js";
 import { useEffect, useRef, useState } from "react";
 import { safeReturnPath } from "../../../routes/returnPath.js";
-import { Link, useNavigate } from "react-router";
+import { filmPath } from "../../films/services/filmNavigation.js";
+import { Link, useNavigate, useLocation } from "react-router";
 import { useSession } from "../../session/hooks/useSession.js";
 import {
   validateEditingScreening,
@@ -36,6 +37,7 @@ export default function ScreeningForm({
 }) {
   const editing = screeningId !== null;
   const navigate = useNavigate();
+  const location = useLocation();
   const { model, session } = useSession();
   const recovered = readScreeningDraft(model, session.user.id, screeningId);
   const [open, setOpen] = useState(standalone || Boolean(recovered)),
@@ -400,7 +402,13 @@ export default function ScreeningForm({
             </p>
           )}
           <p>
-            <Link to="/films">Manage films and missing runtimes</Link>
+            <Link
+              to={filmPath("/films", {
+                returnTo: safeReturnPath(location.pathname + location.search),
+              })}
+            >
+              Manage films and missing runtimes
+            </Link>
           </p>
           {error && <p role="alert">{error}</p>}
           {uncertain && (

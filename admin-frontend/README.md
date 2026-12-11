@@ -111,3 +111,9 @@ Generated credentials stay private; no default account or retained-data reset is
 Scheduling creation and editing now use `/screenings/new` and
 `/screenings/:screeningId/edit`; the list and occupancy detail link to these
 focused forms. See [navigation, draft recovery and verification](../docs/STAFF-SCREENING-PAGES.md).
+
+## Dedicated film pages
+
+`/films` is the searchable catalogue; `/films/new` and `/films/:filmId/edit`
+compose dedicated metadata/poster forms. See [draft, chooser and scheduling-return
+behavior](../docs/STAFF-FILM-PAGES.md). Existing film/media APIs remain unchanged.

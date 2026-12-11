@@ -244,3 +244,13 @@ retaining list/detail filters and same-session draft recovery. See
 [scope and acceptance](STAFF-SCREENING-PAGES.md). Film editor pages, separate
 Seats/Bookings views and assisted-reservation restructuring remain subsequent
 slices; existing operational features remain available.
+
+## Dedicated staff film slice
+
+The retained catalogue now links to `/films/new` and `/films/:filmId/edit`, with
+separate creation/editing instead of an embedded form. Selected posters, metadata
+drafts and original revisions survive same-session navigation. Scheduling detours
+return to their preserved draft with refreshed film choices and no automatic
+selection/save. See [behavior and local evidence](STAFF-FILM-PAGES.md). This UI
+slice leaves #59 backend/media/import/persistence contracts unchanged. Separate
+Seats/Bookings views and assisted-reservation restructuring remain follow-on work.

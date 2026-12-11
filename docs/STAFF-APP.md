@@ -173,3 +173,10 @@ intended local account through the existing hidden terminal password prompt in
 the provisioning guide. This is separate from the earlier disposable three-role
 browser test and does not change the original evidence's data-preservation claim.
 The follow-up suite passes 32 tests (15 Node, 17 React), lint, formatting and build.
+
+## Dedicated film routes
+
+The film-editor DOM retention described above now applies to `/films/new` and
+`/films/:filmId/edit`. `/films` is the catalogue. Same-tab draft/file retention and
+validated scheduling returns are described in [staff film pages](STAFF-FILM-PAGES.md);
+full reload, failed checks or changed identity/session discard unsaved state.
