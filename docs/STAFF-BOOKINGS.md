@@ -155,3 +155,9 @@ The approved read milestone is complete locally, so a reviewed PR may use
 separate. These results do not establish deployed Rahti or external-provider
 behavior; paid/company states in the regression suite are isolated read fixtures.
 See [sanitized evidence](../admin-frontend/verification/staff-booking-details.json).
+
+## Dedicated Bookings view
+
+The existing reader now appears at `/screenings/:screeningId/bookings`, separate
+from the Seats view. [Navigation and acceptance](STAFF-SCREENING-VIEWS.md) retain
+protected contact reads, pagination and no-write semantics.

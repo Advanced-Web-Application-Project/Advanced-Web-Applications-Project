@@ -117,3 +117,8 @@ focused forms. See [navigation, draft recovery and verification](../docs/STAFF-S
 `/films` is the searchable catalogue; `/films/new` and `/films/:filmId/edit`
 compose dedicated metadata/poster forms. See [draft, chooser and scheduling-return
 behavior](../docs/STAFF-FILM-PAGES.md). Existing film/media APIs remain unchanged.
+
+## Screening views
+
+Screening detail now separates Seats and Bookings at `/screenings/:screeningId`
+and `/screenings/:screeningId/bookings`. See [navigation, privacy and evidence](../docs/STAFF-SCREENING-VIEWS.md).

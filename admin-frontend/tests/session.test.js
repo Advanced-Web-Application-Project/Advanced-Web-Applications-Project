@@ -218,3 +218,15 @@ test("dedicated scheduling return routes accept only public filters and valid ID
   ])
     assert.equal(safeReturnPath(path), "/screenings");
 });
+
+test("screening Bookings returns accept only supported filters and IDs", () => {
+  const path = "/screenings/41/bookings?cityId=7&dateFrom=2030-01-15";
+  assert.equal(safeReturnPath(path), path);
+  for (const value of [
+    "/screenings/0/bookings",
+    "/screenings/41/bookings?email=private",
+    "/screenings/41/bookings#private",
+    "/screenings/41/bookings?cityId=7&cityId=8",
+  ])
+    assert.equal(safeReturnPath(value), "/screenings");
+});

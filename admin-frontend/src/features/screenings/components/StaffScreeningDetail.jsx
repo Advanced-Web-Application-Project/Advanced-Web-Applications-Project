@@ -9,7 +9,7 @@ import { formatScreeningTime } from "../services/screeningList.js";
 import { validateScreeningDetail } from "../services/occupancyLayout.js";
 import { useStaffRead } from "../../session/hooks/useStaffRead.js";
 import OccupancyMap from "./OccupancyMap.jsx";
-export default function StaffScreeningDetail() {
+export default function StaffScreeningDetail({ view = "seats" }) {
   const { screeningId } = useParams(),
     location = useLocation();
   const { session } = useSession();
@@ -81,29 +81,59 @@ export default function StaffScreeningDetail() {
               time
             </p>
           </section>
-          {!reserving && session.user.role === "administrator" && (
+          <nav className="screening-view-nav" aria-label="Screening views">
             <Link
-              className="button-link"
+              className="button-link secondary"
+              aria-current={view === "seats" ? "page" : undefined}
               to={safeReturnPath(
-                `/screenings/${screeningId}/edit${location.search}`,
+                `/screenings/${screeningId}${location.search}`,
               )}
             >
-              Edit screening
+              Seats
             </Link>
-          )}
-          <StaffBookings key={screeningId} screeningId={Number(screeningId)} />
-          <StaffReservation
-            data={data}
-            origin={safeReturnPath(location.pathname + location.search)}
-            onRefresh={refresh}
-          />
-          {reserving ? null : data.availability.inventory_complete ? (
-            <OccupancyMap places={data.places} />
+            <Link
+              className="button-link secondary"
+              aria-current={view === "bookings" ? "page" : undefined}
+              to={safeReturnPath(
+                `/screenings/${screeningId}/bookings${location.search}`,
+              )}
+            >
+              Bookings
+            </Link>
+          </nav>
+          {view === "seats" &&
+            !reserving &&
+            session.user.role === "administrator" && (
+              <Link
+                className="button-link"
+                to={safeReturnPath(
+                  `/screenings/${screeningId}/edit${location.search}`,
+                )}
+              >
+                Edit screening
+              </Link>
+            )}
+          {view === "bookings" ? (
+            <StaffBookings
+              key={screeningId}
+              screeningId={Number(screeningId)}
+            />
           ) : (
-            <p role="alert" className="error">
-              Inventory is incomplete. The occupancy map and availability cannot
-              be confirmed.
-            </p>
+            <>
+              <StaffReservation
+                data={data}
+                origin={safeReturnPath(location.pathname + location.search)}
+                onRefresh={refresh}
+              />
+              {reserving ? null : data.availability.inventory_complete ? (
+                <OccupancyMap places={data.places} />
+              ) : (
+                <p role="alert" className="error">
+                  Inventory is incomplete. The occupancy map and availability
+                  cannot be confirmed.
+                </p>
+              )}
+            </>
           )}
         </>
       )}

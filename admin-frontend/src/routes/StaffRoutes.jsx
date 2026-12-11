@@ -123,6 +123,10 @@ export default function StaffRoutes() {
               path="screenings/:screeningId"
               element={<ScreeningDetailPage />}
             />
+            <Route
+              path="screenings/:screeningId/bookings"
+              element={<ScreeningDetailPage view="bookings" />}
+            />
             <Route path="prices" element={<PricesPage />} />
             <Route path="films" element={<FilmsPage />} />
             <Route path="films/new" element={<FilmEditorPage />} />
