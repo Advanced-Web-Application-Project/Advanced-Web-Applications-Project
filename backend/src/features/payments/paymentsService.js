@@ -113,7 +113,7 @@ export function createPaymentsService({
           !payment.provider_closed &&
           context.active &&
           (await context.confirm());
-        if (!context.active || (!matches && payment.kind === "guest"))
+        if (!context.active || (!matches && context.purpose === "purchase"))
           await context.expire();
         await update(context, payment, {
           state: confirmed ? "paid" : "refund_pending",
@@ -128,7 +128,7 @@ export function createPaymentsService({
           session.status === "expired" ||
           event?.type === "checkout.session.async_payment_failed" ||
           providerFailed;
-        if (!context.active || (closed && payment.kind === "guest"))
+        if (!context.active || (closed && context.purpose === "purchase"))
           await context.expire();
         await update(context, payment, {
           state: context.active && !closed ? "pending" : "expired",
@@ -155,7 +155,9 @@ export function createPaymentsService({
         if (!context.active)
           fail(
             409,
-            kind === "guest" ? "HOLD_EXPIRED" : "RESERVATION_NOT_ACTIVE",
+            context.purpose === "purchase"
+              ? "HOLD_EXPIRED"
+              : "RESERVATION_NOT_ACTIVE",
             "This booking is no longer available for payment",
           );
         if (
@@ -175,6 +177,9 @@ export function createPaymentsService({
           {
             bookingId: context.booking.id,
             ...context.snapshot,
+            ...(context.purpose === "purchase" && kind === "customer"
+              ? { purpose: "purchase" }
+              : {}),
             expiresAt: context.expiresAt,
           },
           kind,
@@ -209,9 +214,11 @@ export function createPaymentsService({
             ],
             success_url: returnUrl(payment),
             cancel_url: returnUrl(payment),
-            // Keep legacy guest parameters stable. Customer attempts use Stripe's
-            // default lifetime so an uncertain creation can be retried hours later.
-            ...(payment.kind === "guest"
+            // Keep legacy guest parameters stable. Owned purchases use the same fixed
+            // provider lifetime; reservations retain Stripe's default for later retries.
+            // RIO's five-minute purchase deadline remains authoritative.
+            ...(payment.kind === "guest" ||
+            payment.snapshot.purpose === "purchase"
               ? {
                   expires_at:
                     Math.floor(new Date(payment.created_at).getTime() / 1000) +
@@ -240,16 +247,23 @@ export function createPaymentsService({
         ["creating", "pending"].includes(payment.state) && !context.active
           ? "expired"
           : payment.state,
-      reservationActive: payment.kind === "customer" && context.active,
+      ...(context.purpose === "purchase" && payment.kind === "customer"
+        ? { purpose: "purchase", purchaseActive: context.active }
+        : {}),
+      reservationActive:
+        payment.kind === "customer" &&
+        context.purpose === "reservation" &&
+        context.active,
       bookingStatus:
-        context.booking.status === "reserved" && !context.active
+        ["hold", "reserved"].includes(context.booking.status) && !context.active
           ? "expired"
           : context.booking.status,
       canPay:
         context.active &&
         ((["creating", "pending"].includes(payment.state) &&
           payment.provider_state !== "complete") ||
-          (payment.kind === "customer" &&
+          (context.purpose === "reservation" &&
+            payment.kind === "customer" &&
             payment.provider_closed &&
             ["expired", "refunded"].includes(payment.state))),
       amountCents: payment.amount_cents,

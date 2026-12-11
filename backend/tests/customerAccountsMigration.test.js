@@ -118,6 +118,7 @@ test(
         "0021_absolute_checkout_expiry.sql",
         "0022_staff_screening_creation.sql",
         "0023_staff_screening_editing.sql",
+        "0024_owned_purchases.sql",
       ],
     });
     const after = await snapshot();
@@ -130,7 +131,15 @@ test(
       for (const key of Object.keys(booking))
         if (
           key.startsWith("customer_") ||
-          ["hold_created_at", "hold_expires_at"].includes(key)
+          [
+            "hold_created_at",
+            "hold_expires_at",
+            "purchase_created_at",
+            "purchase_expires_at",
+            "purchase_request_key_hash",
+            "purchase_request_fingerprint",
+            "purchase_quote_snapshot",
+          ].includes(key)
         ) {
           assert.equal(booking[key], null);
           delete booking[key];
@@ -163,7 +172,7 @@ test(
       1357,
     );
     assert.deepEqual(await migrateDatabase(target), {
-      previouslyApplied: 23,
+      previouslyApplied: 24,
       applied: [],
     });
   },

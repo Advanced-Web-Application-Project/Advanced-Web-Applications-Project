@@ -711,7 +711,7 @@ test(
                     "SELECT count(*)::int AS count FROM rio_schema_migrations",
                   )
                 ).rows[0].count,
-                conflict ? 1 : 23,
+                conflict ? 1 : 24,
               );
             } finally {
               await rm(directory, { recursive: true, force: true });

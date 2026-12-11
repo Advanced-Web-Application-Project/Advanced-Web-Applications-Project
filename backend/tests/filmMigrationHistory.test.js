@@ -229,11 +229,12 @@ test(
           "0021_absolute_checkout_expiry.sql",
           "0022_staff_screening_creation.sql",
           "0023_staff_screening_editing.sql",
+          "0024_owned_purchases.sql",
         ]);
         await preserved();
         assert.deepEqual(await migrateDatabase(target), {
           applied: [],
-          previouslyApplied: 24,
+          previouslyApplied: 25,
         });
         assert.equal(
           (

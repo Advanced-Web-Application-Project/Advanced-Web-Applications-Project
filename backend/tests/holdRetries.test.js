@@ -616,6 +616,11 @@ test(
             "customer_quote_snapshot",
             "hold_created_at",
             "hold_expires_at",
+            "purchase_created_at",
+            "purchase_expires_at",
+            "purchase_request_key_hash",
+            "purchase_request_fingerprint",
+            "purchase_quote_snapshot",
           ]) {
             assert.equal(row[field], null);
             delete row[field];

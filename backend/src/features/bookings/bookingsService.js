@@ -197,12 +197,12 @@ async function checkedSelection(
   client,
   transaction,
   request,
-  { staffActor, customerActor } = {},
+  { staffActor, customerActor, purchase = false } = {},
 ) {
   const screening = await transaction.lockScreening(request.screeningId);
   if (!screening)
     throw new BookingError(404, "SCREENING_NOT_FOUND", "Screening not found");
-  if (staffActor || customerActor) {
+  if (!purchase && (staffActor || customerActor)) {
     const permitted = await transaction.reservationWindow(
       request.screeningId,
       staffActor?.role === "cashier" ? staffActor.cityId : null,
@@ -396,6 +396,83 @@ export function parseCustomerReservation(body, actor, confirm = false) {
     );
   return parseStaffReservation({ ...body, clientEmail: actor.email }, confirm);
 }
+export function parseCustomerPurchase(body, actor, confirm = false) {
+  requireCustomerActor(actor);
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    Object.keys(body).some(
+      (k) =>
+        ![
+          "screeningId",
+          "seatId",
+          ...(confirm ? ["expectedQuote"] : []),
+        ].includes(k),
+    ) ||
+    (Array.isArray(body.seatId) &&
+      body.seatId.some(
+        (item) =>
+          item &&
+          typeof item === "object" &&
+          Object.keys(item).some((k) => !["seatId", "category"].includes(k)),
+      ))
+  )
+    throw new BookingError(
+      400,
+      "INVALID_PURCHASE_REQUEST",
+      "Only screening, places/categories and the reviewed quote are accepted.",
+    );
+  const request = parseBookingRequest({ ...body, clientEmail: actor.email });
+  if (confirm && !request.expectedQuote)
+    throw new BookingError(
+      400,
+      "QUOTE_REQUIRED",
+      "Review a purchase quote before confirming.",
+    );
+  return request;
+}
+function purchaseQuote(screening, tickets, window) {
+  // The five-minute deadline starts at allocation, never at quote/retry time.
+  const {
+    expiresAt: _expiresAt,
+    quoteFingerprint: _fingerprint,
+    ...quote
+  } = reservationQuote(screening, tickets, window, "purchase");
+  return {
+    ...quote,
+    quoteFingerprint: createHash("sha256")
+      .update(
+        JSON.stringify({
+          kind: "customer-purchase",
+          quote: quoteFingerprint(screening, tickets),
+          filmTitle: quote.filmTitle,
+          cityId: quote.cityId,
+          cityName: quote.cityName,
+          tickets: quote.tickets.toSorted((a, b) => a.seatId - b.seatId),
+        }),
+      )
+      .digest("hex"),
+  };
+}
+function purchaseResponse(booking, asOf) {
+  const { tickets, ...quote } = booking.purchase_quote_snapshot;
+  const status =
+    booking.status === "hold" && booking.purchase_expires_at <= asOf
+      ? "expired"
+      : booking.status;
+  return {
+    ...quote,
+    kind: "purchase",
+    bookingId: booking.id,
+    status,
+    paymentStatus: booking.status === "paid" ? "paid" : "unpaid",
+    asOf: asOf.toISOString(),
+    createdAt: booking.purchase_created_at.toISOString(),
+    expiresAt: booking.purchase_expires_at.toISOString(),
+    tickets: tickets.map(({ priceId: _priceId, ...ticket }) => ticket),
+  };
+}
 function parseReservation(body, actor, kind, confirm = false) {
   return kind === "staff"
     ? parseStaffReservation(body, confirm)
@@ -403,6 +480,103 @@ function parseReservation(body, actor, kind, confirm = false) {
 }
 
 export function createBookingsService(repository) {
+  async function quoteCustomerPurchase(body, actor) {
+    const request = parseCustomerPurchase(body, actor);
+    return repository.transaction(async (client, transaction) => {
+      await lockActor(transaction, actor, "customer");
+      const { screening, tickets } = await checkedSelection(
+        client,
+        transaction,
+        request,
+        { customerActor: actor, purchase: true },
+      );
+      const window = await transaction.reservationWindow(
+        request.screeningId,
+        null,
+      );
+      return purchaseQuote(screening, tickets, window);
+    });
+  }
+  async function createCustomerPurchase(body, idempotencyKey, actor) {
+    const request = parseCustomerPurchase(body, actor, true),
+      key = parseHoldRequestKey(idempotencyKey);
+    if (!key)
+      throw new BookingError(
+        400,
+        "IDEMPOTENCY_KEY_REQUIRED",
+        "A private purchase request identity is required for safe retries.",
+      );
+    const hash = hashHoldToken(`customer-purchase:${actor.userId}:${key}`),
+      fingerprint = fingerprintHoldRequest(request);
+    return repository.transaction(async (client, transaction) => {
+      await transaction.lockRequestKey(hash);
+      await lockActor(transaction, actor, "customer");
+      const existing = await transaction.findPurchase(hash);
+      if (existing) {
+        const booking = await transaction.lockBooking(existing.id);
+        if (booking.user_id !== actor.userId)
+          throw new BookingError(
+            404,
+            "PURCHASE_NOT_FOUND",
+            "Purchase not found",
+          );
+        if (booking.purchase_request_fingerprint !== fingerprint)
+          throw new BookingError(
+            409,
+            "IDEMPOTENCY_KEY_CONFLICT",
+            "This request identity was already used for another purchase request.",
+          );
+        if (
+          booking.status !== "hold" ||
+          !(await transaction.isHoldActive(booking.id))
+        )
+          throw new BookingError(
+            409,
+            "HOLD_NOT_ACTIVE",
+            "This purchase hold is no longer active. It has not been recreated or extended.",
+          );
+        const retained = await transaction.readCustomerPurchase(
+          booking.id,
+          actor.userId,
+        );
+        return purchaseResponse(retained, retained.as_of);
+      }
+      const { screening, tickets } = await checkedSelection(
+        client,
+        transaction,
+        request,
+        { customerActor: actor, purchase: true },
+      );
+      const window = await transaction.reservationWindow(
+        request.screeningId,
+        null,
+      );
+      const quote = purchaseQuote(screening, tickets, window);
+      if (quote.quoteFingerprint !== request.expectedQuote)
+        throw new BookingError(
+          409,
+          "QUOTE_CHANGED",
+          "Prices or screening details changed. Review a new quote before confirming.",
+        );
+      const booking = await transaction.insertPurchase(
+        request,
+        actor,
+        hash,
+        fingerprint,
+        { ...quote, tickets, contactEmail: actor.email },
+      );
+      if (!booking)
+        throw new BookingError(
+          409,
+          "SCREENING_STARTED",
+          "The screening has already started",
+        );
+      for (const ticket of tickets)
+        await transaction.insertTicket(booking.id, ticket);
+      return purchaseResponse(booking, booking.as_of);
+    });
+  }
+
   async function quoteReservation(body, actor, kind) {
     authorize(actor, kind);
     const request = parseReservation(body, actor, kind);
@@ -554,7 +728,8 @@ export function createBookingsService(repository) {
                 Buffer.from(hashHoldToken(token), "hex"),
                 Buffer.from(booking.hold_token_hash, "hex"),
               ))
-          : booking?.customer_quote_snapshot &&
+          : (booking?.customer_quote_snapshot ||
+              booking?.purchase_quote_snapshot) &&
             (credential === null || booking.user_id === credential.userId);
       if (!booking || booking.booking_type !== "customer" || !permitted)
         throw new BookingError(
@@ -562,18 +737,26 @@ export function createBookingsService(repository) {
           kind === "guest" ? "HOLD_NOT_FOUND" : "RESERVATION_NOT_FOUND",
           kind === "guest" ? "Hold not found" : "Reservation not found",
         );
-      const unpaidStatus = kind === "guest" ? "hold" : "reserved";
+      const purpose =
+        kind === "guest" || booking.purchase_quote_snapshot
+          ? "purchase"
+          : "reservation";
+      const unpaidStatus = purpose === "purchase" ? "hold" : "reserved";
       const deadlineSql =
-        kind === "guest"
+        purpose === "purchase"
           ? "public.booking_blocks_place(bookings,clock_timestamp())"
           : "customer_expires_at > clock_timestamp()";
       const active =
         booking.status === unpaidStatus &&
-        (await transaction.isPaymentBookingActive(booking.id, kind));
+        (await transaction.isPaymentBookingActive(
+          booking.id,
+          purpose === "purchase" ? "guest" : "customer",
+        ));
       const tickets = await transaction.readHoldTickets(booking.id);
       let snapshot = await transaction.paymentSnapshot(booking.id);
       if (kind === "customer") {
-        const retained = booking.customer_quote_snapshot;
+        const retained =
+          booking.purchase_quote_snapshot ?? booking.customer_quote_snapshot;
         snapshot = {
           ...snapshot,
           film_title: retained.filmTitle,
@@ -593,9 +776,12 @@ export function createBookingsService(repository) {
         booking,
         tickets,
         active,
+        purpose,
         snapshot,
         expiresAt:
-          kind === "guest" ? booking.expires_at : booking.customer_expires_at,
+          kind === "guest"
+            ? booking.expires_at
+            : (booking.purchase_expires_at ?? booking.customer_expires_at),
         totalCents: tickets.reduce((sum, t) => sum + t.amountCharged, 0),
         async confirm() {
           return (
@@ -616,6 +802,54 @@ export function createBookingsService(repository) {
   }
 
   return {
+    quoteCustomerPurchase,
+    createCustomerPurchase,
+    async readCustomerPurchase(id, actor) {
+      requireCustomerActor(actor);
+      if (
+        typeof id !== "string" ||
+        !/^[1-9][0-9]*$/.test(id) ||
+        !isDatabaseId(Number(id))
+      )
+        throw new BookingError(404, "PURCHASE_NOT_FOUND", "Purchase not found");
+      return repository.transaction(async (_client, transaction) => {
+        await lockActor(transaction, actor, "customer");
+        const booking = await transaction.readCustomerPurchase(
+          Number(id),
+          actor.userId,
+        );
+        if (!booking)
+          throw new BookingError(
+            404,
+            "PURCHASE_NOT_FOUND",
+            "Purchase not found",
+          );
+        return purchaseResponse(booking, booking.as_of);
+      });
+    },
+    async releaseCustomerPurchase(id, actor) {
+      requireCustomerActor(actor);
+      return withPaymentBooking(id, "customer", actor, async (context) => {
+        if (!context.booking.purchase_quote_snapshot)
+          throw new BookingError(
+            404,
+            "PURCHASE_NOT_FOUND",
+            "Purchase not found",
+          );
+        if (!["hold", "expired"].includes(context.booking.status))
+          throw new BookingError(
+            409,
+            "HOLD_NOT_RELEASABLE",
+            "Only an unpaid purchase hold can be released; booking history is retained",
+          );
+        await context.expire();
+        return {
+          bookingId: context.booking.id,
+          status: "expired",
+          historyRetained: true,
+        };
+      });
+    },
     quoteStaffReservation: (body, actor) =>
       quoteReservation(body, actor, "staff"),
     createStaffReservation: (body, key, actor) =>

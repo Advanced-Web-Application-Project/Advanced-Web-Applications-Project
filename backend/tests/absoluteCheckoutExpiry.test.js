@@ -97,11 +97,12 @@ test(
       "0021_absolute_checkout_expiry.sql",
       "0022_staff_screening_creation.sql",
       "0023_staff_screening_editing.sql",
+      "0024_owned_purchases.sql",
     ]);
     assert.deepEqual(
       (
         await c.query(
-          "SELECT to_jsonb(b)-'hold_created_at'-'hold_expires_at' AS value FROM bookings b ORDER BY id",
+          "SELECT to_jsonb(b)-'hold_created_at'-'hold_expires_at'-'purchase_created_at'-'purchase_expires_at'-'purchase_request_key_hash'-'purchase_request_fingerprint'-'purchase_quote_snapshot' AS value FROM bookings b ORDER BY id",
         )
       ).rows,
       beforeBookings,
