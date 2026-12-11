@@ -1,5 +1,15 @@
 # Staff deployment contract and operator handoff — #67 / #47
 
+## Current release entry point —11 December2026
+
+Follow [the current deployment runbook](DEPLOYMENT.md) for all three sites, the
+customer image correction, current schema/runtime requirements and selected-file
+release commands. This handoff retains the detailed staff proxy and rollback
+contract. Its29 November test results below are historical, not live proof.
+Both customer and staff nginx now proxy /api to the shared backend; verify trust
+for both paths. Customer builds/promotion are no longer a separate uncorrected
+image-reference issue, but hosted verification remains open.
+
 ## Scope and release boundary
 
 This corrective milestone prepares source/manifests after PRs #108–#110. It does
@@ -25,8 +35,13 @@ cannot update an existing running Deployment through those triggers. An initial
 `oc apply` can still create pods using the image in the manifest; verify/pin the
 image before applying a Deployment. No full CI/check gate is implemented here.
 Promote the tested image explicitly; enable automatic promotion only as separate
-release-policy work after #47 gates are implemented. The customer Deployment's
-existing image/release configuration remains separate follow-up work.
+release-policy work after #47 gates are implemented. The customer Deployment now uses frontend:latest from its matching ImageStream,
+with the same paused/manual promotion policy; see the current runbook.
+
+The base backend manifest only wires staff/session/database settings. It does
+not yet wire customer secret, mail or payment variables. A full product release
+requires a private reviewed manifest with the settings listed in DEPLOYMENT;
+copying the old staff-only manifest is not a complete customer release.
 
 ## Required Rahti objects — provision privately before rollout
 
@@ -58,7 +73,8 @@ the new external secret for each BuildConfig; old endpoint credentials do not
 change merely because the manifest changed. Backend images exclude `.env*`, local
 state, dependencies and test artifacts through `.dockerignore`.
 
-The current runtime needs schema through 0012. Review the actual ledger and
+The full current runtime needs the complete ordered schema through 0024. Optional
+0025 is loopback-only rehearsal data, not a hosted seed. Review the actual ledger and
 [price-history safety](PRICE-ADMINISTRATION.md) before any separately authorized
 shared migration; the local migration CLI intentionally refuses CSC targets.
 Provision or verify staff through the approved operator process. Do not reset data
@@ -106,16 +122,16 @@ is restricted or the router sanitized its inputs. Verify those on Rahti.
    `k8s/backend_imagestream.yaml` and `k8s/admin_frontend_imagestream.yaml`;
    review existing streams before applying them.
 4. Render or edit each Deployment into a private release file using its reviewed
-   **digest** rather than the moving tag, keep its image trigger paused, validate
+   **digest** rather than the moving tag. For a full product release, add the
+   customer/mail/payment env references from DEPLOYMENT to the private backend
+   release file before validation. Keep its image trigger paused, validate
    with server dry-run and review the diff before applying. For example, after
    setting `reviewed_backend_image` and `reviewed_staff_image` to the verified
    registry digest references (they are not credentials):
 
    ```bash
-   oc set image --local -f k8s/backend_deployment.yaml \
-     backend="$reviewed_backend_image" -o yaml > /private/tmp/rio-backend-release.yaml
-   oc set image --local -f k8s/admin_frontend_deployment.yaml \
-     admin-frontend="$reviewed_staff_image" -o yaml > /private/tmp/rio-staff-release.yaml
+   oc set image --local -f k8s/backend_deployment.yaml backend="$reviewed_backend_image" -o yaml > /private/tmp/rio-backend-release.yaml
+   oc set image --local -f k8s/admin_frontend_deployment.yaml admin-frontend="$reviewed_staff_image" -o yaml > /private/tmp/rio-staff-release.yaml
    oc apply --dry-run=server -f /private/tmp/rio-backend-release.yaml
    oc apply --dry-run=server -f /private/tmp/rio-staff-release.yaml
    oc diff -f /private/tmp/rio-backend-release.yaml

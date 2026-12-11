@@ -1,166 +1,209 @@
-# Rahti deployment direction and current status
+# Deploying RIO on Rahti
 
-## Current corrective handoff — 29 November 2026
+Current source contract: 11 December 2026. This is the release runbook for the
+customer site, staff site and shared Express API. PostgreSQL remains the selected
+CSC database; do not replace it with the example Kubernetes PostgreSQL resources.
+Local checks and public HTTP observations do not establish a successful release.
 
-Follow [the staff deployment contract and operator handoff](STAFF-DEPLOYMENT-HANDOFF.md) for the current #67/#47 source fixes: matching staff/backend image tags, paused promotion triggers, external webhook/runtime values and verified proxy-address trust. Live apply/build/smoke/rollback work remains open. Historical evidence below retains its original dates.
+## Architecture and documents
 
-## Confirmed decision
+Browser HTTPS -> customer or staff Route -> its nginx:8080 -> `/api/` ->
+backend Service:3000 -> Express -> intended PostgreSQL and persistent media.
+Both frontend images default to `/api`, preserve that prefix and proxy it to
+`http://backend:3000`. Deep page links fall back to index.html; missing assets and
+bare `/api` do not. Customer index.html is served with no-store. Images contain
+static builds, not Vite development servers. Runtime env changes cannot rebuild
+an embedded VITE_API_BASE_URL.
 
-On 18 November 2026 the user confirmed Rahti as the application hosting target,
-superseding the earlier Azure direction. This applies to the customer frontend,
-separate staff frontend and Express backend. PostgreSQL remains at CSC, with version 18 as the current target. Verify the actual
-shared server version before a separately reviewed major-version upgrade.
-Customer and staff websites require separate deployments and addresses; they may
-share the backend and authoritative database.
+Read [staff/runtime/proxy configuration](STAFF-DEPLOYMENT-HANDOFF.md),
+[staff session requirements](API-STAFF-AUTH.md),
+[account provisioning boundaries](STAFF-PROVISIONING.md),
+[customer auth and email](API-CUSTOMER-AUTH.md),
+[payment requirements](GUEST-PAYMENTS.md), and
+[media persistence/restore](FILM-RAHTI-HANDOFF.md).
+#47 covers CI/release automation; #67 covers running images/routes/configuration;
+#59/#98 retain their media/hosted acceptance. A merged PR or closed task is not
+proof of live cookie, database, provider or rollback behavior.
 
-The Rahti project/namespace, actual customer/staff/API addresses, intended
-PostgreSQL endpoint and release arrangements still need recording. The choice of
-hosting is resolved; these operational details and live verification remain open.
+## Source image and build contract
 
-This is a documentation/source audit. No Rahti login, deployment, permissions,
-secrets, DNS, shared database or running application was changed by this update.
+| App      | BuildConfig / source directory        | ImageStreamTag       | Deployment/container            |
+| -------- | ------------------------------------- | -------------------- | ------------------------------- |
+| Customer | frontend-build / frontend             | frontend:latest      | frontend / frontend             |
+| Staff    | admin-frontend-build / admin-frontend | adminfrontend:latest | admin-frontend / admin-frontend |
+| API      | backend-build / backend               | backend:latest       | backend / backend               |
 
-## Ownership and task boundaries
+All three Deployments reference the internal Rahti registry in the example
+namespace awap-rio, with paused image-change triggers. The old customer image
+ens10/frontend:v1 is replaced. Confirm the actual project and registry references
+before applying. Building a new tag does not automatically promote it. Promote a
+reviewed immutable digest; keep triggers paused until a separately agreed CI gate
+and automatic-promotion policy exist. `imagePullPolicy: Always` is not a rollout.
 
-| Level               | Issue        | Responsibility and completion boundary                                                                                               |
-| ------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Product requirement | #14 — RIO-22 | Separate working customer/staff sites, required authorization and consistent booking data.                                           |
-| Subtask             | #45          | Coordinate Rahti runtimes and CI/CD; remain open while either child or staff dependency is incomplete.                               |
-| Actionable          | #47          | Build/lint/test automation, reviewed releases of verified artifacts, secret references and automated smoke/rollback integration.     |
-| Actionable          | #67          | Images/manifests/routes, actual runtime variables/API origin, PostgreSQL connectivity, real browser/API smoke and rollback evidence. |
+BuildConfigs use the canonical organization repository and main, and externally
+managed per-build webhook Secrets. A GitHub merge triggers a build only if the
+actual GitHub webhook and BuildConfig have been configured correctly. ConfigChange
+triggers can also start builds when a BuildConfig is applied. Inspect the resolved
+commit and successful output digest, not only the tag or build timestamp.
 
-PR #81 is merged partial progress for #47/#67: Node.js 22/backend `server.js`,
-image reference changes and OpenShift build examples. Its title, “Deployment
-complete”, does not establish that either task's full acceptance criteria passed.
-The source branch was renamed to `chore/47-deployment-workflows` without changing
-its commit; follow-up implementation must start from current `main`.
+## Before any release
 
-Backend safeguards (#82/PR #83) and read-only selection validation (#27/PR #84)
-are integrated. Their local PostgreSQL/HTTP evidence is not deployed Rahti
-verification. The [staff session shell](STAFF-APP.md) now exists under #58/#97;
-operational features and hosted staff delivery remain work under #15 and #67.
+1. Confirm the intended project, public origins, current images, database identity,
+   migration ledger, rollback images/configuration and approved release window.
+   The known customer URL is https://frontend-route-awap-rio.2.rahtiapp.fi; this
+   observation does not establish a staff URL or the correct database endpoint.
+2. Compare the intended source SHA with the deployed API/schema. The complete
+   current product runtime needs the ordered migration chain through 0024. Do not
+   stop at 0012/0017/0023 references in historical feature evidence. Migration 0025,
+   when present, is optional loopback-only rehearsal data, not a hosted programme.
+   Preserve immutable checksums and the documented alternate film-history
+   reconciliation. Do not run individual old SQL files or re-baseline history.
+3. Shared migration/account provisioning are explicit release gates: the supplied
+   db:migrate:dev, staff:manage, seed/test and cache-maintenance writers deliberately
+   refuse shared targets. No production migration/provisioning tool is supplied.
+   Back up and validate a reviewed operator procedure before upgrading shared data;
+   never weaken the loopback guard or copy local users/credentials into production.
+   The backend image build context does not include database/migrations.
+4. Review the backend runtime settings below, backend reachability and proxy trust
+   for BOTH nginx sites. Customer and staff origins must differ; client requests
+   must reach their matching same-origin /api proxy. Preserve the existing valid
+   signing secrets; accidental rotation signs sessions out.
+5. Run relevant source checks and image tests. No Docker/nginx/oc executable was
+   available during this correction, so container and cluster behavior still need
+   operator verification. Do not claim YAML contract tests validate live admission.
 
-## Runtime and data contract
+## Backend runtime configuration
 
-| Application / setting        | Meaning and current implementation                                                                                                                                                                                                       |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend `DATABASE_URL`       | Required PostgreSQL connection URL including database name. Obtain credentials from approved secret storage; never place them in frontend configuration or commit them.                                                                  |
-| Backend `FRONTEND_URL` | Required exact customer origin. `STAFF_FRONTEND_URL` adds a distinct exact staff origin; no wildcard or comma-separated list. See [staff authentication](API-STAFF-AUTH.md). |
-| Backend `PORT`               | Defaults to 3000; must match the deployed listener/service mapping.                                                                                                                                                                      |
-| Backend timezone             | The current timestamp-without-time-zone schema relies on Helsinki local time; preserve `TZ=Europe/Helsinki` until a separately reviewed timestamp migration.                                                                             |
-| Frontend `VITE_API_BASE_URL` | Public build-time configuration consumed by the API client; never a secret. Use the actual HTTPS backend origin with `/api`, or `/api` only when a verified production proxy handles it.                                                 |
-| Frontend development proxy   | `frontend/vite.config.js` proxies `/api` to local port 3000 during development. It is absent from the production nginx image. Changing environment variables after building static assets does not rebuild their embedded configuration. |
-| Current backend/startup      | `backend/Dockerfile` uses Node.js 22 and runs `node server.js`, listening on 3000 by default. Startup validates the configuration and connectivity.                                                                                      |
-| Current frontend/runtime     | `frontend/Dockerfile` builds the Vite app, then serves `dist` through unprivileged nginx on 8080. The staff nginx image supplies `/api` proxying; customer production proxy configuration remains separate.                                                         |
-| Database setup commands      | `db:migrate:dev`, browsing/inventory seeds and PostgreSQL tests require an isolated loopback development target. They are not shared/production deployment commands.                                                                     |
+The supplied backend manifest references Secret rio-backend-runtime for
+DATABASE_URL and STAFF_SESSION_SECRET, ConfigMap rio-runtime for FRONTEND_URL,
+STAFF_FRONTEND_URL and STAFF_TRUST_PROXY_CIDRS. It sets NODE_ENV=production,
+PORT=3000, TZ=Europe/Helsinki and MEDIA_STORAGE_DIR=/var/lib/rio-media. Its rio-media
+PVC must be Bound and writable. Recreate with one replica means an API outage
+while replacing the Pod; preserve the PVC and coordinate the release window.
 
-Existing `DB_HOST`, `DB_USER`, `DB_NAME`, `DB_PASSWORD` and historical `CLIENT_URL`
-do not replace the current backend's `DATABASE_URL`/`FRONTEND_URL` contract.
-A runtime configuration change must follow the application, not the obsolete
-variable names in a manifest. API origins and CORS must agree end to end.
+That base manifest is NOT complete configuration for every current product flow.
+In a private reviewed backend release manifest, explicitly wire these additional
+variables from approved ConfigMaps/Secrets as appropriate:
 
-## Existing artifact classification
+| Feature                         | Required configuration / boundary                                                                                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customer sessions               | CUSTOMER_SESSION_SECRET, distinct from staff; exact FRONTEND_URL. Without it account APIs are disabled.                                                                                                                                                 |
+| Proxy trust                     | Verified STAFF_TRUST_PROXY_CIDRS covers actual trusted frontend nginx/router peers; customer trust inherits it unless explicitly configured. Both session types must agree on the same boundary. Never guess broad ranges or use /0.                    |
+| Registration/reset/receipt mail | CUSTOMER_SMTP_HOST, CUSTOMER_SMTP_PORT, CUSTOMER_SMTP_SECURE, CUSTOMER_MAIL_FROM; CUSTOMER_SMTP_USER and CUSTOMER_SMTP_PASSWORD together when authentication is required. Backend requires TLS for production mail. Confirm sender/delivery separately. |
+| Sandbox payments                | STRIPE_PAYMENTS_ENABLED, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and the documented provider webhook. Existing integration is sandbox-only; do not substitute live-mode keys.                                                                          |
+| Posters                         | Bound persistent rio-media volume and valid retained references/files. Restart survival and backup/restore need actual hosted evidence.                                                                                                                 |
 
-Files are retained. The table distinguishes current source updates from runtime
-work still tracked in #47/#67; no entry claims that a configuration was deployed.
+Keep credentials in Secrets, never VITE variables, Git, screenshots, command-line
+arguments or shared logs. Apply only the selected app objects. Do not use
+`oc apply -f k8s/`: the directory mixes app resources and unverified database examples.
 
-| Artifact                                                                     | Disposition / known gap                                                                                                                                                                                                                                                                                                                              |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend/Dockerfile`                                                         | Retain and verify on Rahti. Entry point and Node version were corrected by #81. Check the image's build context, permissions and secret exclusion.                                                                                                                                                                                                   |
-| `frontend/Dockerfile`                                                        | Retain and revise production API build configuration/routing; verify serving on 8080.                                                                                                                                                                                                                                                                |
-| `k8s/backend_deployment.yaml`                                                | Revised for required `rio-runtime` ConfigMap and `rio-backend-runtime` Secret keys, explicit TZ/PORT, backend:latest and a paused image trigger. Operator setup and reviewed digest promotion remain required.                                                                                                                                                                                    |
-| `k8s/frontend_deployment.yaml`                                               | Retain/revise: prove the image contains the intended API origin and works with its actual service/route.                                                                                                                                                                                                                                             |
-| `k8s/backend_service.yaml`, `frontend_service.yaml`                          | Retain and verify selectors, listener/target ports and routes against the running images. Source presence alone proves no connectivity.                                                                                                                                                                                                              |
-| `k8s/backend_route.yaml`, `frontend_route.yaml`                              | Retain and verify the actual HTTPS hostnames/TLS and service-port mappings; record resulting addresses.                                                                                                                                                                                                                                              |
-| `k8s/buildconfig-docker-build-example.yaml`                                  | Revised to canonical organization main and top-level contextDir, per-build webhook Secret references and matching staff/backend output tags. Build success is not promotion; follow the explicit digest release procedure.                                                                                                                                         |
-| `k8s/configmap.yaml`                                                         | `DB_*` keys supply the PostgreSQL 18 image mappings, but do not configure the current Express runtime. Reconcile consumers with the intended database; do not blindly reuse these keys for Express.                                                                                                                                                  |
-| `k8s/postgres_deployment.yaml`, `postgres_service.yaml`, `postgres_pvc.yaml` | Updated PostgreSQL 18 examples (`postgres:18-alpine`, official `POSTGRES_*` names, versioned PGDATA and distinct `postgres18-data` PVC), still unverified on Rahti. Confirm endpoint, image/UID policy, persistence, backups and tested upgrade/restore before application. Preserve existing PostgreSQL data/PVCs; this is not an in-place upgrade. |
-| `k8s/secret.yaml`, local `.env` and real build configuration                 | Local/ignored secret-bearing configuration is not committed evidence. Review references without printing values. Verify Docker build contexts exclude local secrets; `.gitignore` alone does not define a Docker build context.                                                                                                                      |
-| CI and staff app                                                             | No tracked `.github` workflow directory is present. The independent `admin-frontend/` now has local checks/build, Dockerfile and nginx SPA fallback on 8080. Docker execution is unverified; #47 owns automation and #67 owns actual image/route/cookie/runtime verification.                                                                                                                                                       |
+## Deploy the corrected customer frontend
 
-Do not use a blanket `oc apply -f k8s/`: these files mix unverified database and
-application examples, old variable names and build placeholders.
+First review and merge the source fix on main. Run the commands from the repository root. These commands are for an authenticated
+operator, NOT actions executed by this source correction. Confirm the project
+before proceeding; awap-rio comes from the existing manifests and public hostname.
+Stop if the shared backend/schema or runtime prerequisites above are unmet.
 
-## Staff session configuration and remaining live checks
+```bash
+git fetch origin
+git switch main
+git merge --ff-only origin/main
+test -z "$(git status --porcelain)"
+RIO_RELEASE_SHA=$(git rev-parse origin/main)
+oc project awap-rio
+oc get deployment frontend -o wide
+oc get pods -l app=frontend -o wide
+oc get builds -l buildconfig=frontend-build
+oc get routes frontend-route
+RIO_RELEASE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/rio-release.XXXXXX")
+chmod 700 "$RIO_RELEASE_DIR"
+oc get deployment frontend -o yaml > "$RIO_RELEASE_DIR/frontend-before.yaml"
+python3 -c 'import yaml; from pathlib import Path; objects=yaml.safe_load_all(Path("k8s/buildconfig-docker-build-example.yaml").read_text()); print(yaml.safe_dump(next(x for x in objects if x["metadata"]["name"]=="frontend-build")))' > "$RIO_RELEASE_DIR/frontend-build.yaml"
+oc apply --dry-run=server -f k8s/frontend_imagestream.yaml -f "$RIO_RELEASE_DIR/frontend-build.yaml" -f k8s/frontend_service.yaml -f k8s/frontend_route.yaml
+oc diff -f k8s/frontend_imagestream.yaml -f "$RIO_RELEASE_DIR/frontend-build.yaml" -f k8s/frontend_service.yaml -f k8s/frontend_route.yaml
+```
 
-The local #35 backend adds real PostgreSQL sessions and protected booking reads.
-Rahti must supply a distinct HTTPS `STAFF_FRONTEND_URL` and a private
-`STAFF_SESSION_SECRET` through secret configuration, review/apply current schema through 0012 via an
-explicit reviewed target (including [0011 history safety](PRICE-ADMINISTRATION.md)), and verify the actual ingress topology before setting
-`STAFF_TRUST_PROXY_CIDRS`. Legacy `STAFF_TRUST_PROXY_HOPS=1` covers only a verified single hop. The current backend manifest requires external keys for these values and verified
-proxy CIDRs. Missing keys prevent startup; follow the new handoff instead of applying placeholders. Do not invent a staff address.
-Verify Secure/HttpOnly/host-only cookies, actual browser cookie acceptance across
-staff/API addresses, CSRF/CORS and session recovery/logout on the real deployment.
-SameSite=None does not override browser third-party-cookie policies; the actual
-address/proxy arrangement needs #67 verification. Preserve shared database data.
-[Local HTTP/proxy tests](API-STAFF-AUTH.md) are not evidence of live Rahti behavior.
+Review the diff, current running image digest and privately saved rollback data.
+`oc diff` exits 1 when there are differences; this is not an apply failure. Install
+PyYAML with the repository's k8s/requirements-test.txt if needed. These commands
+select ONLY the customer BuildConfig; backend/staff builds are not reconfigured.
+Use manifests from the reviewed checkout; confirm its HEAD contains this correction
+and is the intended release source, rather than building a different main revision.
+After operator review:
 
-## Verification to attach before deployment tasks are Done
+```bash
+oc apply -f k8s/frontend_imagestream.yaml -f "$RIO_RELEASE_DIR/frontend-build.yaml" -f k8s/frontend_service.yaml -f k8s/frontend_route.yaml
+RIO_FRONTEND_BUILD=$(oc start-build frontend-build --commit="$RIO_RELEASE_SHA" -o name)
+oc logs -f "$RIO_FRONTEND_BUILD"
+oc get "$RIO_FRONTEND_BUILD" -o jsonpath='{.status.phase}{"\n"}{.spec.revision.git.commit}{"\n"}{.status.output.to.imageDigest}{"\n"}'
+```
 
-1. **Local source/build checks.** From `frontend/`, run `npm ci`, `npm run lint`,
-   `npm test` and `npm run build`. From `backend/`, run `npm ci` and
-   `npm run test:postgres` against the explicitly isolated development database.
-   Backend has no configured lint script; do not claim it ran. CI must provide
-   equivalent isolated data and preserve shared databases. Do not run build/test
-   commands containing credentials in public logs.
-2. **Rahti runtime inspection.** Record the approved project/namespace, immutable
-   image references, rollout result and actual site/API addresses. Use the
-   existing authorized console/CLI session; access is not expanded by these docs.
-   Useful read-only commands, after replacing the project placeholder:
+Require Complete, the exact RIO_RELEASE_SHA, and a nonempty sha256 digest. If any
+mismatch occurs, stop. Record the previous RUNNING immutable image digest for
+rollback; an old moving tag is insufficient. Then select the built digest:
 
-   ```bash
-   oc -n <approved-project> get deployments,pods,services,routes
-   oc -n <approved-project> rollout status deployment/backend
-   oc -n <approved-project> rollout history deployment/backend
-   ```
+```bash
+RIO_FRONTEND_DIGEST=$(oc get "$RIO_FRONTEND_BUILD" -o jsonpath='{.status.output.to.imageDigest}')
+RIO_FRONTEND_IMAGE="image-registry.openshift-image-registry.svc:5000/awap-rio/frontend@$RIO_FRONTEND_DIGEST"
+oc set image --local -f k8s/frontend_deployment.yaml frontend="$RIO_FRONTEND_IMAGE" -o yaml > "$RIO_RELEASE_DIR/frontend-release.yaml"
+oc apply --dry-run=server -f "$RIO_RELEASE_DIR/frontend-release.yaml"
+oc diff -f "$RIO_RELEASE_DIR/frontend-release.yaml"
+```
 
-   Inspect relevant logs privately and record only redacted evidence. See CSC's
-   [Rahti CLI guide](https://docs.csc.fi/cloud/rahti/get-started/cli/) and
-   [Rahti usage guide](https://docs.csc.fi/cloud/rahti/usage/) for platform tools,
-   images, networking and storage. No CLI command was executed against Rahti
-   during this source audit.
+Review the rendered digest/namespace, paused trigger, and live Deployment diff.
+Reconcile existing labels/configuration rather than overwrite unrelated settings.
+After review:
 
-3. **Real browser/API/database example.** On the actual customer HTTPS address,
-   choose city → screen → movie/showtime. Verify matching screening/place IDs,
-   configured API origin/CORS and database data. Exercise availability and
-   `POST /api/seats/validate` with accepted and rejected selections. Use approved
-   synthetic test data to verify hold → competing conflict → owned release and
-   retained history when the affected checkout UI/API exists. Local examples in
-   `database/verification/` are references, not live evidence. No payment/secure
-   ticket claim is allowed from an unpaid hold.
-4. **Separate staff site.** Deploy the independent staff artifact, record its distinct address, staff
-   sign-in, role/city restrictions, CORS and shared occupancy behavior. Until then
-   explicitly report this required criterion incomplete.
-5. **Release and rollback.** Document who approves/releases which verified image,
-   the trigger, exact promotion/rollback procedure and the observed result.
-   Demonstrate application-image rollback without resetting database data. Review
-   database schema compatibility separately; the development migration runner
-   supplies no production downgrade/reset path.
+```bash
+oc apply -f "$RIO_RELEASE_DIR/frontend-release.yaml"
+oc rollout status deployment/frontend --timeout=180s
+oc get pods -l app=frontend -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[*].imageID}{"\n"}{end}'
+curl --fail --silent --show-error -H 'Cache-Control: no-cache' https://frontend-route-awap-rio.2.rahtiapp.fi/
+curl --fail --silent --show-error https://frontend-route-awap-rio.2.rahtiapp.fi/api/cities
+```
 
-Store dates, commit/image IDs, nonsecret addresses, selected IDs, expected/actual
-results and remaining gaps. Never attach tokens, database URLs with credentials,
-raw customer records or secret values. These requirements implement existing
-#47/#67 acceptance criteria, not proof that they have already been met.
+Confirm the Pod digest matches the reviewed image and served HTML references the
+new built assets. In a fresh browser verify catalogue, film deep-link refresh,
+seat/checkout navigation, account/session and same-origin API/media requests.
+Unknown `/assets/` files must return 404; /api/cities must JSON, never index.html. Use
+approved synthetic data for writes; no actual payment or provider email is proved
+by HTML/API smoke checks.
 
-## Verified versus incomplete on 18 November 2026
+For an existing older backend, release the compatible reviewed backend/schema
+and customer runtime settings FIRST, using the staff/runtime handoff's digest
+promotion and rollback process; then release customer and staff sites. Do not
+upgrade a shared database as an incidental frontend deployment step.
 
-Verified: user hosting decision; current source settings/entry points; merged
-#81/#83/#84 scope; known manifest/configuration gaps; updated task boundaries.
-The core README, architecture and backlog now agree on Rahti.
+## Rollback and current observed gaps
 
-Incomplete: actual namespace/addresses/database target, deployed runtime/API/CORS
-verification, complete CI/release automation, separate staff delivery and an
-executed application rollback. No live deployment completion is claimed.
+Save the actual previous image digest before deployment. Roll back by rendering
+that reviewed digest into the Deployment and inspecting/applying the diff. If
+runtime configuration changed, restore its corresponding reviewed revision too;
+`oc rollout undo` does not restore independently changed ConfigMaps/Secrets.
+Database changes have their own compatibility/restore plan; never reset data or
+claim an application image rollback downgrades schema. Preserve media PVCs.
 
-Remaining work includes other runtime/build manifest repairs, CI, staff app
-delivery, live deployment, secret/permission changes and shared PostgreSQL
-migration. The PostgreSQL 18 source alignment below does not complete those tasks.
+Public HTTP observation on 11 December 2026: the customer site served
+index-BNSCgDrL.js; its HTML reported Last-Modified 26 November. This header is not
+an image-build/commit identity. Its /api/cities returned Oulu and Turku, differing
+from the intended Oulu/Tampere programme. No database rename/update is authorized
+by that discrepancy; confirm which backend/database is actually routed first.
+No authenticated Rahti deployment/build/configuration inspection or change was
+performed. A public response cannot prove the live Deployment matches Git.
 
-## PostgreSQL 18 source alignment — 19 November 2026
+Official references: [CSC image builds](https://docs.csc.fi/cloud/rahti/usage/images/creating/),
+[registry](https://docs.csc.fi/cloud/rahti/usage/images/integrated-registry/),
+[Routes](https://docs.csc.fi/cloud/rahti/reference/faq/).
 
-Current native commands and Kubernetes database examples target
-PostgreSQL 18. The retained local PG18 cluster was restarted and its Express cities
-request verified. See [database setup and upgrade boundaries](../database/README.md).
-Container/Rahti execution and the actual shared PostgreSQL version are not proven
-by this source update; #67 still owns that verification. Historical evidence keeps
-its recorded server version.
+## Source validation and documentation audit —11 December2026
+
+Five local YAML/source contract tests and the customer production build with
+VITE_API_BASE_URL=/api passed. Local links in the changed deployment entry points
+were checked. Docker image execution, nginx syntax/runtime, OpenShift admission,
+rollout, actual proxy trust, hosted sessions and rollback were not executed here.
+
+Audited and reconciled: root/customer/staff/database READMEs, architecture,
+staff deployment handoff, staff auth/provisioning, film Rahti handoff and poster
+storage. Customer auth, payments, TMDB import and cache-maintenance guides were
+checked against their current source configuration/guards; their feature-specific
+contracts remain authoritative. Older dated test evidence remains historical.

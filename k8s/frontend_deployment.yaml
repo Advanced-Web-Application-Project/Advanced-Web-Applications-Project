@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
+  annotations:
+    image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"frontend:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"frontend\")].image","paused":true}]'
 spec:
   replicas: 1
   selector:
@@ -14,6 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: ens10/frontend:v1
+          image: image-registry.openshift-image-registry.svc:5000/awap-rio/frontend:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080

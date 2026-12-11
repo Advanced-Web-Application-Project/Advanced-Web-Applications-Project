@@ -19,7 +19,10 @@ spec:
     contextDir: frontend
   strategy:
     type: Docker
-    dockerStrategy: {}
+    dockerStrategy:
+      buildArgs:
+        - name: VITE_API_BASE_URL
+          value: /api
   output:
     to:
       kind: ImageStreamTag

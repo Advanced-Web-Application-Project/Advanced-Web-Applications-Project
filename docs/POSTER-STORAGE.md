@@ -1,5 +1,12 @@
 # Persistent manual posters — #59
 
+## Current deployment entry point —11 December2026
+
+Follow [the current Rahti release runbook](DEPLOYMENT.md) for customer/staff
+image alignment, same-origin nginx API proxies, current schema/runtime gates and
+reviewed digest promotion. Media PVC/restore and actual hosted acceptance remain
+separate. Earlier dated verification below is historical evidence.
+
 ## Scope
 
 Administrators can upload/replace posters for existing films without TMDB.

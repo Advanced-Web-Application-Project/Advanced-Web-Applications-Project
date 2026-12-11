@@ -23,18 +23,18 @@ class DeploymentContracts(unittest.TestCase):
             webhook = next(t["github"] for t in spec["triggers"] if t["type"] == "GitHub")
             self.assertEqual(set(webhook), {"secretReference"})
             self.assertEqual(webhook["secretReference"]["name"], build["metadata"]["name"] + "-webhook")
-            if context == "admin-frontend":
+            if context in ["frontend", "admin-frontend"]:
                 self.assertIn({"name": "VITE_API_BASE_URL", "value": "/api"}, spec["strategy"]["dockerStrategy"]["buildArgs"])
 
     def test_build_outputs_deployment_images_and_reviewed_promotion_agree(self):
         builds = list(yaml.safe_load_all((K8S / "buildconfig-docker-build-example.yaml").read_text()))
-        for name, filename in [("admin-frontend", "admin_frontend_deployment.yaml"), ("backend", "backend_deployment.yaml")]:
+        for name, filename in [("frontend", "frontend_deployment.yaml"), ("admin-frontend", "admin_frontend_deployment.yaml"), ("backend", "backend_deployment.yaml")]:
             dep = load(filename)
             build = next(b for b in builds if b["metadata"]["name"] == name + "-build")
             tag = build["spec"]["output"]["to"]["name"]
             container = dep["spec"]["template"]["spec"]["containers"][0]
             self.assertTrue(container["image"].endswith("/" + tag))
-            stream_file = "admin_frontend_imagestream.yaml" if name == "admin-frontend" else "backend_imagestream.yaml"
+            stream_file = {"frontend": "frontend_imagestream.yaml", "admin-frontend": "admin_frontend_imagestream.yaml", "backend": "backend_imagestream.yaml"}[name]
             self.assertEqual(load(stream_file)["metadata"]["name"], tag.split(":")[0])
             trigger, = json.loads(dep["metadata"]["annotations"]["image.openshift.io/triggers"])
             self.assertEqual(trigger["from"], {"kind": "ImageStreamTag", "name": tag})
@@ -54,6 +54,24 @@ class DeploymentContracts(unittest.TestCase):
         self.assertIn("proxy_set_header X-Forwarded-Proto https;", nginx)
         self.assertIn("proxy_set_header X-Forwarded-Host $host;", nginx)
 
+    def test_customer_service_route_and_production_api_path(self):
+        dep, service, route = (load(p) for p in ["frontend_deployment.yaml", "frontend_service.yaml", "frontend_route.yaml"])
+        self.assertEqual(service["spec"]["selector"], dep["spec"]["template"]["metadata"]["labels"])
+        self.assertEqual(route["spec"]["to"]["name"], service["metadata"]["name"])
+        self.assertEqual(route["spec"]["port"]["targetPort"], service["spec"]["ports"][0]["targetPort"])
+        self.assertEqual(route["spec"]["tls"], {"termination": "edge", "insecureEdgeTerminationPolicy": "Redirect"})
+        nginx = (ROOT / "frontend/nginx.conf").read_text()
+        self.assertIn("location ^~ /api/ {", nginx)
+        self.assertIn("proxy_pass http://backend:3000;", nginx)
+        self.assertNotIn("proxy_pass http://backend:3000/;", nginx, "Preserve the /api prefix")
+        self.assertIn("proxy_set_header X-Forwarded-Proto https;", nginx)
+        self.assertIn("proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;", nginx)
+        self.assertIn('add_header Cache-Control "no-store" always;', nginx)
+        self.assertIn("try_files $uri $uri/ /index.html;", nginx)
+        docker = (ROOT / "frontend/Dockerfile").read_text()
+        self.assertIn("ARG VITE_API_BASE_URL=/api", docker)
+        self.assertIn("ENV VITE_API_BASE_URL=$VITE_API_BASE_URL", docker)
+
     def test_runtime_values_are_external_and_timezone_is_explicit(self):
         container = load("backend_deployment.yaml")["spec"]["template"]["spec"]["containers"][0]
         env = {item["name"]: item for item in container["env"]}
@@ -64,7 +82,7 @@ class DeploymentContracts(unittest.TestCase):
         for key in ["FRONTEND_URL", "STAFF_FRONTEND_URL", "STAFF_TRUST_PROXY_CIDRS"]:
             self.assertEqual(env[key]["valueFrom"]["configMapKeyRef"], {"name": "rio-runtime", "key": key})
         self.assertNotIn("STAFF_TRUST_PROXY_HOPS", env)
-        for app in ["backend", "admin-frontend"]:
+        for app in ["backend", "admin-frontend", "frontend"]:
             ignore = (ROOT / app / ".dockerignore").read_text().splitlines()
             self.assertIn(".env", ignore)
             self.assertIn(".env.*", ignore)

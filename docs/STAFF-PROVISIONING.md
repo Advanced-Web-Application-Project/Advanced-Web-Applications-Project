@@ -1,5 +1,12 @@
 # Staff identity and local provisioning — #33
 
+## Hosted provisioning release gate —11 December2026
+
+Staff creation/reset/disable remain local guarded CLI operations. No hosted
+provisioning implementation or staff account-management UI is supplied. Follow
+[release gates](DEPLOYMENT.md) before establishing deployed accounts; do not
+bypass local guards or assume local accounts exist on CSC.
+
 ## Confirmed policy and implementation boundary
 
 The user confirmed email/password sign-in with server-managed sessions on

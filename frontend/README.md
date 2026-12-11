@@ -100,13 +100,16 @@ No database credentials are needed for frontend tests. The test dependencies are
 only development tools and are not included in the customer production bundle.
 The production bundle is generated in ignored `dist/`.
 
-`npm run preview` serves the built bundle locally on port 4173. Vite's local
-preview inherits the development proxy; this is not production hosting. In
-production, route `/api` to Express through the hosting configuration, or set
-`VITE_API_BASE_URL` to the deployed API URL **before** building and configure
-backend CORS. The nginx Docker scaffold does not yet configure an API proxy;
-deployment routing remains #67. Its builder now uses Node 22 to match this app.
-Docker execution was not verified on this machine.
+`npm run preview` serves the built bundle locally on port4173. It is not the
+production nginx/proxy environment. The Docker image defaults to `/api` and its
+nginx preserves/proxies `/api/` to `backend:3000` behind the HTTPS Rahti Route.
+The Dockerfile accepts a public VITE_API_BASE_URL build argument; change it only
+for a separately verified routing/CORS design and rebuild the image. No runtime
+container environment variable rewrites an existing static bundle.
+
+Use [the current Rahti release runbook](../docs/DEPLOYMENT.md) for the matching
+frontend ImageStream/Deployment, explicit digest promotion, backend/schema gates
+and rollback. Local YAML/build checks do not certify container or Rahti execution.
 
 ESLint 10 currently brings a vulnerable minimatch 10 dependency. A temporary
 `minimatch` override selects the patched 11.x version; linting was verified with
