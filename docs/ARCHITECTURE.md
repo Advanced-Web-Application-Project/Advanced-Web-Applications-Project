@@ -387,3 +387,12 @@ allocation and freezes identity on each attempt. /bookings and the compatible
 See [contracts and local browser evidence](MY-BOOKINGS.md). Purchase/reload/owner
 receipt, responsive and keyboard acceptance passed locally on11 December2026.
 Earlier future-work statements describe prior milestones; deployment remains separate.
+
+## Dedicated staff scheduling pages
+
+`ScreeningEditorPage` composes the existing scheduling feature at `/screenings/new`
+and `/screenings/:screeningId/edit`. List/detail pages retain operational reads
+and link to the focused administrator forms. Validated return paths carry public
+list filters; same-session memory keeps input, edit revisions and save-recovery
+state. No backend allocator, scheduling service or schema is duplicated. See
+[staff scheduling page boundaries](STAFF-SCREENING-PAGES.md).

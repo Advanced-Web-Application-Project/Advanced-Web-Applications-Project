@@ -4,7 +4,8 @@ import {
   clearScreeningDraft,
 } from "../services/screeningDraft.js";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { safeReturnPath } from "../../../routes/returnPath.js";
+import { Link, useNavigate } from "react-router";
 import { useSession } from "../../session/hooks/useSession.js";
 import {
   validateEditingScreening,
@@ -14,6 +15,7 @@ import {
   validateSchedulingOptions,
   validateCreatedScreening,
   screeningCreationError,
+  screeningSaveUnconfirmed,
   validateScreeningTimeOptions,
 } from "../services/screeningCreation.js";
 import { formatScreeningTime } from "../services/screeningList.js";
@@ -28,17 +30,24 @@ export default function ScreeningForm({
   onSaved,
   onReview,
   screeningId = null,
+  standalone = false,
+  returnPath = "/screenings",
+  contextSearch = "",
 }) {
   const editing = screeningId !== null;
+  const navigate = useNavigate();
   const { model, session } = useSession();
   const recovered = readScreeningDraft(model, session.user.id, screeningId);
-  const [open, setOpen] = useState(Boolean(recovered)),
+  const [open, setOpen] = useState(standalone || Boolean(recovered)),
     [attempt, setAttempt] = useState(0),
     [optionsResult, setOptionsResult] = useState(null),
     [draftForm, setForm] = useState(() => recovered?.form ?? null),
     [saving, setSaving] = useState(false),
     [error, setError] = useState(null),
-    [created, setCreated] = useState(null),
+    [created, setCreated] = useState(recovered?.outcome?.result ?? null),
+    [uncertain, setUncertain] = useState(
+      Boolean(recovered?.outcome && !recovered.outcome.result),
+    ),
     [timeResult, setTimeResult] = useState(null);
   const options = optionsResult?.key === attempt ? optionsResult.data : null;
   const loadError = optionsResult?.key === attempt && optionsResult.error;
@@ -132,9 +141,19 @@ export default function ScreeningForm({
     setError(null);
   };
   const film = options?.films.find((f) => f.id === Number(form.filmId));
+  const remember = (outcome = null) => {
+    const current = model.getSnapshot?.().session;
+    if (
+      model.getSnapshot &&
+      JSON.stringify(current) !== JSON.stringify(session)
+    )
+      return;
+    writeScreeningDraft(model, session.user.id, form, screeningId, outcome);
+    return readScreeningDraft(model, session.user.id, screeningId);
+  };
   async function submit(event) {
     event.preventDefault();
-    if (saving || !options) return;
+    if (saving || uncertain || !options) return;
     let input;
     try {
       input = screeningCreationInput(form, options.films, time?.data);
@@ -143,6 +162,7 @@ export default function ScreeningForm({
       setError(e.message);
       return;
     }
+    const pendingDraft = remember({ pending: true });
     setSaving(true);
     setError(null);
     try {
@@ -156,12 +176,25 @@ export default function ScreeningForm({
       const result = editing
         ? validateEditedScreening(value, input, session.user.id, screeningId)
         : validateCreatedScreening(value, input, session.user.id);
-      clearScreeningDraft(model, screeningId);
+      if (
+        readScreeningDraft(model, session.user.id, screeningId) !== pendingDraft
+      )
+        return;
+      remember({ result });
       if (!alive.current) return;
       setCreated(result);
       onSaved?.(result, form.localStart.slice(0, 10));
     } catch (e) {
-      if (alive.current) setError(screeningCreationError(e));
+      if (
+        readScreeningDraft(model, session.user.id, screeningId) !== pendingDraft
+      )
+        return;
+      const unknown = screeningSaveUnconfirmed(e);
+      remember(unknown ? { uncertain: true } : null);
+      if (alive.current) {
+        setUncertain(unknown);
+        setError(screeningCreationError(e));
+      }
     } finally {
       if (alive.current) setSaving(false);
     }
@@ -210,7 +243,11 @@ export default function ScreeningForm({
             {formatScreeningTime(created.screening_time)}.
           </p>
           <div className="form-actions">
-            <Link className="button-link" to={`/screenings/${created.id}`}>
+            <Link
+              className="button-link"
+              to={`/screenings/${created.id}${contextSearch}`}
+              onClick={() => clearScreeningDraft(model, screeningId)}
+            >
               View screening
             </Link>
             <button
@@ -245,7 +282,10 @@ export default function ScreeningForm({
               Active customer allocations currently prevent changes.
             </p>
           )}
-          <fieldset disabled={saving} className="screening-create-fields">
+          <fieldset
+            disabled={saving || uncertain}
+            className="screening-create-fields"
+          >
             <div className="selection-field">
               <label htmlFor="create-city">City</label>
               <select
@@ -363,8 +403,42 @@ export default function ScreeningForm({
             <Link to="/films">Manage films and missing runtimes</Link>
           </p>
           {error && <p role="alert">{error}</p>}
+          {uncertain && (
+            <div role="status">
+              <p>
+                The save result is unconfirmed. Review the current schedule
+                before submitting again.
+              </p>
+              <Link
+                to={safeReturnPath(
+                  "/screenings" +
+                    new URLSearchParams({
+                      cityId: form.cityId,
+                      screenId: form.screenId,
+                      dateFrom: form.localStart.slice(0, 10),
+                      dateTo: form.localStart.slice(0, 10),
+                    })
+                      .toString()
+                      .replace(/^/, "?"),
+                )}
+              >
+                Review schedule
+              </Link>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  remember();
+                  setUncertain(false);
+                  setError(null);
+                }}
+              >
+                I reviewed the schedule
+              </button>
+            </div>
+          )}
           <div className="form-actions">
-            <button type="submit" disabled={saving}>
+            <button type="submit" disabled={saving || uncertain}>
               {saving
                 ? "Saving screening…"
                 : editing
@@ -380,6 +454,7 @@ export default function ScreeningForm({
                   clearScreeningDraft(model, screeningId);
                   setForm(null);
                   setError(null);
+                  setUncertain(false);
                 }
                 setAttempt((a) => a + 1);
               }}
@@ -406,9 +481,14 @@ export default function ScreeningForm({
           clearScreeningDraft(model, screeningId);
           setOpen(false);
           setForm(null);
+          if (standalone) navigate(returnPath);
         }}
       >
-        {editing ? "Cancel editing" : "Close creation form"}
+        {editing
+          ? "Cancel editing"
+          : standalone
+            ? "Discard draft"
+            : "Close creation form"}
       </button>
     </section>
   );

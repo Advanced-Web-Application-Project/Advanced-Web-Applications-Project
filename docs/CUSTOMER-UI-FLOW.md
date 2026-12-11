@@ -235,3 +235,12 @@ reuse the account payment service. See [the complete contract](MY-BOOKINGS.md).
 Automated/local HTTP checks are recorded separately from completed local browser,
 responsive and keyboard acceptance (11 December2026). A desktop account-status
 overflow found during that review is fixed; this is not deployed verification.
+
+## First staff restructuring slice
+
+Dedicated screening creation/editing now use `/screenings/new` and
+`/screenings/:screeningId/edit`, replacing the embedded scheduling forms while
+retaining list/detail filters and same-session draft recovery. See
+[scope and acceptance](STAFF-SCREENING-PAGES.md). Film editor pages, separate
+Seats/Bookings views and assisted-reservation restructuring remain subsequent
+slices; existing operational features remain available.

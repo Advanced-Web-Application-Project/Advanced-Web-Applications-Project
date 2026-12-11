@@ -2,7 +2,8 @@
 
 ## Scope and decisions
 
-Administrators can create a screening from the staff screening list and edit it from its detail page. Cashiers
+Administrators open dedicated creation/edit pages from the staff screening list
+and screening detail. See [page navigation and recovery](STAFF-SCREENING-PAGES.md). Cashiers
 retain their city-scoped operational reads and manual reservations; they cannot
 create or edit screenings. Both applications read the same authoritative screening IDs.
 Deletion, cancellation, recurring schedules and moving booked customers are deferred.

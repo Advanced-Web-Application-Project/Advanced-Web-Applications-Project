@@ -11,10 +11,12 @@ export function safeReturnPath(value) {
     return "/screenings";
   try {
     const url = new URL(value, "http://rio.invalid");
-    const match = /^\/screenings\/(\d+)$/.exec(url.pathname);
+    const match = /^\/screenings\/(\d+)(?:\/edit)?$/.exec(url.pathname);
     if (
       url.hash ||
-      (url.pathname !== "/screenings" && (!match || !validId(match[1])))
+      (url.pathname !== "/screenings" &&
+        url.pathname !== "/screenings/new" &&
+        (!match || !validId(match[1])))
     )
       return "/screenings";
     const seen = new Set();

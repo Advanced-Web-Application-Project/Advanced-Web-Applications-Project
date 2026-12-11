@@ -40,3 +40,30 @@ test("create and distinct screening edits preserve separate revisions and drafts
   assert.equal(readScreeningDraft(model, 1, 42).form.expectedVersion, 5);
   assert.equal(readScreeningDraft(model, 1).form.filmId, "3");
 });
+
+test("role, scope and session changes clear drafts even for the same user ID", () => {
+  let listener;
+  let state = {
+    status: "authenticated",
+    session: {
+      user: { id: 1, role: "administrator", cityId: null },
+      csrfToken: "old",
+    },
+  };
+  const model = {
+    getSnapshot: () => state,
+    subscribe: (fn) => {
+      listener = fn;
+    },
+  };
+  writeScreeningDraft(model, 1, { filmId: "3" });
+  state = { ...state, status: "checking" };
+  listener();
+  assert.ok(readScreeningDraft(model, 1));
+  state = {
+    status: "authenticated",
+    session: { user: { id: 1, role: "cashier", cityId: 7 }, csrfToken: "new" },
+  };
+  listener();
+  assert.equal(readScreeningDraft(model, 1), null);
+});

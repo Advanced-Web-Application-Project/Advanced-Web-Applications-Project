@@ -1,3 +1,7 @@
+import {
+  clearScreeningDraft,
+  readScreeningDraft,
+} from "../src/features/screenings/services/screeningDraft.js";
 import { afterEach, expect, test, vi } from "vitest";
 import {
   render,
@@ -127,7 +131,7 @@ function install({
     rendered.unmount();
     rendered = render(view());
   };
-  return { request, onCreated, user: userEvent.setup(), remount };
+  return { request, model, onCreated, user: userEvent.setup(), remount };
 }
 async function fill(user, localStart = normal) {
   await user.click(screen.getByRole("button", { name: "New screening" }));
@@ -429,4 +433,66 @@ test("legacy second-precision starts require a deliberate time choice", async ()
   expect(request.mock.calls.some(([p]) => p === "/staff/screenings/41")).toBe(
     false,
   );
+});
+
+test("unconfirmed saves stay blocked across navigation-style remount until explicit review", async () => {
+  const { request, user, remount } = install({
+    override: (path, options) => {
+      if (options.method === "POST")
+        return Promise.reject(
+          Object.assign(new Error("network"), { status: 0, code: "NETWORK" }),
+        );
+    },
+  });
+  await fill(user);
+  await user.click(screen.getByRole("button", { name: "Create screening" }));
+  await screen.findByText(/The save result is unconfirmed/);
+  remount();
+  await screen.findByLabelText("City");
+  expect(
+    screen.getByRole("button", { name: "Create screening" }).disabled,
+  ).toBe(true);
+  expect(
+    request.mock.calls.filter(([, o]) => o?.method === "POST"),
+  ).toHaveLength(1);
+  await user.click(
+    screen.getByRole("button", { name: "I reviewed the schedule" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Create screening" }).disabled,
+  ).toBe(false);
+});
+
+test("a late save cannot resurrect an explicitly discarded scheduling draft", async () => {
+  const pending = deferred();
+  let body;
+  const { user, model } = install({
+    override: (path, options) => {
+      if (options.method === "POST") {
+        body = options.body;
+        return pending.promise;
+      }
+    },
+  });
+  await fill(user);
+  await user.click(screen.getByRole("button", { name: "Create screening" }));
+  clearScreeningDraft(model);
+  pending.resolve(saved(body));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Create screening" }).disabled,
+    ).toBe(false),
+  );
+  expect(readScreeningDraft(model, 1)).toBeNull();
+  expect(screen.queryByRole("link", { name: "View screening" })).toBeNull();
+});
+
+test("opening a confirmed saved screening clears its completed draft", async () => {
+  const { user, model } = install();
+  await fill(user);
+  await user.click(screen.getByRole("button", { name: "Create screening" }));
+  const link = await screen.findByRole("link", { name: "View screening" });
+  expect(readScreeningDraft(model, 1).outcome.result.id).toBe(41);
+  await user.click(link);
+  expect(readScreeningDraft(model, 1)).toBeNull();
 });

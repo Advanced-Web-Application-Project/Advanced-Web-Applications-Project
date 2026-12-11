@@ -513,3 +513,88 @@ test.each([
     );
   }
 });
+
+test("dedicated screening pages deny cashiers and reject malformed IDs without scheduling reads", async () => {
+  const api = install({
+    initial: identity("cashier"),
+    path: "/screenings/41/edit",
+  });
+  await screen.findByRole("heading", { name: "Access denied" });
+  expect(
+    api.calls.some((c) =>
+      /\/edit$|screening-time-options|staff\/films/.test(c.url),
+    ),
+  ).toBe(false);
+});
+
+test("dedicated create page preserves draft and filters through Back, reopening and same-session recheck", async () => {
+  const user = userEvent.setup();
+  const api = install({
+    initial: identity(),
+    path: "/screenings/new?cityId=7&dateFrom=2030-01-15&dateTo=2030-01-15",
+    extraRead: (url) => {
+      if (url === "/api/screens")
+        return response([{ id: 11, city_id: 7, capacity: 100 }]);
+      if (url === "/api/staff/films")
+        return response([
+          { id: 3, title: "Film", runtime_minutes: 60, version: 2 },
+        ]);
+    },
+  });
+  await user.selectOptions(await screen.findByLabelText("City"), "7");
+  await user.selectOptions(
+    screen.getByLabelText("Screen", { exact: true }),
+    "11",
+  );
+  await user.selectOptions(screen.getByLabelText("Film", { exact: true }), "3");
+  await act(async () => {
+    await api.model.check();
+  });
+  expect(await screen.findByLabelText("Film", { exact: true })).toHaveProperty(
+    "value",
+    "3",
+  );
+  const back = screen.getByRole("link", { name: "Back to screenings" });
+  expect(back.getAttribute("href")).toBe(
+    "/screenings?cityId=7&dateFrom=2030-01-15&dateTo=2030-01-15",
+  );
+  await user.click(back);
+  expect(screen.queryByRole("form", { name: "Create screening" })).toBeNull();
+  await user.click(await screen.findByRole("link", { name: "New screening" }));
+  expect(await screen.findByLabelText("Film", { exact: true })).toHaveProperty(
+    "value",
+    "3",
+  );
+  await user.click(screen.getByRole("button", { name: "Discard draft" }));
+  await user.click(await screen.findByRole("link", { name: "New screening" }));
+  expect(await screen.findByLabelText("Film", { exact: true })).toHaveProperty(
+    "value",
+    "",
+  );
+  expect(
+    api.calls.filter((c) => ["POST", "PATCH"].includes(c.options.method)),
+  ).toHaveLength(0);
+});
+
+test("invalid scheduling route does not fetch edit choices", async () => {
+  const api = install({
+    initial: identity(),
+    path: "/screenings/2147483648/edit",
+  });
+  await screen.findByRole("heading", { name: "Invalid screening address" });
+  expect(api.calls.some((c) => c.url.endsWith("/edit"))).toBe(false);
+});
+
+test("New screening retains URL filters while the list response is still pending", async () => {
+  const pending = deferred();
+  install({
+    initial: identity(),
+    path: "/screenings?cityId=7&dateFrom=2030-01-15",
+    extraRead: (url) =>
+      url.startsWith("/api/staff/screenings") ? pending.promise : undefined,
+  });
+  const link = await screen.findByRole("link", { name: "New screening" });
+  expect(link.getAttribute("href")).toBe(
+    "/screenings/new?cityId=7&dateFrom=2030-01-15",
+  );
+});

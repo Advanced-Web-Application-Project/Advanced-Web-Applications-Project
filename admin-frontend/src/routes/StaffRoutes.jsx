@@ -1,3 +1,4 @@
+import ScreeningEditorPage from "../pages/ScreeningEditorPage.jsx";
 import ScreeningDetailPage from "../pages/ScreeningDetailPage.jsx";
 import { Activity } from "react";
 import {
@@ -111,6 +112,11 @@ export default function StaffRoutes() {
           <Route element={<StaffLayout />}>
             <Route index element={<Navigate to="/screenings" replace />} />
             <Route path="screenings" element={<ScreeningsPage />} />
+            <Route path="screenings/new" element={<ScreeningEditorPage />} />
+            <Route
+              path="screenings/:screeningId/edit"
+              element={<ScreeningEditorPage />}
+            />
             <Route
               path="screenings/:screeningId"
               element={<ScreeningDetailPage />}

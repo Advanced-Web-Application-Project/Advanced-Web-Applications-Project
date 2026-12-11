@@ -1,0 +1,147 @@
+{
+  "verifiedOn": "2026-12-11",
+  "scope": "Dedicated staff screening create/edit pages; local acceptance only",
+  "sourceMain": "9e02cc59d0bf08dbf60ddec41515c28811993855",
+  "acceptanceComplete": true,
+  "automated": {
+    "staffUnitTransport": {
+      "command": "npm --prefix admin-frontend run test:unit",
+      "passed": 49,
+      "failed": 0,
+      "skipped": 0
+    },
+    "staffComponents": {
+      "command": "npm --prefix admin-frontend run test:components",
+      "passed": 90,
+      "failed": 0
+    },
+    "lint": true,
+    "formatCheck": true,
+    "productionBuild": true,
+    "environment": "Byte-identical staff source/tests in a temporary verification copy, unchanged lockfile installed offline; Node22.14.0. HTTP transport test needs loopback permission."
+  },
+  "browser": {
+    "verifiedOn": "2026-12-11",
+    "source": "9e02cc5 plus dedicated staff screening pages",
+    "method": "Production staff build -> real Express -> generated disposable PostgreSQL18",
+    "checks": [
+      {
+        "name": "Anonymous deep link returns to dedicated creation after sign-in",
+        "passed": true
+      },
+      {
+        "name": "Keyboard Tab reaches Back then City with visible focus",
+        "passed": true
+      },
+      {
+        "name": "Filtered list has no embedded form; keyboard Back/reopen retains draft without write",
+        "passed": true
+      },
+      {
+        "name": "Same-session focus revalidation retains draft",
+        "passed": true
+      },
+      {
+        "name": "Desktop creation has no document overflow",
+        "passed": true,
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "name": "390px creation has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Keyboard creation persists one screening; detail carries filters and has no embedded editor",
+        "passed": true,
+        "screeningId": 5
+      },
+      {
+        "name": "Dedicated edit persists server-revision-checked change",
+        "passed": true
+      },
+      {
+        "name": "390px edit confirmation has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Real overlapping edit rejected and narrow-screen draft retained",
+        "passed": true
+      },
+      {
+        "name": "390px edit form has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Cancel discards edit draft and preserves detail return filters",
+        "passed": true
+      },
+      {
+        "name": "Full reload reads saved edit and never replays write",
+        "passed": true
+      },
+      {
+        "name": "Real stale revision rejects save; explicit reload reads current values",
+        "passed": true
+      },
+      {
+        "name": "SQL confirms retained screening ID and versioned save",
+        "passed": true,
+        "screeningId": 5,
+        "version": 3
+      },
+      {
+        "name": "Public screening API exposes the saved programme",
+        "passed": true
+      },
+      {
+        "name": "Real booked-screening edit remains blocked",
+        "passed": true
+      },
+      {
+        "name": "Lost committed create response stays blocked across navigation without another allocation",
+        "passed": true
+      },
+      {
+        "name": "Cashier direct create/edit URLs deny scheduling",
+        "passed": true
+      },
+      {
+        "name": "No browser page errors",
+        "passed": true
+      }
+    ],
+    "limitations": [
+      "No external providers or deployed verification",
+      "Fixture paid records are synthetic, not provider payments"
+    ],
+    "screenshotsOrVideo": false
+  },
+  "fixesVerified": [
+    "Opening New screening while list reads are pending retains active URL filters",
+    "Opening a confirmed saved screening clears completed draft before later editing",
+    "Late save responses cannot resurrect explicitly discarded drafts"
+  ],
+  "outstandingAcceptance": [],
+  "remainingScope": [
+    "Film create/edit pages",
+    "Separate Seats/Bookings views",
+    "Assisted-reservation page restructuring"
+  ],
+  "boundaries": [
+    "No backend/schema/dependency change",
+    "No retained/shared database changes",
+    "No external-provider or deployed verification",
+    "Fixture paid records are synthetic allocation-protection data"
+  ],
+  "verificationHarnessCorrections": [
+    "Added required Origin headers to direct staff HTTP reads",
+    "Corrected expected cashier sign-in return after explicit draft discard"
+  ]
+}
