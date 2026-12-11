@@ -384,5 +384,6 @@ new allocator, payment engine, migration or dependency is introduced. Customer
 checkout selects the existing guest or authenticated purchase transport before
 allocation and freezes identity on each attempt. /bookings and the compatible
 /reservations route compose the shared list and purpose-aware receipt/payment UI.
-See [contracts and verification boundaries](MY-BOOKINGS.md); browser acceptance
-is outstanding. Earlier future-work statements describe prior milestones.
+See [contracts and local browser evidence](MY-BOOKINGS.md). Purchase/reload/owner
+receipt, responsive and keyboard acceptance passed locally on11 December2026.
+Earlier future-work statements describe prior milestones; deployment remains separate.

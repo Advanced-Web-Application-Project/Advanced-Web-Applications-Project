@@ -99,7 +99,7 @@ only when the server says reservationActive. Confirmation/printing and guest
 proof access retain their existing restrictions. No paid cancellation, company,
 loyalty or staff UI work is included.
 
-## Validation and outstanding acceptance
+## Validation and local browser acceptance
 
 [Sanitized verification evidence](../database/verification/unified-my-bookings.json)
 records exact results and boundaries. Backend tests use real isolated PostgreSQL
@@ -108,14 +108,31 @@ workflow passes through the production SPA gateway, Express and disposable
 PostgreSQL. It verifies creation/retry, logout/reauthentication, owner list/detail,
 unchanged deadline and release without starting a provider payment.
 
-**Outstanding:** manual built-app browser workflow, desktop/narrow visual layout
-and keyboard navigation. Local browser access was unavailable and the native
-fallback failed, so these checks are not claimed passed. Existing presentation
-styles are reused, but that is not visual acceptance. No new external Stripe
-transaction/refund, external inbox or deployed verification is established.
-Do not treat automated checks as completing these outstanding acceptance items.
+Local browser acceptance was completed on11 December2026 using Playwright
+Chromium against the production React build, actual Express and generated
+PostgreSQL18 fixtures. The enabled DOM browser was unavailable and Safari control
+was unreliable; Playwright was explicitly authorized. No new provider payment
+was started, and no routine screenshot/video recording was used in the final run.
 
-Final automated results: **311 backend checks, 33 customer unit/transport checks
-and 146 component checks passed**, zero failures/skips. Customer lint, formatting
-and production build passed. These results do not complete the outstanding
-browser/visual/keyboard acceptance above.
+Verified: keyboard Space seat selection and Enter form/receipt activation;
+verified-owner EUR18 adult/child purchase; exact300-second hold; My bookings
+navigation without another allocation; reload recovery of the same booking,
+stored amount and deadline; logout privacy and original-account recovery; receipt
+close restoring opener focus; /reservations compatibility; and an eligible
+reservation alongside an immediate purchase after reload.
+
+Desktop1280px checkout/list/receipt and390px list/receipt/200-seat map checks
+found no document horizontal overflow. Existing map overflow stays within its
+own panel. Visual inspection exposed a desktop signed-in email escaping below
+the header border: the status now participates in normal layout, with bounded
+wrapping. A browser assertion verified it remains inside the header after fixing.
+
+The reservation test initially attempted confirmation before the quote enabled
+its button; waiting for actionability fixed the test harness. Repeated fixture
+logins reached the ordinary throttle; the final run used a new disposable fixture,
+without disabling guards or changing production authentication rules.
+
+Customer **33 unit/transport +146 component checks**, lint, formatting and build
+passed for the CSS follow-up. Previous311 backend checks remain evidence for the
+unchanged backend. No external Stripe transaction/refund, external inbox, Rahti
+or other deployed verification is established by these local checks.
