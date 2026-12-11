@@ -1,8 +1,8 @@
-import ScreeningForm from "./ScreeningForm.jsx";
+import { useSession } from "../../session/hooks/useSession.js";
 import StaffReservation from "../../bookings/components/StaffReservation.jsx";
 import { useReservation } from "../../bookings/hooks/useReservation.js";
 import StaffBookings from "../../bookings/components/StaffBookings.jsx";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { safeReturnPath } from "../../../routes/returnPath.js";
 import { formatScreeningTime } from "../services/screeningList.js";
@@ -12,7 +12,7 @@ import OccupancyMap from "./OccupancyMap.jsx";
 export default function StaffScreeningDetail() {
   const { screeningId } = useParams(),
     location = useLocation();
-  const [notice, setNotice] = useState("");
+  const { session } = useSession();
   const { draft } = useReservation();
   const reserving = draft?.screeningId === Number(screeningId);
   const validate = useCallback(
@@ -81,16 +81,15 @@ export default function StaffScreeningDetail() {
               time
             </p>
           </section>
-          {notice && <p role="status">{notice}</p>}
-          {!reserving && (
-            <ScreeningForm
-              key={screeningId}
-              screeningId={Number(screeningId)}
-              onSaved={() => {
-                setNotice("Screening saved.");
-                refresh();
-              }}
-            />
+          {!reserving && session.user.role === "administrator" && (
+            <Link
+              className="button-link"
+              to={safeReturnPath(
+                `/screenings/${screeningId}/edit${location.search}`,
+              )}
+            >
+              Edit screening
+            </Link>
           )}
           <StaffBookings key={screeningId} screeningId={Number(screeningId)} />
           <StaffReservation

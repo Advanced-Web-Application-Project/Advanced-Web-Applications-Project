@@ -105,3 +105,9 @@ private request in tab memory; sign-in never silently retries a mutation.
 See the [#98 verification guide](../docs/STAFF-MVP-VERIFICATION.md) for a
 disposable real-backend setup, both city cashiers and shared customer availability.
 Generated credentials stay private; no default account or retained-data reset is added.
+
+## Dedicated screening pages
+
+Scheduling creation and editing now use `/screenings/new` and
+`/screenings/:screeningId/edit`; the list and occupancy detail link to these
+focused forms. See [navigation, draft recovery and verification](../docs/STAFF-SCREENING-PAGES.md).

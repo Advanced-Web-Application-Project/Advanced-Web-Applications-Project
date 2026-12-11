@@ -201,3 +201,20 @@ test("safe return destinations retain delivered detail/list filters and reject r
   ])
     assert.equal(safeReturnPath(path), "/screenings");
 });
+
+test("dedicated scheduling return routes accept only public filters and valid IDs", () => {
+  for (const path of [
+    "/screenings/new",
+    "/screenings/41/edit?cityId=7&screenId=11&dateFrom=2030-01-15&dateTo=2030-01-15",
+  ])
+    assert.equal(safeReturnPath(path), path);
+  for (const path of [
+    "/screenings/new?returnTo=https://evil.invalid",
+    "/screenings/0/edit",
+    "/screenings/2147483648/edit",
+    "/screenings/new#private",
+    "/screenings/1/edit?email=private",
+    "/screenings/1/edit?cityId=7&cityId=8",
+  ])
+    assert.equal(safeReturnPath(path), "/screenings");
+});

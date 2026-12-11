@@ -195,3 +195,12 @@ export function validateScreeningTimeOptions(value, localStart) {
     throw Error("Invalid screening time choices");
   return value;
 }
+
+// A known scheduling rejection did not commit. Transport/malformed-success
+// failures require explicit reconciliation before another submission.
+export function screeningSaveUnconfirmed(error) {
+  return (
+    !messages[error.code] &&
+    (!error.status || error.status >= 500 || error.code === "INVALID_RESPONSE")
+  );
+}
