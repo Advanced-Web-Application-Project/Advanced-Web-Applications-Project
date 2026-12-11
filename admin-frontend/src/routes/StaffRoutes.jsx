@@ -1,3 +1,4 @@
+import FilmEditorPage from "../pages/FilmEditorPage.jsx";
 import ScreeningEditorPage from "../pages/ScreeningEditorPage.jsx";
 import ScreeningDetailPage from "../pages/ScreeningDetailPage.jsx";
 import { Activity } from "react";
@@ -23,7 +24,8 @@ export default function StaffRoutes() {
     location = useLocation(),
     [params] = useSearchParams();
   const retainFilmEditor =
-    location.pathname === "/films" && session?.user.role === "administrator";
+    /^\/films(?:\/new|\/\d+\/edit)?$/.test(location.pathname) &&
+    session?.user.role === "administrator";
   if ((status === "checking" && !retainFilmEditor) || status === "signingOut")
     return (
       <StatusPanel
@@ -123,6 +125,8 @@ export default function StaffRoutes() {
             />
             <Route path="prices" element={<PricesPage />} />
             <Route path="films" element={<FilmsPage />} />
+            <Route path="films/new" element={<FilmEditorPage />} />
+            <Route path="films/:filmId/edit" element={<FilmEditorPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

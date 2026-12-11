@@ -8,7 +8,8 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Routes, Route } from "react-router";
+import FilmEditorPage from "../src/pages/FilmEditorPage.jsx";
 import FilmsPage from "../src/pages/FilmsPage.jsx";
 import { SessionContext } from "../src/features/session/SessionContext.js";
 
@@ -41,13 +42,24 @@ function createTestStore({ session, status = "authenticated", request }) {
 function renderWithSession(session, model) {
   const store = createTestStore({
     session,
-    request: model.request,
+    request: async (path, options = {}) => {
+      const match = /^\/staff\/films\/(\d+)$/.exec(path);
+      if (match && !options.method) {
+        const films = await model.request("/staff/films", options);
+        return films.find((f) => f.id === Number(match[1]));
+      }
+      return model.request(path, options);
+    },
   });
 
   return render(
     <SessionContext.Provider value={store}>
       <MemoryRouter initialEntries={["/films"]}>
-        <FilmsPage />
+        <Routes>
+          <Route path="/films" element={<FilmsPage />} />
+          <Route path="/films/new" element={<FilmEditorPage />} />
+          <Route path="/films/:filmId/edit" element={<FilmEditorPage />} />
+        </Routes>
       </MemoryRouter>
     </SessionContext.Provider>,
   );
@@ -104,8 +116,10 @@ describe("FilmsPage", () => {
     renderWithSession({ user: { role: "administrator" } }, model);
 
     await screen.findByText("Metropolis");
+    fireEvent.click(screen.getByRole("link", { name: "New film" }));
+    await screen.findByLabelText("Title");
 
-    fireEvent.change(screen.getByLabelText(/Title/i), {
+    fireEvent.change(await screen.findByLabelText(/Title/i), {
       target: { value: "Blade Runner" },
     });
     fireEvent.change(screen.getByLabelText(/Runtime \(minutes\)/i), {
@@ -115,13 +129,15 @@ describe("FilmsPage", () => {
 
     await screen.findByText(/Created "Blade Runner"/i);
 
+    fireEvent.click(screen.getByRole("link", { name: "Back to films" }));
+    await screen.findByText("Metropolis");
     const metropolisHeading = screen.getByRole("heading", {
       name: "Metropolis",
     });
     const metropolisCard = metropolisHeading.closest("li");
     expect(metropolisCard).toBeTruthy();
     fireEvent.click(
-      within(metropolisCard).getByRole("button", { name: /Edit film/i }),
+      within(metropolisCard).getByRole("link", { name: /Edit film/i }),
     );
 
     await screen.findByRole("heading", { name: /Edit: Metropolis/i });
@@ -173,8 +189,8 @@ describe("FilmsPage", () => {
       "/poster-placeholder.svg",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Edit film/i }));
-    const runtimeInput = screen.getByLabelText(/Runtime \(minutes\)/i);
+    fireEvent.click(screen.getByRole("link", { name: /Edit film/i }));
+    const runtimeInput = await screen.findByLabelText(/Runtime \(minutes\)/i);
     fireEvent.change(runtimeInput, { target: { value: "167" } });
     fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
 
@@ -213,6 +229,8 @@ describe("FilmsPage", () => {
     });
     expect(screen.getByText(/No films match your search/i)).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("link", { name: "New film" }));
+    await screen.findByLabelText("Title");
     fireEvent.click(screen.getByRole("button", { name: /Create film/i }));
     expect(await screen.findByText(/Film title is required/i)).toBeTruthy();
   });
@@ -227,8 +245,8 @@ it("keeps edit input and requires reload when the server does not confirm the sa
   };
   renderWithSession({ user: { role: "administrator" } }, model);
   await screen.findByText("Original");
-  fireEvent.click(screen.getByRole("button", { name: /Edit film/i }));
-  fireEvent.change(screen.getByLabelText(/Title/i), {
+  fireEvent.click(screen.getByRole("link", { name: /Edit film/i }));
+  fireEvent.change(await screen.findByLabelText(/Title/i), {
     target: { value: "My changes" },
   });
   fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
@@ -268,8 +286,8 @@ it("uploads a poster without discarding unsaved film text", async () => {
   };
   renderWithSession({ user: { role: "administrator" } }, model);
   await screen.findByText("Original");
-  fireEvent.click(screen.getByRole("button", { name: /Edit film/i }));
-  fireEvent.change(screen.getByLabelText("Title"), {
+  fireEvent.click(screen.getByRole("link", { name: /Edit film/i }));
+  fireEvent.change(await screen.findByLabelText("Title"), {
     target: { value: "Unsaved title" },
   });
   fireEvent.change(screen.getByLabelText("Poster image"), {

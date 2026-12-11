@@ -1,39 +1,77 @@
 const validId = (value) =>
-  /^\d+$/.test(value) && Number(value) > 0 && Number(value) <= 2147483647;
-export function safeReturnPath(value) {
-  if (value === "/prices" || value === "/films") return value;
+  /^[1-9]\d*$/.test(value) && Number(value) <= 2147483647;
+function internalUrl(value) {
   if (
     typeof value !== "string" ||
+    value.length > 2048 ||
+    [...value].some(
+      (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
+    ) ||
     !value.startsWith("/") ||
     value.startsWith("//") ||
     value.includes("\\")
   )
-    return "/screenings";
+    return null;
   try {
     const url = new URL(value, "http://rio.invalid");
-    const match = /^\/screenings\/(\d+)(?:\/edit)?$/.exec(url.pathname);
+    return url.hash || url.origin !== "http://rio.invalid" ? null : url;
+  } catch {
+    return null;
+  }
+}
+function screeningPath(value) {
+  const url = internalUrl(value);
+  if (!url) return null;
+  const match = /^\/screenings\/(\d+)(?:\/edit)?$/.exec(url.pathname);
+  if (
+    url.pathname !== "/screenings" &&
+    url.pathname !== "/screenings/new" &&
+    (!match || !validId(match[1]))
+  )
+    return null;
+  const seen = new Set();
+  for (const [key, item] of url.searchParams) {
+    if (seen.has(key)) return null;
+    seen.add(key);
     if (
-      url.hash ||
-      (url.pathname !== "/screenings" &&
-        url.pathname !== "/screenings/new" &&
-        (!match || !validId(match[1])))
+      ["cityId", "screenId"].includes(key)
+        ? !validId(item)
+        : ["dateFrom", "dateTo"].includes(key)
+          ? !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(item)
+          : true
+    )
+      return null;
+  }
+  return url.pathname + url.search;
+}
+export function safeReturnPath(value) {
+  if (value === "/prices") return value;
+  const screening = screeningPath(value);
+  if (screening) return screening;
+  const url = internalUrl(value);
+  if (!url) return "/screenings";
+  const match = /^\/films\/(\d+)\/edit$/.exec(url.pathname);
+  if (
+    url.pathname !== "/films" &&
+    url.pathname !== "/films/new" &&
+    (!match || !validId(match[1]))
+  )
+    return "/screenings";
+  const seen = new Set();
+  for (const [key, item] of url.searchParams) {
+    if (seen.has(key)) return "/screenings";
+    seen.add(key);
+    if (
+      key === "q"
+        ? item.length > 200 ||
+          [...item].some(
+            (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
+          )
+        : key === "returnTo"
+          ? item.length > 512 || !screeningPath(item)
+          : true
     )
       return "/screenings";
-    const seen = new Set();
-    for (const [key, item] of url.searchParams) {
-      if (seen.has(key)) return "/screenings";
-      seen.add(key);
-      if (
-        ["cityId", "screenId"].includes(key)
-          ? !validId(item)
-          : ["dateFrom", "dateTo"].includes(key)
-            ? !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(item)
-            : true
-      )
-        return "/screenings";
-    }
-    return url.pathname + url.search;
-  } catch {
-    return "/screenings";
   }
+  return url.pathname + url.search;
 }

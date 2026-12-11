@@ -396,3 +396,15 @@ and link to the focused administrator forms. Validated return paths carry public
 list filters; same-session memory keeps input, edit revisions and save-recovery
 state. No backend allocator, scheduling service or schema is duplicated. See
 [staff scheduling page boundaries](STAFF-SCREENING-PAGES.md).
+
+## Dedicated staff film pages
+
+`FilmsPage` composes FilmList; FilmEditorPage composes FilmEditor at `/films/new`
+and `/films/:filmId/edit`. The former combined AdminFilmsView is removed. A
+model-scoped, memory-only film draft store retains metadata, original revisions,
+selected File objects and pending/unconfirmed outcomes through same-session
+navigation. The session gate retains editor DOM during revalidation; changed
+identity/session clears it. Bounded catalogue search and a single validated
+scheduling return destination travel in public route context. Existing film and
+poster services remain authoritative interfaces; backend/media/storage contracts
+are unchanged. See [film page boundaries and evidence](STAFF-FILM-PAGES.md).

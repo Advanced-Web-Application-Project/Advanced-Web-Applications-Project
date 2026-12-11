@@ -1,5 +1,8 @@
 # Staff film administration — #59 correctness milestone
 
+> Current staff page composition: [dedicated film create/edit pages](STAFF-FILM-PAGES.md).
+> The UI restructuring reuses the contracts below; it does not change #59 backend/media scope.
+
 ## Scope and current behaviour
 
 PR #129 supplied the administrator film list/search/create/edit UI and API.

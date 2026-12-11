@@ -1,0 +1,154 @@
+{
+  "verifiedOn": "2026-12-11",
+  "scope": "Dedicated staff film creation/editing, poster selection/session recovery and scheduling return; local UI acceptance only",
+  "sourceMain": "28fbd93cec36801ffcb92cf2750c98360c60c49d",
+  "acceptanceComplete": true,
+  "automated": {
+    "unitTransport": {
+      "command": "npm --prefix admin-frontend run test:unit",
+      "passed": 53,
+      "failed": 0,
+      "skipped": 0
+    },
+    "components": {
+      "command": "npm --prefix admin-frontend run test:components",
+      "passed": 101,
+      "failed": 0
+    },
+    "lint": true,
+    "formatCheck": true,
+    "productionBuild": true,
+    "environment": "Byte-identical staff source/tests in a temporary verification copy, unchanged lockfile installed offline, Node22.14.0; HTTP unit test requires loopback permission."
+  },
+  "browser": {
+    "verifiedOn": "2026-12-11",
+    "source": "28fbd93 plus dedicated staff film pages",
+    "method": "Production staff React -> actual Express -> generated disposable PostgreSQL18",
+    "checks": [
+      {
+        "name": "Scheduling detour opens catalogue with validated return and no embedded editor",
+        "passed": true
+      },
+      {
+        "name": "Desktop catalogue has no document overflow",
+        "passed": true,
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "name": "Desktop creation has no document overflow",
+        "passed": true,
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "name": "390px creation has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Keyboard focus reaches Back to films with visible outline",
+        "passed": true
+      },
+      {
+        "name": "Explicit creation opens confirmed film editor once",
+        "passed": true,
+        "filmId": 4
+      },
+      {
+        "name": "Same-session recheck keeps native input, chosen File and unsaved metadata",
+        "passed": true
+      },
+      {
+        "name": "390px catalogue has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Back/search/reopen retains File and metadata without another write",
+        "passed": true
+      },
+      {
+        "name": "390px edit form has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Real explicit poster upload retains unsaved metadata and clears selected file",
+        "passed": true
+      },
+      {
+        "name": "Uploaded poster renders through RIO media",
+        "passed": true
+      },
+      {
+        "name": "Metadata save uses the confirmed post-upload revision",
+        "passed": true
+      },
+      {
+        "name": "Return refreshes film choices while preserving scheduling draft and selection",
+        "passed": true
+      },
+      {
+        "name": "Full reload reads saved film and loses unsaved file/text without replay",
+        "passed": true
+      },
+      {
+        "name": "Real stale metadata save blocks further writes; explicit reload retains selected poster",
+        "passed": true
+      },
+      {
+        "name": "Desktop edit form has no document overflow",
+        "passed": true,
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "name": "Explicit cancel discards metadata/file draft",
+        "passed": true
+      },
+      {
+        "name": "SQL confirms one retained film ID, revisions and managed poster",
+        "passed": true,
+        "filmId": 4,
+        "version": 4
+      },
+      {
+        "name": "Lost committed create response remains blocked after navigation without duplicate create",
+        "passed": true
+      },
+      {
+        "name": "Logout/account change clears drafts and cashier direct routes deny film editing",
+        "passed": true
+      },
+      {
+        "name": "No browser page errors",
+        "passed": true
+      }
+    ],
+    "screenshotsOrVideo": false,
+    "boundaries": [
+      "No external providers or deployed verification",
+      "Poster upload/storage use unchanged existing #59 backend contracts",
+      "Fixture paid records are synthetic allocation-protection data"
+    ]
+  },
+  "regressions": [
+    "Invalid/truncated nominally successful save responses block further writes across navigation",
+    "Missing edit records never fall back to creation during Retry",
+    "Validated film/scheduling returns reject control-character URL normalization",
+    "Late writes cannot restore discarded or changed-identity drafts"
+  ],
+  "outstandingAcceptance": [],
+  "scopeBoundary": [
+    "Existing #59 film/media API and transport contracts unchanged",
+    "No backend/import/storage/migration/dependency changes",
+    "No retained/shared database changes",
+    "No external-provider/container/Rahti verification",
+    "Seats/Bookings and assisted-reservation restructuring remain follow-on work"
+  ],
+  "dataBoundary": "Only generated disposable PostgreSQL/media fixtures; paid fixture states are synthetic allocation-protection data, not provider payments."
+}
