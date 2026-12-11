@@ -38,6 +38,12 @@ export function createBookingsController(service, staffService) {
     };
   }
   return {
+    bookingsList: handle((req) =>
+      service.listCustomerBookings(req.query, req.customerActor),
+    ),
+    bookingRead: handle((req) =>
+      service.readCustomerBooking(req.params.id, req.customerActor),
+    ),
     purchaseQuote: handle((req) =>
       service.quoteCustomerPurchase(req.body, req.customerActor),
     ),

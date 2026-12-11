@@ -58,6 +58,8 @@ function AccountCheckout({ model, ...props }) {
       </div>
       <GuestCheckout
         {...props}
+        account={state}
+        model={model}
         onLockChange={onGuestLock}
         onCategoriesChange={setCategories}
       />

@@ -1,5 +1,8 @@
 # Pay an existing customer reservation — #132
 
+> Current account UI supports purchases and reservations through the same payment service; see [My bookings](MY-BOOKINGS.md). Reservation-specific deadlines/retry rules below remain distinct from purchase holds.
+
+
 ## Scope and policy
 
 #125 → #131 → #132 extends My reservations and existing owner receipts with

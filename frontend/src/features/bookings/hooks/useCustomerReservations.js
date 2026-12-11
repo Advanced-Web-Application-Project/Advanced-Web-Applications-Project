@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import {
-  getCustomerReservations,
-  reservationRequest,
-  readReceipt,
-} from "../services/customerReservationService.js";
+  getCustomerBookings,
+  bookingRequest,
+  readBooking,
+} from "../services/customerBookingService.js";
 function isCurrent(model, session) {
   const current = model.getSnapshot();
   return (
@@ -23,7 +23,7 @@ export function useCustomerReservations(session, available, model) {
   useEffect(() => {
     if (!available) return;
     const controller = new AbortController();
-    getCustomerReservations(session, request.before, controller.signal)
+    getCustomerBookings(session, request.before, controller.signal)
       .then((page) => {
         if (!controller.signal.aborted && isCurrent(model, session)) {
           const receivedAt = performance.now();
@@ -32,7 +32,7 @@ export function useCustomerReservations(session, available, model) {
             session,
             items: [
               ...request.base,
-              ...page.reservations.map((item) => ({ ...item, receivedAt })),
+              ...page.bookings.map((item) => ({ ...item, receivedAt })),
             ],
             nextBefore: page.nextBefore,
           });
@@ -84,9 +84,9 @@ export function useOwnedReceipt(request, session, available, model) {
   useEffect(() => {
     if (!available || !request) return;
     const controller = new AbortController();
-    reservationRequest(`/${request.id}`, session, { signal: controller.signal })
+    bookingRequest(`/${request.id}`, session, { signal: controller.signal })
       .then((data) => {
-        const receipt = readReceipt(data, request.id);
+        const receipt = readBooking(data, request.id);
         if (!controller.signal.aborted && isCurrent(model, session))
           setResult({
             request,

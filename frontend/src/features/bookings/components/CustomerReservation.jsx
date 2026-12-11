@@ -1,3 +1,8 @@
+import BookingReceipt from "./BookingReceipt.jsx";
+import {
+  bookingRequest,
+  readBooking,
+} from "../services/customerBookingService.js";
 import ReservationPaymentButton from "../../payments/components/ReservationPaymentButton.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCustomerSession } from "../../account/hooks/useCustomerSession.js";
@@ -341,18 +346,19 @@ export default function CustomerReservation({
     </section>
   );
 }
-export function CustomerReceiptLookup() {
+export function CustomerReceiptLookup({ unified = false }) {
   const { status, session, model } = useCustomerSession();
   return session && ["authenticated", "checking"].includes(status) ? (
     <ReceiptLookup
       key={`${session.user.id}:${session.expiresAt}`}
       session={session}
+      unified={unified}
       model={model}
       available={status === "authenticated"}
     />
   ) : null;
 }
-function ReceiptLookup({ session, model, available }) {
+function ReceiptLookup({ session, model, available, unified }) {
   const id = useId(),
     [reference, setReference] = useState(""),
     [receipt, setReceipt] = useState(null),
@@ -378,11 +384,18 @@ function ReceiptLookup({ session, model, available }) {
         Number(reference) > 2147483647
       )
         throw new Error("Enter a valid reservation reference.");
-      const data = readReceipt(
-        await reservationRequest(`/${reference}`, session),
-        reference,
-      );
-      if (alive.current && model.getSnapshot().status === "authenticated")
+      const data = unified
+        ? readBooking(await bookingRequest(`/${reference}`, session), reference)
+        : readReceipt(
+            await reservationRequest(`/${reference}`, session),
+            reference,
+          );
+      if (
+        alive.current &&
+        model.getSnapshot().status === "authenticated" &&
+        model.getSnapshot().session.user.id === session.user.id &&
+        model.getSnapshot().session.expiresAt === session.expiresAt
+      )
         setReceipt({ ...data, receivedAt: performance.now() });
     } catch (failure) {
       if (alive.current) {
@@ -399,10 +412,14 @@ function ReceiptLookup({ session, model, available }) {
       className="selection-summary guest-checkout"
       aria-labelledby={`${id}-title`}
     >
-      <h2 id={`${id}-title`}>Find your reservation</h2>
+      <h2 id={`${id}-title`}>
+        Find your {unified ? "booking" : "reservation"}
+      </h2>
       <form onSubmit={retrieve}>
         <div className="selection-field">
-          <label htmlFor={`${id}-reference`}>Reservation reference</label>
+          <label htmlFor={`${id}-reference`}>
+            {unified ? "Booking" : "Reservation"} reference
+          </label>
           <input
             id={`${id}-reference`}
             inputMode="numeric"
@@ -418,12 +435,19 @@ function ReceiptLookup({ session, model, available }) {
         </div>
       </form>
       {error && <p role="alert">{error}</p>}
-      {receipt && (
-        <ReservationReceipt
-          key={`${receipt.bookingId}:${receipt.asOf}`}
-          receipt={receipt}
-        />
-      )}
+      {receipt &&
+        (unified ? (
+          <BookingReceipt
+            key={`${receipt.bookingId}:${receipt.asOf}`}
+            receipt={receipt}
+            onBack={() => setReceipt(null)}
+          />
+        ) : (
+          <ReservationReceipt
+            key={`${receipt.bookingId}:${receipt.asOf}`}
+            receipt={receipt}
+          />
+        ))}
     </section>
   );
 }

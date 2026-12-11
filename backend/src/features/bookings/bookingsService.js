@@ -473,6 +473,38 @@ function purchaseResponse(booking, asOf) {
     tickets: tickets.map(({ priceId: _priceId, ...ticket }) => ticket),
   };
 }
+function customerBookingResponse(booking, asOf) {
+  const kind = booking.purchase_quote_snapshot ? "purchase" : "reservation";
+  const receipt =
+    kind === "purchase"
+      ? purchaseResponse(booking, asOf)
+      : reservationResponse(booking, "customer", asOf);
+  const active = ["hold", "reserved"].includes(receipt.status);
+  const state = booking.payment_state;
+  return {
+    ...receipt,
+    kind,
+    payment: booking.payment_id
+      ? {
+          id: booking.payment_id,
+          state:
+            ["creating", "pending"].includes(state) && !active
+              ? "expired"
+              : state,
+        }
+      : null,
+    canPay:
+      active &&
+      receipt.totalCents >= 50 &&
+      (!state ||
+        (["creating", "pending"].includes(state) &&
+          booking.provider_state !== "complete") ||
+        (kind === "reservation" &&
+          booking.provider_closed &&
+          ["expired", "refunded"].includes(state))),
+    canRelease: kind === "purchase" && receipt.status === "hold",
+  };
+}
 function parseReservation(body, actor, kind, confirm = false) {
   return kind === "staff"
     ? parseStaffReservation(body, confirm)
@@ -802,6 +834,54 @@ export function createBookingsService(repository) {
   }
 
   return {
+    async listCustomerBookings(query, actor) {
+      requireCustomerActor(actor);
+      if (
+        Object.keys(query).some((k) => k !== "before") ||
+        (query.before !== undefined &&
+          (typeof query.before !== "string" ||
+            !/^[1-9][0-9]*$/.test(query.before) ||
+            !isDatabaseId(Number(query.before))))
+      )
+        throw new BookingError(
+          400,
+          "INVALID_BOOKING_FILTER",
+          "Use only a positive integer before cursor.",
+        );
+      return repository.transaction(async (_client, transaction) => {
+        await lockActor(transaction, actor, "customer");
+        const { rows, asOf } = await transaction.readCustomerBookings(
+          actor.userId,
+          query.before === undefined ? null : Number(query.before),
+        );
+        const page = rows.slice(0, 20);
+        return {
+          bookings: page.map((b) => customerBookingResponse(b, asOf)),
+          nextBefore: rows.length > 20 ? page.at(-1).id : null,
+          asOf: asOf.toISOString(),
+        };
+      });
+    },
+    async readCustomerBooking(id, actor) {
+      requireCustomerActor(actor);
+      if (
+        typeof id !== "string" ||
+        !/^[1-9][0-9]*$/.test(id) ||
+        !isDatabaseId(Number(id))
+      )
+        throw new BookingError(404, "BOOKING_NOT_FOUND", "Booking not found");
+      return repository.transaction(async (_client, transaction) => {
+        await lockActor(transaction, actor, "customer");
+        const { rows, asOf } = await transaction.readCustomerBookings(
+          actor.userId,
+          null,
+          Number(id),
+        );
+        if (!rows.length)
+          throw new BookingError(404, "BOOKING_NOT_FOUND", "Booking not found");
+        return customerBookingResponse(rows[0], asOf);
+      });
+    },
     quoteCustomerPurchase,
     createCustomerPurchase,
     async readCustomerPurchase(id, actor) {

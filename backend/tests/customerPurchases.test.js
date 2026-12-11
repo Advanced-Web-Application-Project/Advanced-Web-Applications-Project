@@ -769,6 +769,180 @@ test(
       },
     );
     await t.test(
+      "unified owner history has mixed bounded pages, immutable detail and payment recovery without writes",
+      async () => {
+        const created = [];
+        for (let i = 0; i < 24; i++) {
+          const sc = await scenario(300);
+          const reservation = i % 2 === 0;
+          let response;
+          if (reservation) {
+            const q = await req("/customer/reservations/quote", {
+              method: "POST",
+              body: sc.body,
+              session: owner,
+            });
+            assert.equal(q.status, 200);
+            response = await req("/customer/reservations", {
+              method: "POST",
+              session: owner,
+              body: { ...sc.body, expectedQuote: q.body.data.quoteFingerprint },
+              headers: { "Idempotency-Key": key() },
+            });
+          } else response = await allocate(await reviewed(sc));
+          assert.equal(response.status, 201);
+          created.push(response.body.data);
+        }
+        const latest = created.at(-1),
+          paymentId = (await start(latest.bookingId)).body.data.id;
+        const before = (
+          await c.query(
+            "SELECT to_jsonb(b) AS value FROM bookings b ORDER BY id",
+          )
+        ).rows;
+        const tickets = (await c.query("SELECT * FROM tickets ORDER BY id"))
+          .rows;
+        const payments = (
+          await c.query("SELECT * FROM booking_payments ORDER BY id")
+        ).rows;
+        const list = (suffix = "", session = owner) =>
+          req("/customer/bookings" + suffix, { session });
+        assert.equal((await list("", null)).status, 401);
+        assert.equal(
+          (
+            await req("/customer/bookings", {
+              headers: { Origin: "https://foreign.invalid" },
+              session: owner,
+            })
+          ).status,
+          403,
+        );
+        for (const query of [
+          "?userId=1",
+          "?email=x",
+          "?before=0",
+          "?before=-1",
+          "?before=1.5",
+          "?before=2147483648",
+          "?before=1&before=2",
+          "?before[]=1",
+          "?limit=100",
+        ])
+          assert.equal((await list(query)).status, 400, query);
+        const first = await list();
+        assert.equal(first.status, 200);
+        const page = first.body.data;
+        assert.equal(page.bookings.length, 20);
+        assert.equal(page.bookings[0].bookingId, latest.bookingId);
+        assert.ok(page.bookings.some((b) => b.kind === "purchase"));
+        assert.ok(page.bookings.some((b) => b.kind === "reservation"));
+        const detail = await req(`/customer/bookings/${latest.bookingId}`, {
+          session: owner,
+        });
+        assert.equal(detail.status, 200);
+        assert.equal(detail.body.data.payment.id, paymentId);
+        assert.equal(detail.body.data.payment.state, "pending");
+        assert.equal(detail.body.data.canPay, true);
+        assert.equal(detail.body.data.canRelease, true);
+        assert.equal(detail.body.data.expiresAt, latest.expiresAt);
+        assert.equal(detail.body.data.totalCents, latest.totalCents);
+        assert.equal(
+          (
+            await req(`/customer/bookings/${latest.bookingId}`, {
+              session: other,
+            })
+          ).status,
+          404,
+        );
+        assert.equal(
+          (await req("/customer/bookings/2147483647", { session: owner }))
+            .status,
+          404,
+        );
+        for (const id of ["0", "-1", "1.5", "2147483648"])
+          assert.equal(
+            (await req(`/customer/bookings/${id}`, { session: owner })).status,
+            404,
+          );
+        const second = (await list("?before=" + page.nextBefore)).body.data;
+        const repeat = (await list("?before=" + page.nextBefore)).body.data;
+        assert.deepEqual(
+          second.bookings.map((b) => b.bookingId),
+          repeat.bookings.map((b) => b.bookingId),
+        );
+        assert.ok(second.bookings.every((b) => b.bookingId < page.nextBefore));
+        assert.equal(
+          new Set(
+            [...page.bookings, ...second.bookings].map((b) => b.bookingId),
+          ).size,
+          page.bookings.length + second.bookings.length,
+        );
+        assert.deepEqual((await list("?before=1")).body.data.bookings, []);
+        for (const b of page.bookings) {
+          assert.equal(b.asOf, page.asOf);
+          assert.ok(!JSON.stringify(b).includes("request_key_hash"));
+        }
+        assert.deepEqual(
+          (
+            await c.query(
+              "SELECT to_jsonb(b) AS value FROM bookings b ORDER BY id",
+            )
+          ).rows,
+          before,
+        );
+        assert.deepEqual(
+          (await c.query("SELECT * FROM tickets ORDER BY id")).rows,
+          tickets,
+        );
+        assert.deepEqual(
+          (await c.query("SELECT * FROM booking_payments ORDER BY id")).rows,
+          payments,
+        );
+        // Same-email guest/unsupported historical ownership never enters unified reads.
+        const guest = await scenario(),
+          g = await req("/bookings", {
+            method: "POST",
+            body: { ...guest.body, clientEmail: users[0].email },
+            headers: { "Idempotency-Key": key() },
+          });
+        assert.equal(
+          (
+            await req(`/customer/bookings/${g.body.data.bookingId}`, {
+              session: owner,
+            })
+          ).status,
+          404,
+        );
+        const unsupported = (
+          await c.query(
+            "INSERT INTO bookings(user_id,guest_email,screening_id,status) VALUES($1,$2,$3,'expired') RETURNING id",
+            [users[0].id, users[0].email, guest.show.id],
+          )
+        ).rows[0];
+        assert.equal(
+          (
+            await req(`/customer/bookings/${unsupported.id}`, {
+              session: owner,
+            })
+          ).status,
+          404,
+        );
+        // A newer owned booking appears only on refresh, never shifts older cursor ranges.
+        const fresh = await scenario(),
+          newBooking = (await allocate(await reviewed(fresh))).body.data;
+        assert.equal(
+          (await list()).body.data.bookings[0].bookingId,
+          newBooking.bookingId,
+        );
+        assert.deepEqual(
+          (await list("?before=" + page.nextBefore)).body.data.bookings.map(
+            (b) => b.bookingId,
+          ),
+          second.bookings.map((b) => b.bookingId),
+        );
+      },
+    );
+    await t.test(
       "revoked actor cannot allocate, read, release or start payment",
       async () => {
         const s = await scenario(),
@@ -785,6 +959,8 @@ test(
         );
         for (const response of [
           await get(id),
+          await req("/customer/bookings", { session: owner }),
+          await req(`/customer/bookings/${id}`, { session: owner }),
           await release(id),
           await allocate(body),
           await start(id),

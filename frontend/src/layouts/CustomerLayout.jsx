@@ -47,6 +47,7 @@ export default function CustomerLayout() {
         )}
         {locked &&
         location.pathname !== "/checkout" &&
+        !["/bookings", "/reservations"].includes(location.pathname) &&
         !location.pathname.startsWith("/account/") ? (
           <Navigate to={`/checkout?${draft.query}`} replace />
         ) : (

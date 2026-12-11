@@ -46,7 +46,7 @@ export function safeReturnTo(value) {
     if (
       url.origin !== "https://rio.invalid" ||
       url.hash ||
-      !/^(?:\/|\/checkout|\/booking|\/reservations|\/films\/[1-9]\d*)$/.test(
+      !/^(?:\/|\/checkout|\/booking|\/reservations|\/bookings|\/films\/[1-9]\d*)$/.test(
         url.pathname,
       )
     )

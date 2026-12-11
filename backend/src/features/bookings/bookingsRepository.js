@@ -116,6 +116,28 @@ export function createBookingsRepository(pool) {
             ).rows[0];
             return Boolean(row);
           },
+          async readCustomerBookings(owner, before = null, id = null) {
+            // Bound booking rows before joining payment history; every path is owner-scoped.
+            const asOf = (
+              await client.query("SELECT clock_timestamp() AS as_of")
+            ).rows[0].as_of;
+            const rows = (
+              await client.query(
+                `WITH selected AS MATERIALIZED (
+              SELECT * FROM bookings WHERE user_id=$1
+                AND (customer_quote_snapshot IS NOT NULL OR purchase_quote_snapshot IS NOT NULL)
+                AND ($2::integer IS NULL OR id<$2) AND ($3::integer IS NULL OR id=$3)
+              ORDER BY id DESC LIMIT 21
+            ) SELECT b.*,p.id AS payment_id,p.state AS payment_state,p.provider_closed,p.provider_state
+              FROM selected b LEFT JOIN LATERAL (
+                SELECT id,state,provider_closed,provider_state FROM booking_payments
+                WHERE booking_id=b.id AND kind='customer' ORDER BY created_at DESC,id DESC LIMIT 1
+              ) p ON true ORDER BY b.id DESC`,
+                [owner, before, id],
+              )
+            ).rows;
+            return { rows, asOf };
+          },
           async listCustomerReservations(owner, before) {
             const asOf = (
               await client.query("SELECT clock_timestamp() AS as_of")

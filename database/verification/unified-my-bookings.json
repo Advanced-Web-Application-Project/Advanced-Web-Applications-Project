@@ -1,0 +1,56 @@
+{
+  "verifiedOn": "2026-12-11",
+  "scope": "Unified owner list/detail and signed-in immediate checkout",
+  "acceptanceComplete": false,
+  "automated": {
+    "backend": {
+      "command": "DATABASE_URL=<isolated-loopback-target> RIO_DATABASE_MODE=isolated-development npm run test:postgres",
+      "passed": 311,
+      "failed": 0,
+      "skipped": 0
+    },
+    "customer": {
+      "commands": [
+        "npm test",
+        "npm run lint",
+        "npm run format:check",
+        "npm run build"
+      ],
+      "unitAndTransportPassed": 33,
+      "componentPassed": 146,
+      "failed": 0
+    },
+    "sourceCopyMatched": true
+  },
+  "realLocalHttpWorkflow": {
+    "workflow": "Real loopback HTTP through built-app fixture gateway, Express and disposable PostgreSQL; no browser interaction",
+    "bookingId": 9,
+    "totalCents": 1800,
+    "exactHoldSeconds": 300,
+    "retryPreservedBookingAndDeadline": true,
+    "productionSpaPaths": ["/bookings", "/reservations"],
+    "logoutDeniedList": true,
+    "reauthenticationRecoveredSameOwnerReceipt": true,
+    "releaseRetainedExpiredHistory": true,
+    "providerPaymentStarted": false
+  },
+  "covered": [
+    "Mixed purchase/reservation pages, deterministic bounded cursors and refresh",
+    "Verified owner isolation, strict filters, same-email guest exclusion and revoked sessions",
+    "Read-only list/detail retains booking, ticket and payment history",
+    "Latest owner payment attempt recovery and refund presentation without automatic writes",
+    "Owned checkout quote/create, verified contact and category retention",
+    "Frozen account/guest request identity, unknown outcome retry, logout/account switching and session revalidation",
+    "Legacy reservation route and payment-return compatibility",
+    "Read-route navigation preserves mounted owned checkout attempt",
+    "Absolute purchase expiry equality and DST action flags",
+    "Guest and pay-later reservation regressions"
+  ],
+  "outstandingAcceptance": [
+    "Manual built-app browser purchase -> reload -> My bookings -> receipt workflow",
+    "Desktop/narrow visual checks and keyboard/focus workflow"
+  ],
+  "browserBlocker": "Local browser access unavailable for this chat; native Safari fallback failed with unknown or expired continuation. No browser workflow, screenshot or responsive visual pass claimed.",
+  "providerBoundary": "Existing Stripe provider responses are simulated in automated checks; no new external-provider session/refund or external inbox/deployment verification.",
+  "dataBoundary": "Only generated disposable databases used; no migration/dependency change or retained/shared database upgrade."
+}

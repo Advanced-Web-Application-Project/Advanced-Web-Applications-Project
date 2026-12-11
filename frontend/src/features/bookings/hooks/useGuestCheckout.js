@@ -1,3 +1,8 @@
+import {
+  getPurchaseQuote,
+  createPurchase,
+  releasePurchase,
+} from "../services/customerBookingService.js";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   getQuote,
@@ -7,7 +12,13 @@ import {
   definitiveFailure,
 } from "../services/checkoutService.js";
 
-export function useGuestCheckout(context, onBack, active = true) {
+export function useGuestCheckout(
+  context,
+  onBack,
+  active = true,
+  account = null,
+  model = null,
+) {
   const [items, setItems] = useState(() =>
     context.selected.map((p) => ({ seatId: p.id, category: "adult" })),
   );
@@ -26,17 +37,34 @@ export function useGuestCheckout(context, onBack, active = true) {
     screeningId: context.screening.id,
     items,
   });
-  const quoteKey = `${signature}:${quoteAttempt}`;
+  const purchase = state.attempt
+    ? Boolean(state.attempt.ownerId)
+    : account?.status === "authenticated";
+  const session = account?.session;
+  const ownsSession =
+    !purchase ||
+    (account?.status === "authenticated" &&
+      (!state.attempt || session.user.id === state.attempt.ownerId));
+  const checking = !state.attempt && account?.status === "checking";
+  const quoteKey = `${signature}:${quoteAttempt}:${purchase ? session?.user.id : "guest"}:${purchase ? session?.csrfToken : ""}`;
   const quote =
     quoteState?.key === quoteKey && quoteState.context === context
       ? quoteState
       : null;
   useEffect(() => {
-    if (!active || state.attempt) return;
+    if (!active || state.attempt || checking || !ownsSession) return;
     const controller = new AbortController();
-    getQuote(context, JSON.parse(signature).items, {
-      signal: controller.signal,
-    })
+    (purchase
+      ? getPurchaseQuote(
+          context,
+          JSON.parse(signature).items,
+          session,
+          controller.signal,
+        )
+      : getQuote(context, JSON.parse(signature).items, {
+          signal: controller.signal,
+        })
+    )
       .then((data) => {
         if (!controller.signal.aborted)
           saveQuote({
@@ -47,11 +75,28 @@ export function useGuestCheckout(context, onBack, active = true) {
           });
       })
       .catch((error) => {
+        if (
+          !controller.signal.aborted &&
+          purchase &&
+          [401, 403].includes(error.status)
+        )
+          model?.check();
         if (!controller.signal.aborted)
           saveQuote({ context, key: quoteKey, error: error.message });
       });
     return () => controller.abort();
-  }, [context, signature, quoteKey, active, state.attempt]);
+  }, [
+    context,
+    signature,
+    quoteKey,
+    active,
+    state.attempt,
+    checking,
+    ownsSession,
+    purchase,
+    session,
+    model,
+  ]);
   useEffect(() => {
     if (!state.hold) return;
     const timer = setInterval(() => setClock(performance.now()), 1000);
@@ -77,9 +122,10 @@ export function useGuestCheckout(context, onBack, active = true) {
 
   async function start(event) {
     event.preventDefault();
-    if (working.current) return;
+    if (working.current || !ownsSession || checking) return;
     if (
       !state.attempt &&
+      !purchase &&
       (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > 254)
     ) {
       setState({ ...state, error: "Enter a valid email address." });
@@ -91,20 +137,24 @@ export function useGuestCheckout(context, onBack, active = true) {
     try {
       attempt ??= {
         key: createPrivateKey(),
+        ownerId: purchase ? session.user.id : null,
         body: {
           screeningId: context.screening.id,
           seatId: items,
-          clientEmail: email.trim(),
+          ...(!purchase ? { clientEmail: email.trim() } : {}),
           expectedQuote: quote.data.quoteFingerprint,
         },
         quote: quote.data,
         quoteReceivedAt: quote.receivedAt,
       };
       setState({ phase: "creating", attempt, hold: null, error: "" });
-      const hold = await createHold(attempt);
+      const hold = attempt.ownerId
+        ? await createPurchase(attempt, session)
+        : await createHold(attempt);
       setClock(performance.now());
       setState({ phase: "held", attempt, hold, error: "" });
     } catch (error) {
+      if (purchase && [401, 403].includes(error.status)) model?.check();
       if (!attempt || definitiveFailure(error)) {
         setState({
           phase: "review",
@@ -126,21 +176,27 @@ export function useGuestCheckout(context, onBack, active = true) {
     }
   }
   async function cancel() {
-    if (working.current) return;
+    if (working.current || !ownsSession || checking) return;
     working.current = true;
     setState({ ...state, phase: "releasing", error: "" });
     try {
       let hold = state.hold;
       if (!hold && state.attempt) {
         try {
-          hold = await createHold(state.attempt);
+          hold = state.attempt.ownerId
+            ? await createPurchase(state.attempt, session)
+            : await createHold(state.attempt);
         } catch (error) {
           if (!definitiveFailure(error)) throw error;
         }
       }
-      if (hold) await releaseHold(hold);
+      if (hold) {
+        if (state.attempt?.ownerId) await releasePurchase(hold, session);
+        else await releaseHold(hold);
+      }
       onBack();
-    } catch {
+    } catch (error) {
+      if (purchase && [401, 403].includes(error.status)) model?.check();
       setState({
         ...state,
         error:
@@ -151,6 +207,11 @@ export function useGuestCheckout(context, onBack, active = true) {
     }
   }
   return {
+    purchase,
+    ownsSession,
+    checking,
+    session,
+    model,
     items,
     email,
     setEmail,

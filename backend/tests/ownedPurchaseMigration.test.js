@@ -221,6 +221,19 @@ test(
             .status,
           "expired",
         );
+        const unified = await bookings.readCustomerBooking(
+          String(hold.bookingId),
+          actor,
+        );
+        assert.equal(unified.status, "expired");
+        assert.equal(unified.canPay, false);
+        assert.equal(unified.canRelease, false);
+        assert.equal(
+          (await bookings.listCustomerBookings({}, actor)).bookings.find(
+            (b) => b.bookingId === hold.bookingId,
+          ).status,
+          "expired",
+        );
         await assert.rejects(
           bookings.createCustomerPurchase(request, k, actor),
           { code: "HOLD_NOT_ACTIVE" },

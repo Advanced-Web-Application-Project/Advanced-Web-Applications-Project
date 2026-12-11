@@ -8,19 +8,25 @@ export function reservationRequest(path, session, options = {}) {
     headers: { "X-CSRF-Token": session.csrfToken, ...options.headers },
   });
 }
-export function readReservation(data, items, quote) {
+export function readReservation(
+  data,
+  items,
+  quote,
+  { purchase = false, quoteOnly = false } = {},
+) {
   if (
     !data ||
     data.currency !== "EUR" ||
     typeof data.filmTitle !== "string" ||
     typeof data.cityName !== "string" ||
     !Number.isFinite(Date.parse(data.screeningTime)) ||
-    Date.parse(data.expiresAt) >= Date.parse(data.screeningTime) ||
-    !Number.isFinite(Date.parse(data.expiresAt)) ||
+    (!purchase &&
+      Date.parse(data.expiresAt) >= Date.parse(data.screeningTime)) ||
+    (!quoteOnly && !Number.isFinite(Date.parse(data.expiresAt))) ||
     !Number.isFinite(Date.parse(data.asOf)) ||
     !Array.isArray(data.tickets) ||
     !data.tickets.length ||
-    data.tickets.length > 5 ||
+    data.tickets.length > (purchase ? 210 : 5) ||
     new Set(data.tickets.map((t) => t?.seatId)).size !== data.tickets.length ||
     !data.tickets.every(
       (t) =>
@@ -52,14 +58,18 @@ export function readReservation(data, items, quote) {
     );
   return data;
 }
-export function readReceipt(data, reference, items, quote) {
-  readReservation(data, items, quote);
+export function readReceipt(data, reference, items, quote, options = {}) {
+  readReservation(data, items, quote, options);
   if (
     typeof data.contactEmail !== "string" ||
     !Number.isInteger(data.bookingId) ||
     data.bookingId <= 0 ||
     (reference && data.bookingId !== Number(reference)) ||
-    !["reserved", "expired", "paid"].includes(data.status) ||
+    !(
+      options.purchase
+        ? ["hold", "expired", "paid"]
+        : ["reserved", "expired", "paid"]
+    ).includes(data.status) ||
     data.paymentStatus !== (data.status === "paid" ? "paid" : "unpaid")
   )
     throw new ApiError(

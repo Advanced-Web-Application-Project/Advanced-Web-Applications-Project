@@ -75,6 +75,16 @@ export function registerBookingRoutes(app, pool, staffAuth, customerAuth) {
     customerAuth.requireCsrf,
     controller.purchaseRelease,
   );
+  app.get(
+    "/api/customer/bookings",
+    ...customerAuth.requireSession,
+    controller.bookingsList,
+  );
+  app.get(
+    "/api/customer/bookings/:id",
+    ...customerAuth.requireSession,
+    controller.bookingRead,
+  );
   app.get("/api/bookings", ...staffAuth.requireSession, controller.list);
   app.post("/api/bookings/quote", controller.quote);
   app.post("/api/bookings", controller.create);

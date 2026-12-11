@@ -1,5 +1,8 @@
 # My reservations — #127
 
+> Current UI: [My bookings](MY-BOOKINGS.md) now combines supported reservations and owned purchases. This guide retains the reservation-only API and historical verification scope.
+
+
 Current extension: [reservation payment (#132)](CUSTOMER-PAYMENTS.md) now connects
 active owner receipts to shared Stripe sandbox settlement. Earlier unpaid/list-only
 milestone descriptions below are historical scope; creation rules and stored
