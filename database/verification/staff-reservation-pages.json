@@ -1,0 +1,129 @@
+{
+  "verifiedOn": "2026-12-11",
+  "scope": "Local four-step staff assisted reservation UI and safe draft/return recovery",
+  "sourceBase": "72fafd1b1229e9c09ed2cb8ed61bdd53b88616bb",
+  "acceptanceComplete": true,
+  "automated": {
+    "unitTransport": 56,
+    "components": 112,
+    "failed": 0,
+    "lint": true,
+    "formatCheck": true,
+    "build": true,
+    "environment": "Byte-identical staff source/tests, unchanged offline lock install, Node22.14.0"
+  },
+  "browser": {
+    "verifiedOn": "2026-12-11",
+    "method": "Production staff React -> actual unchanged Express -> generated disposable PostgreSQL18",
+    "checks": [
+      {
+        "name": "Anonymous review deep link returns after sign-in but never allocates without draft",
+        "passed": true
+      },
+      {
+        "name": "Explicit keyboard selection transitions from map to contact/categories without write",
+        "passed": true
+      },
+      {
+        "name": "Desktop details has no document overflow",
+        "passed": true,
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "name": "Review uses real EUR18 server quote and remains unallocated",
+        "passed": true
+      },
+      {
+        "name": "Browser Back preserves details and requires a fresh explicit quote",
+        "passed": true
+      },
+      {
+        "name": "390px review has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "390px confirmation has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "One explicit confirmation persists an unpaid reservation",
+        "passed": true,
+        "bookingId": 9
+      },
+      {
+        "name": "SQL confirms original showtime-minus-two-hours deadline and staff actor",
+        "passed": true
+      },
+      {
+        "name": "Reload cannot replay allocation; Bookings recovers the same stored record",
+        "passed": true
+      },
+      {
+        "name": "390px200-seat selection keeps overflow inside map",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "390px details has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Deliberately lost committed response produces recoverable frozen request",
+        "passed": true,
+        "bookingId": 10
+      },
+      {
+        "name": "Leaving, returning and same-actor session recovery never replay an uncertain write",
+        "passed": true
+      },
+      {
+        "name": "Explicit retry sends the identical request/key and returns one booking with unchanged deadline",
+        "passed": true
+      },
+      {
+        "name": "Confirmed receipt returns to filtered Bookings with stored contact/tickets",
+        "passed": true
+      },
+      {
+        "name": "Wrong-city reservation route fails without exposing another draft/contact",
+        "passed": true
+      },
+      {
+        "name": "No browser page errors",
+        "passed": true
+      }
+    ],
+    "fault": {
+      "droppedCommittedResponses": 1,
+      "matchedRetries": 1
+    },
+    "screenshotsOrVideo": false,
+    "boundaries": [
+      "Actual unpaid reservations; no payment/provider call",
+      "Fixture paid records are synthetic allocation protection",
+      "No retained/shared or deployed changes"
+    ]
+  },
+  "regressions": [
+    "Confirmed result takes priority over retained attempt identity, avoiding a confirmation/review redirect loop",
+    "Back to selection/details invalidates prior quote and cancels in-flight quote safely",
+    "Late quote completion cannot navigate away from the current page"
+  ],
+  "harnessCorrections": [
+    "Read actual staff_expires_at/staff_actor_user_id/guest_email columns",
+    "Wait for completed cashier sign-in before navigating to the next city"
+  ],
+  "boundaries": [
+    "No backend/schema/dependency or retained/shared changes",
+    "Real unpaid reservations only; no provider payment",
+    "Hosted verification and unfinished product acceptance remain separate"
+  ]
+}

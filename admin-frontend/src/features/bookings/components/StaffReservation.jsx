@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useLayoutEffect } from "react";
 import { Link } from "react-router";
 import { useReservation } from "../hooks/useReservation.js";
 import ReservationSeatMap from "./ReservationSeatMap.jsx";
@@ -9,12 +9,31 @@ import {
 import { formatScreeningTime } from "../../screenings/services/screeningList.js";
 import { formatStoredTotal } from "../services/staffBookings.js";
 import { placeName } from "../services/staffReservation.js";
-export default function StaffReservation({ data, origin, onRefresh }) {
+export default function StaffReservation({
+  data,
+  origin,
+  onRefresh,
+  step = "selection",
+  onStep = () => {},
+  onClose = () => {},
+  onComplete,
+}) {
   const { reservation, draft } = useReservation(),
     id = useId(),
     heading = useRef(null),
     emailField = useRef(null);
   const current = draft?.screeningId === data.screening.id ? draft : null;
+  const lifecycle = useRef(null);
+  useLayoutEffect(() => {
+    const token = {};
+    lifecycle.current = token;
+    return () => {
+      lifecycle.current = null;
+    };
+  }, [step]);
+  const close = () => {
+    if (reservation.close()) onClose();
+  };
   useEffect(() => {
     if (current) reservation.refreshContext(data);
   }, [data, reservation, current]);
@@ -70,7 +89,7 @@ export default function StaffReservation({ data, origin, onRefresh }) {
         </p>
         <div className="reservation-actions">
           <button onClick={onRefresh}>Refresh availability</button>
-          <button className="secondary" onClick={() => reservation.close()}>
+          <button className="secondary" onClick={close}>
             Cancel selection
           </button>
         </div>
@@ -108,11 +127,13 @@ export default function StaffReservation({ data, origin, onRefresh }) {
       <h2 tabIndex={-1} ref={heading}>
         {current.result
           ? `Reservation ${current.result.bookingId}`
-          : current.phase === "review"
-            ? "Review reservation"
-            : locked
-              ? "Recover reservation"
-              : "Reserve places"}
+          : locked
+            ? "Original reservation request"
+            : step === "review"
+              ? "Reservation summary"
+              : step === "details"
+                ? "Contact and ticket categories"
+                : "Available places"}
       </h2>
       {current.result ? (
         <p role="status">
@@ -124,7 +145,7 @@ export default function StaffReservation({ data, origin, onRefresh }) {
           reviewing places does not reserve them.
         </p>
       )}
-      {!locked && current.phase !== "review" && (
+      {!locked && current.phase !== "review" && step === "selection" && (
         <>
           <div className="list-toolbar">
             <p className="hint">
@@ -162,11 +183,33 @@ export default function StaffReservation({ data, origin, onRefresh }) {
               ? selected.map(placeName).join(", ")
               : "No places selected."}
           </p>
+          <div className="reservation-actions">
+            <button
+              disabled={busy || !selected.length}
+              onClick={() => onStep("details")}
+            >
+              Continue to details
+            </button>
+            <button className="secondary" disabled={busy} onClick={close}>
+              Cancel selection
+            </button>
+          </div>
+        </>
+      )}
+      {!locked && current.phase !== "review" && step === "details" && (
+        <>
+          <p>{selected.map(placeName).join(", ")}</p>
           <form
             noValidate
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              reservation.review();
+              const token = lifecycle.current;
+              await reservation.review();
+              if (
+                lifecycle.current === token &&
+                reservation.getSnapshot()?.phase === "review"
+              )
+                onStep("review");
             }}
           >
             <fieldset disabled={busy} className="checkout-fields">
@@ -226,15 +269,22 @@ export default function StaffReservation({ data, origin, onRefresh }) {
                 type="button"
                 className="secondary"
                 disabled={busy}
-                onClick={() => reservation.close()}
+                onClick={close}
               >
                 Cancel selection
               </button>
             </div>
           </form>
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() => onStep("selection")}
+          >
+            Edit places
+          </button>
         </>
       )}
-      {q && (
+      {q && ["review", "confirmation"].includes(step) && (
         <div className="reservation-review selection-summary">
           <dl>
             {[
@@ -284,20 +334,35 @@ export default function StaffReservation({ data, origin, onRefresh }) {
       {current.phase === "creating" && (
         <p role="status">Confirming reservation… Keep this tab open.</p>
       )}
-      {current.phase === "review" && (
+      {current.phase === "review" && step === "review" && (
         <div className="reservation-actions">
           <button onClick={() => reservation.confirm()}>
             Confirm unpaid reservation
           </button>
-          <button className="secondary" onClick={() => reservation.update({})}>
+          <button
+            className="secondary"
+            onClick={() => {
+              reservation.update({});
+              onStep("selection");
+            }}
+          >
             Edit selection
           </button>
-          <button className="secondary" onClick={() => reservation.close()}>
+          <button
+            className="secondary"
+            onClick={() => {
+              reservation.update({});
+              onStep("details");
+            }}
+          >
+            Edit details
+          </button>
+          <button className="secondary" onClick={close}>
             Cancel selection
           </button>
         </div>
       )}
-      {current.phase === "uncertain" && (
+      {current.phase === "uncertain" && step === "review" && (
         <div className="reservation-actions">
           <button onClick={() => reservation.confirm()}>
             Retry same reservation request
@@ -310,14 +375,16 @@ export default function StaffReservation({ data, origin, onRefresh }) {
           </button>
         </div>
       )}
-      {current.result && (
+      {current.result && step === "confirmation" && (
         <button
           onClick={() => {
-            reservation.close();
-            onRefresh();
+            if (reservation.close()) {
+              if (onComplete) onComplete();
+              else onRefresh();
+            }
           }}
         >
-          Back to occupancy and bookings
+          View screening bookings
         </button>
       )}
     </section>

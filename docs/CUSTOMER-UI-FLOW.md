@@ -260,3 +260,12 @@ Seats/Bookings views and assisted-reservation restructuring remain follow-on wor
 Seats and Bookings are now separate screening-detail routes with preserved
 filters, protected reads and keyboard navigation. See [local acceptance](STAFF-SCREENING-VIEWS.md).
 Dedicated assisted-reservation pages remain the next slice.
+
+## Staff page restructuring completed locally
+
+Dedicated assisted-reservation selection -> contact/categories -> review ->
+confirmation now follows the implemented screening and film editors and separate
+Seats/Bookings views. [Reservation page acceptance](STAFF-RESERVATION-PAGES.md)
+records actual local unpaid bookings, unknown-response recovery, reload, keyboard
+and narrow layouts. This completes the approved local staff page-flow slices;
+it does not certify external providers, whole product issues or hosted deployment.

@@ -122,3 +122,9 @@ behavior](../docs/STAFF-FILM-PAGES.md). Existing film/media APIs remain unchange
 
 Screening detail now separates Seats and Bookings at `/screenings/:screeningId`
 and `/screenings/:screeningId/bookings`. See [navigation, privacy and evidence](../docs/STAFF-SCREENING-VIEWS.md).
+
+## Assisted reservation pages
+
+Seats links into dedicated selection, contact/categories, review and confirmation
+pages. See [draft/session and unknown-outcome recovery](../docs/STAFF-RESERVATION-PAGES.md).
+Opening, navigating or reloading a step never allocates places.

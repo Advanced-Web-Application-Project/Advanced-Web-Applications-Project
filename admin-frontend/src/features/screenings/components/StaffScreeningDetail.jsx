@@ -1,5 +1,8 @@
 import { useSession } from "../../session/hooks/useSession.js";
-import StaffReservation from "../../bookings/components/StaffReservation.jsx";
+import {
+  reservationPath,
+  reservationResumePath,
+} from "../../bookings/services/reservationNavigation.js";
 import { useReservation } from "../../bookings/hooks/useReservation.js";
 import StaffBookings from "../../bookings/components/StaffBookings.jsx";
 import { useCallback } from "react";
@@ -13,8 +16,8 @@ export default function StaffScreeningDetail({ view = "seats" }) {
   const { screeningId } = useParams(),
     location = useLocation();
   const { session } = useSession();
-  const { draft } = useReservation();
-  const reserving = draft?.screeningId === Number(screeningId);
+  const { draft, reservation } = useReservation();
+  const pending = Boolean(draft?.attempt && !draft.result);
   const validate = useCallback(
     (data) => validateScreeningDetail(data, Number(screeningId)),
     [screeningId],
@@ -23,7 +26,7 @@ export default function StaffScreeningDetail({ view = "seats" }) {
     `/staff/screenings/${encodeURIComponent(screeningId)}`,
     validate,
     ".occupancy-map, .staff-bookings, .staff-reservation, .screening-create",
-    reserving,
+    false,
   );
   return (
     <section aria-label="Screening occupancy">
@@ -102,7 +105,7 @@ export default function StaffScreeningDetail({ view = "seats" }) {
             </Link>
           </nav>
           {view === "seats" &&
-            !reserving &&
+            !pending &&
             session.user.role === "administrator" && (
               <Link
                 className="button-link"
@@ -120,12 +123,49 @@ export default function StaffScreeningDetail({ view = "seats" }) {
             />
           ) : (
             <>
-              <StaffReservation
-                data={data}
-                origin={safeReturnPath(location.pathname + location.search)}
-                onRefresh={refresh}
-              />
-              {reserving ? null : data.availability.inventory_complete ? (
+              {data.availability.inventory_complete ? (
+                <div className="reservation-start">
+                  <Link
+                    className="button-link"
+                    to={
+                      pending
+                        ? reservationResumePath(draft)
+                        : draft?.screeningId === Number(screeningId)
+                          ? reservationResumePath(draft)
+                          : reservationPath(
+                              screeningId,
+                              "selection",
+                              location.search,
+                            )
+                    }
+                    onClick={() => {
+                      if (
+                        !pending &&
+                        draft?.screeningId !== Number(screeningId)
+                      )
+                        reservation.start(
+                          data,
+                          reservationPath(
+                            screeningId,
+                            "selection",
+                            location.search,
+                          ),
+                        );
+                    }}
+                  >
+                    {pending
+                      ? "Recover reservation request"
+                      : draft?.screeningId === Number(screeningId)
+                        ? "Resume reservation"
+                        : "Reserve places"}
+                  </Link>
+                  <p className="hint">
+                    Unpaid reservations:1–5 places, at least three hours before
+                    showtime.
+                  </p>
+                </div>
+              ) : null}
+              {data.availability.inventory_complete ? (
                 <OccupancyMap places={data.places} />
               ) : (
                 <p role="alert" className="error">

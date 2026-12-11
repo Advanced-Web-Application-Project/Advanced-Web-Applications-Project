@@ -1,3 +1,7 @@
+import {
+  inReservationWorkspace,
+  reservationResumePath,
+} from "../services/reservationNavigation.js";
 import { Link, useLocation } from "react-router";
 import { useReservation } from "../hooks/useReservation.js";
 export default function ReservationRecoveryNotice() {
@@ -6,7 +10,7 @@ export default function ReservationRecoveryNotice() {
   if (
     !draft?.attempt ||
     draft.result ||
-    location.pathname === draft.origin.split("?")[0]
+    inReservationWorkspace(location.pathname, draft)
   )
     return null;
   return (
@@ -15,7 +19,7 @@ export default function ReservationRecoveryNotice() {
         A reservation request is unresolved. Return to it before starting
         another reservation.
       </p>
-      <Link className="button-link" to={draft.origin}>
+      <Link className="button-link" to={reservationResumePath(draft)}>
         Recover reservation request
       </Link>
     </aside>

@@ -181,3 +181,10 @@ session required sign-in, and explicit retry recovered the original booking.
 The gateway verified the same body/private key without logging either; SQL
 verified unchanged ticket IDs, charges, actor and deadline. This is local fault
 injection, not a provider failure, deployed result or persistent draft recovery.
+
+## Current dedicated page composition
+
+The reservation feature now renders through [four focused pages](STAFF-RESERVATION-PAGES.md),
+with Seats linking into selection rather than embedding the full form. The API,
+quote, idempotency, exact deadline and actor/city contracts above remain unchanged.
+Route URLs do not restore private drafts or authorize automatic writes.

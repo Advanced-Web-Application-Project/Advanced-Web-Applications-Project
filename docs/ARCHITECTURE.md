@@ -415,3 +415,12 @@ The same protected screening detail composition supplies route-separated Seats
 and Bookings views. Only Bookings mounts the existing booking-history reader;
 Seats retains the map/reservation entry. Backend contracts and business rules are
 unchanged. See [page boundaries and local evidence](STAFF-SCREENING-VIEWS.md).
+
+## Staff reservation page workspace
+
+StaffReservationPage uses one route workspace for `/screenings/:id/reserve/*`
+steps. The bookings feature composes selection, details, server review and
+confirmation with its existing memory-only reservation model. Empty updates now
+allow explicit Back to cancel a pending quote without changing its input; frozen
+allocation attempts cannot be edited or automatically retried. No booking rules
+are duplicated into pages. See [state and local evidence](STAFF-RESERVATION-PAGES.md).

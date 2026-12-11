@@ -1,3 +1,4 @@
+import StaffReservationPage from "../pages/StaffReservationPage.jsx";
 import FilmEditorPage from "../pages/FilmEditorPage.jsx";
 import ScreeningEditorPage from "../pages/ScreeningEditorPage.jsx";
 import ScreeningDetailPage from "../pages/ScreeningDetailPage.jsx";
@@ -126,6 +127,10 @@ export default function StaffRoutes() {
             <Route
               path="screenings/:screeningId/bookings"
               element={<ScreeningDetailPage view="bookings" />}
+            />
+            <Route
+              path="screenings/:screeningId/reserve/*"
+              element={<StaffReservationPage />}
             />
             <Route path="prices" element={<PricesPage />} />
             <Route path="films" element={<FilmsPage />} />
