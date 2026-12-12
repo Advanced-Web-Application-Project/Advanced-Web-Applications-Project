@@ -12,6 +12,7 @@ import signal
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 REPOSITORY = "Advanced-Web-Application-Project/Advanced-Web-Applications-Project"
@@ -45,7 +46,15 @@ class Api:
         self.opener = urllib.request.build_opener(NoRedirect())
 
     def call(self, path, method="GET", body=None):
-        if not path.startswith("/") or ".." in path or path.startswith("//"):
+        if (not path.startswith("/") or path.startswith("//")
+                or "\\" in path or any(ord(char) < 32 for char in path)):
+            raise Stop("Unexpected API path")
+        parsed = urllib.parse.urlsplit(path)
+        decoded_path = urllib.parse.unquote(parsed.path)
+        # GitHub compare uses <base>...<head>. Only dot path segments are
+        # traversal; a substring check incorrectly rejects valid commit ranges.
+        if (parsed.fragment or decoded_path.startswith("//") or "\\" in decoded_path
+                or any(segment in [".", ".."] for segment in decoded_path.split("/"))):
             raise Stop("Unexpected API path")
         headers = {"Authorization": "Bearer " + self.token, "Accept": "application/json"}
         if body is not None:
