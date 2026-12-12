@@ -1,6 +1,7 @@
 """Exercise artifact HTTP checks through a real ephemeral local server."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
+from unittest.mock import patch
 import threading
 import unittest
 import sys
@@ -25,6 +26,9 @@ class Handler(BaseHTTPRequestHandler):
             status = 404
         elif self.path.endswith('/session'):
             status = 401
+        elif self.path == '/api/cities':
+            status = 404 if self.broken != 'cities' else 500
+            body = b'{"success":false,"error":"No cities found"}'
         elif self.path.startswith('/api/'):
             body = b'{"success":true,"data":[]}'
             if self.broken == 'proxy':
@@ -53,11 +57,24 @@ class ArtifactHttpChecks(unittest.TestCase):
         self.server.server_close()
 
     def test_hashes_actual_served_asset_and_checks_deep_link_proxy_and_session(self):
-        result = artifacts.frontend_check('frontend', self.server.server_port)
-        self.assertEqual(result, {'/assets/app.js': hashlib.sha256(b'console.log("fixture");').hexdigest()})
+        for name in ['frontend', 'admin-frontend']:
+            with self.subTest(application=name):
+                result = artifacts.frontend_check(name, self.server.server_port)
+                self.assertEqual(result, {'/assets/app.js': hashlib.sha256(b'console.log("fixture");').hexdigest()})
+
+    def test_readiness_works_with_migrated_empty_database_city_404(self):
+        with patch.object(artifacts.time, 'sleep'):
+            artifacts.wait_http(self.server.server_port, artifacts.LOCAL_ORIGINS['frontend'])
+        self.assertEqual(artifacts.get('/api/cities', artifacts.LOCAL_ORIGINS['frontend'], self.server.server_port, expected=404)[0],
+                         b'{"success":false,"error":"No cities found"}')
+
+    def test_html_response_cannot_report_backend_ready(self):
+        Handler.broken = 'proxy'
+        with patch.object(artifacts.time, 'sleep'), self.assertRaises(Stop):
+            artifacts.wait_http(self.server.server_port, artifacts.LOCAL_ORIGINS['frontend'])
 
     def test_missing_asset_cache_policy_and_html_api_fallback_fail_closed(self):
-        for fault in ['asset', 'cache', 'proxy']:
+        for fault in ['asset', 'cache', 'proxy', 'cities']:
             with self.subTest(fault=fault):
                 Handler.broken = fault
                 with self.assertRaises((Stop, ValueError)):

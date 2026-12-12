@@ -30,7 +30,11 @@ and [deployment](DEPLOYMENT.md).
    startup, no-store HTML, built assets, deep-link fallback, missing asset 404,
    same-origin API JSON and anonymous sessions returning 401. Only the customer image has
    the current explicit bare `/api` 404 contract. Hash the served HTML/assets into
-   an artifact receipt. SMTP and Stripe are disabled inside these containers.
+   an artifact receipt. The migrated runner database has no city fixtures: readiness
+   uses the film-list endpoint, which supports an empty list; both nginx proxies
+   must preserve the expected city-list JSON 404. Hosted checks still require the
+   configured live cities to return 200. SMTP and Stripe are disabled inside these
+   containers.
 6. In `deploy` mode, recheck current main, baseline, exact tested build provenance
    and the receipt before patching. Promote backend, customer, staff in order.
    Each JSON patch tests UID, resourceVersion and previous image and changes only
