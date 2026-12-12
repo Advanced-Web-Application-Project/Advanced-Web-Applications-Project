@@ -75,8 +75,11 @@ export async function createStaffMvpFixture({
         await pool?.end();
       } finally {
         try {
-          if (created)
-            await admin.query(`DROP DATABASE ${database} WITH (FORCE)`);
+          // Pool shutdown can resolve before PostgreSQL observes the last socket
+          // closing. A normal drop waits for that disconnect; FORCE can instead
+          // deliver an uncaught 57P01 to a client still finishing shutdown.
+          // If a connection genuinely leaks, fail cleanup rather than kill it.
+          if (created) await admin.query(`DROP DATABASE ${database}`);
         } finally {
           await admin.end();
           if (ownedMedia)

@@ -33,3 +33,6 @@ k8s/buildconfig-docker-build.yaml
 
 # Frontend component-test artifacts
 .vitest/
+
+# Python release and deployment checks
+__pycache__/

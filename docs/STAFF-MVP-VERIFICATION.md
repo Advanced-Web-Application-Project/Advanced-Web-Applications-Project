@@ -73,6 +73,13 @@ database, remove its temporary media and private access file, and save sanitized
 failure cannot guarantee cleanup; inspect the exact generated database name
 before removing an abandoned fixture. Never reset the source database.
 
+Fixture disposal closes the HTTP runtime and database pools before using a normal
+`DROP DATABASE`. It allows closing connections to disconnect naturally; it does
+not use `WITH (FORCE)`, which can send an unexpected PostgreSQL `57P01` to a
+client still finishing shutdown. A genuinely leaked connection must fail cleanup
+visibly rather than be forcibly terminated. The database regression suite covers
+this ordering with a real connection that closes shortly after disposal starts.
+
 ## Browser procedure
 
 1. Sign in as the generated administrator. Create a synthetic film, then select

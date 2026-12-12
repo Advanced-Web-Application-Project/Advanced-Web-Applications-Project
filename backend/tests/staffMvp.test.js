@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
+import { createClient } from "../scripts/database/connection.js";
 import {
   createStaffMvpFixture,
   validateMvpTestSource,
@@ -98,5 +99,42 @@ test(
         JSON.stringify(report, null, 2) + "\n",
         { mode: 0o600 },
       );
+  },
+);
+
+test(
+  "fixture disposal waits for a closing database connection without terminating it",
+  { skip: !process.env.TEST_DATABASE_URL, timeout: 60000 },
+  async () => {
+    const fixture = await createStaffMvpFixture({
+      databaseUrl: process.env.TEST_DATABASE_URL,
+      mode: "isolated-development",
+      staffOrigin: "http://127.0.0.1:5174",
+      customerOrigin: "http://127.0.0.1:5173",
+    });
+    const observer = createClient(fixture.databaseUrl),
+      errors = [];
+    // Observe the server's real behavior rather than letting an unexpected idle
+    // connection error escape as an uncaughtException in the test runner.
+    observer.on("error", (error) => errors.push(error.code));
+    let closeTimer, closing;
+    try {
+      await observer.connect();
+      // A pool can resolve end() before PostgreSQL sees its last socket close.
+      // Hold a connection briefly to reproduce that ordering deterministically.
+      closeTimer = setTimeout(() => {
+        closing = observer.end();
+      }, 1000);
+      await fixture.dispose();
+      assert.deepEqual(
+        errors,
+        [],
+        "Cleanup must not terminate other connections",
+      );
+    } finally {
+      clearTimeout(closeTimer);
+      await (closing ?? observer.end());
+      await fixture.dispose();
+    }
   },
 );
