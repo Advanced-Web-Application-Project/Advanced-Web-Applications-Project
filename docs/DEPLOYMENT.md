@@ -25,6 +25,13 @@ Read [staff/runtime/proxy configuration](STAFF-DEPLOYMENT-HANDOFF.md),
 #59/#98 retain their media/hosted acceptance. A merged PR or closed task is not
 proof of live cookie, database, provider or rollback behavior.
 
+## CI and release preparation
+
+[CI checks and release gates](RELEASE-GATES.md) describes the PR/main checks,
+disposable PostgreSQL 18 job, read-only selected-patch preparation and reviewed
+build/promotion/rollback procedure. This source milestone does not configure
+GitHub branch protection, credentials, webhooks or automatic live deployment.
+
 ## Source image and build contract
 
 | App      | BuildConfig / source directory        | ImageStreamTag       | Deployment/container            |

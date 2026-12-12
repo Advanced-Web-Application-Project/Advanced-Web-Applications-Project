@@ -1,0 +1,119 @@
+name: RIO CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rio-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (${{ matrix.app }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [frontend, admin-frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    env:
+      CI: "true"
+      VITE_API_BASE_URL: /api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  backend:
+    name: Backend (PostgreSQL 18)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CI: "true"
+      TZ: Europe/Helsinki
+      DOTENV_CONFIG_PATH: /dev/null
+      RIO_DATABASE_MODE: isolated-development
+      DATABASE_URL: postgresql://rio_ci@127.0.0.1:55439/rio_test_ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # Native loopback PostgreSQL preserves assertConnectedLocalTarget. A Docker
+      # service published on localhost still reports a non-loopback server address.
+      - name: Install PostgreSQL 18 from the signed PGDG repository
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error --location \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            --output /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | \
+            awk -F: '$1 == "fpr" { print $10 }' | \
+            grep -Fx B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+          echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | \
+            sudo tee /etc/apt/sources.list.d/rio-pgdg.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends postgresql-18
+      - name: Start disposable loopback database
+        run: |
+          /usr/lib/postgresql/18/bin/initdb \
+            -D "$RUNNER_TEMP/rio-ci-postgres" --username=rio_ci \
+            --auth-local=trust --auth-host=trust --no-locale --encoding=UTF8
+          /usr/lib/postgresql/18/bin/pg_ctl \
+            -D "$RUNNER_TEMP/rio-ci-postgres" -l "$RUNNER_TEMP/rio-ci-postgres.log" \
+            -o "-h 127.0.0.1 -p 55439 -k $RUNNER_TEMP" -w start
+          /usr/lib/postgresql/18/bin/createdb \
+            -h 127.0.0.1 -p 55439 -U rio_ci rio_test_ci
+      # Includes the ordinary tests and every database suite, serially. No real
+      # SMTP, Stripe, TMDB credentials or shared database are supplied to CI.
+      - run: npm run test:postgres
+      - name: Stop disposable database
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/rio-ci-postgres/postmaster.pid" ]; then
+            /usr/lib/postgresql/18/bin/pg_ctl \
+              -D "$RUNNER_TEMP/rio-ci-postgres" -m fast -w stop
+          fi
+
+  release-contracts:
+    name: Release contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r k8s/requirements-test.txt
+      - run: python -m unittest discover -s k8s/tests -v
+      - run: python -m unittest discover -s scripts/release/tests -v
