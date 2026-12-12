@@ -70,38 +70,15 @@ jobs:
       # Native loopback PostgreSQL preserves assertConnectedLocalTarget. A Docker
       # service published on localhost still reports a non-loopback server address.
       - name: Install PostgreSQL 18 from the signed PGDG repository
-        run: |
-          sudo install -d /usr/share/postgresql-common/pgdg
-          sudo curl --fail --silent --show-error --location \
-            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-            --output /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
-          gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | \
-            awk -F: '$1 == "fpr" { print $10 }' | \
-            grep -Fx B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
-          echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | \
-            sudo tee /etc/apt/sources.list.d/rio-pgdg.list > /dev/null
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends postgresql-18
+        run: bash ../scripts/ci/postgres.sh install
       - name: Start disposable loopback database
-        run: |
-          /usr/lib/postgresql/18/bin/initdb \
-            -D "$RUNNER_TEMP/rio-ci-postgres" --username=rio_ci \
-            --auth-local=trust --auth-host=trust --no-locale --encoding=UTF8
-          /usr/lib/postgresql/18/bin/pg_ctl \
-            -D "$RUNNER_TEMP/rio-ci-postgres" -l "$RUNNER_TEMP/rio-ci-postgres.log" \
-            -o "-h 127.0.0.1 -p 55439 -k $RUNNER_TEMP" -w start
-          /usr/lib/postgresql/18/bin/createdb \
-            -h 127.0.0.1 -p 55439 -U rio_ci rio_test_ci
+        run: bash ../scripts/ci/postgres.sh start
       # Includes the ordinary tests and every database suite, serially. No real
       # SMTP, Stripe, TMDB credentials or shared database are supplied to CI.
       - run: npm run test:postgres
       - name: Stop disposable database
         if: always()
-        run: |
-          if [ -f "$RUNNER_TEMP/rio-ci-postgres/postmaster.pid" ]; then
-            /usr/lib/postgresql/18/bin/pg_ctl \
-              -D "$RUNNER_TEMP/rio-ci-postgres" -m fast -w stop
-          fi
+        run: bash ../scripts/ci/postgres.sh stop
 
   release-contracts:
     name: Release contracts
@@ -117,3 +94,12 @@ jobs:
       - run: python -m pip install -r k8s/requirements-test.txt
       - run: python -m unittest discover -s k8s/tests -v
       - run: python -m unittest discover -s scripts/release/tests -v
+      - name: Validate workflow syntax with pinned actionlint
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/rio-actionlint.tar.gz"
+          printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$RUNNER_TEMP/rio-actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/rio-actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -shellcheck=""
+          bash -n scripts/ci/postgres.sh
