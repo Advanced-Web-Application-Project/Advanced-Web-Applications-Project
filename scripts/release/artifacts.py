@@ -58,10 +58,14 @@ def frontend_check(name, port=8080):
     request("/assets/rio-release-absent.js", expected=404)
     if name == "frontend":
         request("/api", expected=404)
-    for path in ["/api/cities", "/api/films"]:
-        data = json.loads(request(path)[0])
-        if data.get("success") is not True or not isinstance(data.get("data"), list):
-            raise Stop("Candidate proxy/API contract failed")
+    # The disposable database has migrations but no programme/location fixtures.
+    # RIO intentionally returns a JSON 404 for an empty city list.
+    cities = json.loads(request("/api/cities", expected=404)[0])
+    if cities != {"success": False, "error": "No cities found"}:
+        raise Stop("Candidate empty-city proxy contract failed")
+    films = json.loads(request("/api/films")[0])
+    if films.get("success") is not True or not isinstance(films.get("data"), list):
+        raise Stop("Candidate proxy/API contract failed")
     request("/api/" + ("customer" if name == "frontend" else "staff") + "/session", expected=401)
     return assets
 
@@ -69,10 +73,13 @@ def frontend_check(name, port=8080):
 def wait_http(port, origin):
     for _ in range(30):
         try:
-            get("/api/cities", origin, port=port)
-            return
-        except (Stop, urllib.error.URLError, TimeoutError):
-            time.sleep(1)
+            body, _ = get("/api/films", origin, port=port)
+            data = json.loads(body)
+            if data.get("success") is True and isinstance(data.get("data"), list):
+                return
+        except (Stop, urllib.error.URLError, TimeoutError, ValueError):
+            pass
+        time.sleep(1)
     raise Stop("Candidate container did not start")
 
 
@@ -85,6 +92,7 @@ def check(plan):
     try:
         for name, candidate in plan["apps"].items():
             image = candidate["pullImage"]
+            print("Checking exact candidate image: " + name, flush=True)
             docker("pull", image)
             metadata = json.loads(docker("image", "inspect", image))[0]
             provenance(metadata["Config"].get("Labels", {}), plan["sha"], name)
@@ -101,11 +109,13 @@ def check(plan):
         # Host networking is Linux-runner-only and reaches the ephemeral native DB.
         # No host mounts, Docker socket, Rahti token, SMTP or provider keys enter containers.
         docker("run", "--detach", "--name", names[0], "--network", "host", *flags, plan["apps"]["backend"]["pullImage"], env=env)
+        print("Checking candidate backend readiness", flush=True)
         wait_http(3000, LOCAL_ORIGINS["frontend"])
         for name in ["frontend", "admin-frontend"]:
             container = "rio-release-" + name
             docker("run", "--detach", "--name", container, "--network", "host", "--add-host", "backend:127.0.0.1", plan["apps"][name]["pullImage"])
             try:
+                print("Checking candidate frontend contracts: " + name, flush=True)
                 wait_http(8080, LOCAL_ORIGINS[name])
                 receipt["assets"][name] = frontend_check(name)
                 receipt["html"][name] = hashlib.sha256(get("/", LOCAL_ORIGINS[name])[0]).hexdigest()
@@ -126,5 +136,8 @@ if __name__ == "__main__":
         result = check(json.loads((args.directory / "plan.json").read_text()))
         save(args.directory / "artifact-receipt.json", result)
         print("Exact candidate containers passed disposable database/proxy/static checks")
-    except (Stop, OSError, ValueError, KeyError, subprocess.SubprocessError):
+    except Stop as error:
+        # Authored phase/path errors are safe; never print raw Docker logs/env.
+        raise SystemExit(str(error) + "; no promotion authorized") from None
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         raise SystemExit("Candidate artifact checks failed; no promotion authorized") from None
