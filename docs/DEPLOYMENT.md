@@ -31,6 +31,8 @@ proof of live cookie, database, provider or rollback behavior.
 disposable PostgreSQL 18 job, read-only selected-patch preparation and reviewed
 build/promotion/rollback procedure. This source milestone does not configure
 GitHub branch protection, credentials, webhooks or automatic live deployment.
+[Protected automatic releases](AUTOMATIC-RELEASE.md) describes the additional
+opt-in workflow and separately reviewed activation/credential lifecycle.
 
 ## Source image and build contract
 

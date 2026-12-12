@@ -127,17 +127,14 @@ For a later approved release:
    it requires a separate backup/reconciliation/approval procedure. No automatic
    database restore, credential rotation or network relaxation is permitted.
 
-## Later automation milestone
+## Protected automatic release implementation
 
-After CI has real successful runs and the live corrections/webhook ownership are
-reviewed, design a protected release job with narrowly scoped project access,
-release concurrency, exact-SHA/digest verification, schema compatibility gating,
-explicit approval where needed, smoke checks and compatible image rollback.
-Avoid a cluster-admin token or a personal long-lived login in GitHub. Choose the
-credential lifecycle and operator permissions before provisioning anything.
-Neither this document nor the CI workflow authorizes creating that access or
-activating automatic promotions. Existing staff promotion should be paused only
-as part of the separately approved selected-resource correction.
+[Automatic releases](AUTOMATIC-RELEASE.md) documents the source implementation,
+main-only exact-CI/digest gates, actual-container checks, contract baseline,
+image-only rollback, scoped identity and two-stage activation. It is disabled by
+repository switch and defaults to verification-only mode. Merging its source does
+not provision access or enable deployment. Actual GitHub environment/credential
+setup and first hosted verification need a separate concrete approval.
 
 References: [GitHub Node setup](https://github.com/actions/setup-node),
 [PostgreSQL Ubuntu repository](https://www.postgresql.org/download/linux/ubuntu/),

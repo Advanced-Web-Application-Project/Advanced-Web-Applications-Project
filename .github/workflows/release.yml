@@ -1,0 +1,104 @@
+name: RIO release
+
+on:
+  workflow_run:
+    workflows: [RIO CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ci_run_id:
+        description: Successful main-push RIO CI run to release (must still be current main)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+# Never cancel a deployment halfway through rollback. Superseded queued sources
+# are skipped again against current main immediately before promotion.
+concurrency:
+  group: rio-rahti-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Verify and release exact images
+    if: >-
+      vars.RIO_RELEASE_ENABLED == 'true' &&
+      github.repository == 'Advanced-Web-Application-Project/Advanced-Web-Applications-Project' &&
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    environment:
+      name: rahti-production
+      url: https://frontend-route-awap-rio.2.rahtiapp.fi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_MODE: ${{ vars.RIO_RELEASE_MODE || 'verify' }}
+      DOTENV_CONFIG_PATH: /dev/null
+      RIO_DATABASE_MODE: isolated-development
+      DATABASE_URL: postgresql://rio_ci@127.0.0.1:55439/rio_test_ci
+    steps:
+      - name: Set private runner paths
+        run: |
+          case "$RELEASE_MODE" in verify|deploy) ;; *) echo 'Invalid release mode' >&2; exit 1 ;; esac
+          echo "RELEASE_DIRECTORY=$RUNNER_TEMP/rio-release" >> "$GITHUB_ENV"
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/rio-release-docker" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Verify successful main CI and skip superseded source
+        id: source
+        run: python scripts/release/automatic.py source --directory "$RELEASE_DIRECTORY"
+      - name: Verify approved baseline and exact-source Rahti builds
+        if: steps.source.outputs.eligible == 'true'
+        env:
+          RAHTI_RELEASE_TOKEN: ${{ secrets.RAHTI_RELEASE_TOKEN }}
+        run: python scripts/release/automatic.py prepare --directory "$RELEASE_DIRECTORY"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.source.outputs.eligible == 'true'
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Prepare disposable artifact-test database
+        if: steps.source.outputs.eligible == 'true'
+        run: |
+          bash scripts/ci/postgres.sh install
+          bash scripts/ci/postgres.sh start
+          npm ci --ignore-scripts --prefix backend
+          npm run db:migrate:dev --prefix backend
+      - name: Pull-only registry login with dedicated release identity
+        if: steps.source.outputs.eligible == 'true'
+        env:
+          RAHTI_RELEASE_TOKEN: ${{ secrets.RAHTI_RELEASE_TOKEN }}
+        run: |
+          mkdir -m 700 -p "$DOCKER_CONFIG"
+          printf '%s' "$RAHTI_RELEASE_TOKEN" | docker login image-registry.apps.2.rahti.csc.fi --username unused --password-stdin
+      - name: Exercise the exact candidate images before promotion
+        if: steps.source.outputs.eligible == 'true'
+        run: python scripts/release/artifacts.py --directory "$RELEASE_DIRECTORY"
+      - name: Guarded image-only deployment, hosted smoke and rollback
+        if: steps.source.outputs.eligible == 'true' && env.RELEASE_MODE == 'deploy'
+        env:
+          RAHTI_RELEASE_TOKEN: ${{ secrets.RAHTI_RELEASE_TOKEN }}
+        run: python scripts/release/automatic.py deploy --directory "$RELEASE_DIRECTORY"
+      - name: Record verification-only result
+        if: steps.source.outputs.eligible == 'true' && env.RELEASE_MODE == 'verify'
+        run: echo 'Verification-only mode passed; no production image promotion was attempted.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove disposable test runtime and registry credentials
+        if: always()
+        run: |
+          bash scripts/ci/postgres.sh stop
+          docker rm --force rio-release-backend rio-release-frontend rio-release-admin-frontend > /dev/null 2>&1 || true
+          rm -rf -- "$DOCKER_CONFIG"
