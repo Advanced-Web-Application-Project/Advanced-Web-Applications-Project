@@ -133,5 +133,6 @@ The small guest-review/hold milestone is complete locally. **#29 remains open**
 for its Stripe/payment-orchestration handoff, alongside #41. Production pricing
 administration, authenticated account/staff/company paths, email delivery/tickets,
 payment/expiry reconciliation (#63), full-reload recovery, final frontend redesign
-and Rahti deployment remain deliberately deferred. No merge/commit is implied by
-passing local checks.
+and payment-provider delivery remain separate backlog work. The application
+deployment to Rahti was successful on 13 December 2026. No merge/commit is
+implied by passing local checks.

@@ -100,8 +100,9 @@ The implementation, focused real integration, browser creation/reload recovery,
 authorization/race cases, compatible guest/staff contracts and documentation
 criteria are covered above. The retained local database still needs an approved,
 backed-up 0017 upgrade before running the new backend there. The two inherited
-film failures prevent claiming the entire repository is green. No Rahti,
-external provider, production data or deployment behaviour was verified.
+film failures prevent claiming the entire repository is green. These local tests
+do not replace live provider or production-data verification; Rahti application
+deployment was reported successful on 13 December 2026.
 
 Payment/settlement, cancellation, full booking history, company/loyalty workflows
 and general UI polish remain deliberately deferred. Memory-only unknown retries

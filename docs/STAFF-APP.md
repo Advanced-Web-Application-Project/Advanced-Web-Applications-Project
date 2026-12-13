@@ -136,10 +136,10 @@ without fault injection into any retained database.
 | #97 no automatic mutation replay | Model test observes one submitted write across 401 and reauthentication; actual business write UIs remain their own features. |
 | #97 refresh/back/direct/return/mobile | Real browser checks passed; external return stayed on internal Screenings. |
 
-No Rahti deployment, actual TLS/ingress/browser third-party-cookie acceptance or
-external-provider verification is claimed. #35 remains linked with Refs pending
-its hosted criterion; #47/#67 own CI/runtime evidence. This foundation does not
-complete #15/#14 or the staff operational MVP.
+Rahti deployment was reported successful on 13 December 2026, including tests
+and rollback exercises. Live TLS/ingress/browser third-party-cookie behavior and
+external-provider delivery should remain separate operator evidence. This
+foundation does not complete the broader staff operational MVP.
 
 ## Approved retained-local setup follow-up — 24 November 2026
 

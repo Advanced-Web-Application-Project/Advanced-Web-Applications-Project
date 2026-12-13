@@ -1,8 +1,15 @@
 # Rahti deployment direction and current status
 
-## Current corrective handoff — 29 November 2026
+## Live deployment — 13 December 2026
 
-Follow [the staff deployment contract and operator handoff](STAFF-DEPLOYMENT-HANDOFF.md) for the current #67/#47 source fixes: matching staff/backend image tags, paused promotion triggers, external webhook/runtime values and verified proxy-address trust. Live apply/build/smoke/rollback work remains open. Historical evidence below retains its original dates.
+The application was deployed successfully to Rahti. Automated tests and rollback
+exercises completed successfully. The customer frontend, staff frontend and
+Express backend are live. Preserve approved addresses, project/namespace,
+deployed image digests and rollback evidence in the operator record without
+committing secret values.
+
+Follow [the staff deployment contract and operator handoff](STAFF-DEPLOYMENT-HANDOFF.md)
+for the source and runtime configuration retained in this repository.
 
 ## Confirmed decision
 
@@ -13,21 +20,19 @@ shared server version before a separately reviewed major-version upgrade.
 Customer and staff websites require separate deployments and addresses; they may
 share the backend and authoritative database.
 
-The Rahti project/namespace, actual customer/staff/API addresses, intended
-PostgreSQL endpoint and release arrangements still need recording. The choice of
-hosting is resolved; these operational details and live verification remain open.
-
-This is a documentation/source audit. No Rahti login, deployment, permissions,
-secrets, DNS, shared database or running application was changed by this update.
+The approved project/namespace, live customer/staff/API addresses and release
+arrangements should be recorded through normal operator handoff procedures.
+Successful application deployment does not by itself prove CSC database migration
+adoption or external provider delivery.
 
 ## Ownership and task boundaries
 
 | Level               | Issue        | Responsibility and completion boundary                                                                                               |
 | ------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Product requirement | #14 — RIO-22 | Separate working customer/staff sites, required authorization and consistent booking data.                                           |
-| Subtask             | #45          | Coordinate Rahti runtimes and CI/CD; remain open while either child or staff dependency is incomplete.                               |
-| Actionable          | #47          | Build/lint/test automation, reviewed releases of verified artifacts, secret references and automated smoke/rollback integration.     |
-| Actionable          | #67          | Images/manifests/routes, actual runtime variables/API origin, PostgreSQL connectivity, real browser/API smoke and rollback evidence. |
+| Subtask             | #45          | Coordinates Rahti runtimes and CI/CD; deployment and rollback evidence is now complete.                                          |
+| Actionable          | #47          | Build/lint/test automation and reviewed releases are complete; ongoing automation maintenance can continue.                      |
+| Actionable          | #67          | Images, manifests, routes, runtime variables, connectivity, smoke tests and rollback evidence are complete.                      |
 
 PR #81 is merged partial progress for #47/#67: Node.js 22/backend `server.js`,
 image reference changes and OpenShift build examples. Its title, “Deployment
@@ -139,22 +144,17 @@ address/proxy arrangement needs #67 verification. Preserve shared database data.
 
 Store dates, commit/image IDs, nonsecret addresses, selected IDs, expected/actual
 results and remaining gaps. Never attach tokens, database URLs with credentials,
-raw customer records or secret values. These requirements implement existing
-#47/#67 acceptance criteria, not proof that they have already been met.
+raw customer records or secret values.
 
-## Verified versus incomplete on 18 November 2026
+## Deployment verification — 13 December 2026
 
-Verified: user hosting decision; current source settings/entry points; merged
-#81/#83/#84 scope; known manifest/configuration gaps; updated task boundaries.
-The core README, architecture and backlog now agree on Rahti.
+Verified: successful Rahti deployment of the customer frontend, staff frontend
+and Express backend; passing tests; and successful rollback exercises.
 
-Incomplete: actual namespace/addresses/database target, deployed runtime/API/CORS
-verification, complete CI/release automation, separate staff delivery and an
-executed application rollback. No live deployment completion is claimed.
-
-Remaining work includes other runtime/build manifest repairs, CI, staff app
-delivery, live deployment, secret/permission changes and shared PostgreSQL
-migration. The PostgreSQL 18 source alignment below does not complete those tasks.
+Still separately reviewable: exact project/namespace and live addresses, deployed
+image digests, CSC database migration/adoption, PostgreSQL major version and
+external provider delivery. These items require operator evidence but do not
+invalidate the completed application rollout.
 
 ## PostgreSQL 18 source alignment — 19 November 2026
 

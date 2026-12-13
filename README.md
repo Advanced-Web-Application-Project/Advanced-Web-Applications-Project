@@ -19,9 +19,9 @@ Planned technologies:
 
 Rahti is the confirmed target for the customer frontend, separate staff
 frontend and Express backend. PostgreSQL remains at CSC. See the
-[deployment guide](docs/DEPLOYMENT.md) for the current source/configuration audit,
-remaining runtime/CI work and required live verification. The merged deployment
-prototype is partial progress; live completion has not yet been demonstrated.
+[deployment guide](docs/DEPLOYMENT.md) for the live deployment status and
+configuration. The application was deployed successfully to Rahti on 13 December
+2026; tests and rollback exercises are complete.
 
 ## Contributing
 

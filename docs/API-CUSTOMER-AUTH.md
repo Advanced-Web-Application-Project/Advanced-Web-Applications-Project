@@ -147,8 +147,10 @@ hides client identity until a fresh explicit server check.
 The existing staff proxy configuration is preserved. Customer proxy settings
 inherit staff settings if unset; if both are enabled their boundaries must agree.
 Use explicit verified ingress IPs/CIDRs for multi-proxy hosting. Do not set hop
-trust or broad network ranges merely to obtain a cookie. Rahti ingress, cross-site
-cookie restrictions, provider delivery and deployed routing remain unverified.
+trust or broad network ranges merely to obtain a cookie. The Rahti application
+rollout was reported successful on 13 December 2026. Live provider delivery,
+provider-specific inbox behavior and database-adoption evidence remain separately
+reviewable operator items.
 
 ## Migration histories
 

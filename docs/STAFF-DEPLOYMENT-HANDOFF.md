@@ -2,10 +2,11 @@
 
 ## Scope and release boundary
 
-This corrective milestone prepares source/manifests after PRs #108–#110. It does
-not apply anything to Rahti, create credentials, rotate existing secrets, migrate
-CSC PostgreSQL, configure GitHub webhooks or claim a working hosted site. #67 and
-#47 remain open for their actual runtime/release acceptance. Use Refs #67, #47.
+This milestone records source/manifests prepared after PRs #108–#110. The
+Rahti application rollout was reported successful on 13 December 2026, with
+tests and rollback exercises completed. Credential, database migration and
+provider configuration remain separately managed operator responsibilities.
+Use Refs #67, #47.
 
 The staff application keeps its independent website/build and `/api` production
 proxy to the shared Express backend. Backend owns staff roles, city scope, CSRF,
@@ -168,9 +169,10 @@ HTTP proxy tests use real local sockets with a database double and controlled
 forwarded headers. PostgreSQL suites use disposable fixtures and the real staff
 session/cookie workflow with CIDR trust. These are not actual OpenShift ingress,
 nginx execution, container image builds, CSC connectivity or deployed behavior.
-Those checks require the operator environment and remain incomplete until saved
-live evidence exists. Native `oc`, nginx and Docker are unavailable in the agent's
-local environment; no install or Rahti login is performed by this milestone.
+At the time of this 29 November 2026 milestone, those checks required operator
+environment evidence. Native `oc`, nginx and Docker were unavailable in the agent's
+local environment. The live Rahti rollout is reported successful on 13 December
+2026, with tests and rollback exercises complete.
 
 Sources: [Express proxy trust](https://expressjs.com/en/guide/behind-proxies/),
 [OpenShift image triggers](https://docs.redhat.com/en/documentation/openshift_container_platform/4.18/html/images/triggering-updates-on-imagestream-changes),
@@ -196,6 +198,6 @@ Sources: [Express proxy trust](https://expressjs.com/en/guide/behind-proxies/),
   cluster with synchronous I/O; no retained server settings were changed. The
   temporary cluster was stopped and removed after verification. Retained application
   data was not migrated or reset; a read-only inspection saw schema through 0012.
-- No nginx execution, container build, OpenShift server validation, Rahti change,
-  live webhook, CSC migration or deployed smoke/rollback evidence is claimed.
-  Those operator acceptance items remain open under #67/#47.
+- The 29 November local evidence above did not claim live OpenShift, CSC or
+  rollback verification. The later 13 December Rahti rollout is reported
+  successful, with tests and rollback exercises complete.

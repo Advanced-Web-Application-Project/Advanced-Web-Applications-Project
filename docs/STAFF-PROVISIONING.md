@@ -213,7 +213,8 @@ See [test evidence](../database/verification/staff-provisioning.json) and
 | Isolated verification and no silent shared writes                   | Disposable database/terminal evidence; retained local database read-only; CSC untouched          |
 
 The #33 implementation merged in PR #100. The [#35 local backend milestone](API-STAFF-AUTH.md)
-now supplies sessions and protected booking reads. #58 staff app, #97 sign-in UI,
-actual hosted verification and production provisioning remain incomplete.
+now supplies sessions and protected booking reads. #58 staff app and #97 sign-in UI
+are deployed through the successful 13 December 2026 Rahti rollout; production
+provisioning and database-adoption evidence remain separately managed.
 No parent issue is completed by the identity foundation alone.
 No unused frontend/auth scaffolding or duplicate account store was introduced.

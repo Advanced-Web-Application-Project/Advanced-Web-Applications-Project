@@ -1,267 +1,300 @@
-# RIO — Repository Architecture
+# RIO — Current Architecture
 
-RIO uses a **feature-based monorepo**: frontend and backend code share one repository, while related functionality is grouped by business feature within each application. Routes, controllers, services, and database access may form layers _inside_ a backend feature; they are not separate top-level collections for every feature.
+RIO is a feature-based monorepo for a cinema reservation system. It contains
+two React applications, one Express API, PostgreSQL migrations, and deployment
+artifacts for Rahti.
 
-This document explains where code belongs and the intended application boundaries. It describes the target architecture; not all directories or features exist yet.
+## System overview
 
-## 1. Technology and deployment direction
+```mermaid
+flowchart LR
+    customer["Customer browser"]
+    staff["Staff browser"]
 
-| Area                | Agreed direction                         |
-| ------------------- | ---------------------------------------- |
-| Frontend            | React with JavaScript (`.jsx` and `.js`) |
-| Backend             | Node.js with Express                     |
-| Database            | PostgreSQL 18 target at CSC (csc.fi)     |
-| Application hosting | Rahti (CSC), confirmed 18 November 2026  |
+    subgraph rahti["Rahti deployment"]
+        customerApp["Customer frontend\nReact + Vite\nNginx on 8080"]
+        staffApp["Staff frontend\nReact + Vite\nNginx on 8080"]
+        api["Express backend\nNode.js 22\nHTTP on 3000"]
+    end
 
-The customer frontend, separate staff frontend and Express backend will
-be deployed on Rahti at CSC, confirmed by the user on 18 November 2026. This
-supersedes the former Azure application-hosting direction. PostgreSQL remains at
-CSC; PostgreSQL 18 is the current target, while the live CSC version/adoption must
-be verified separately. Application hosting does not change or reset the existing database. Browsers
-access data through Express rather than connecting directly to PostgreSQL.
+    subgraph backend["Backend features"]
+        public["Cinemas, films,\nscreenings and seats"]
+        bookings["Guest, customer and\nstaff reservations"]
+        prices["Public and protected\npricing"]
+        customerAuth["Customer account\nsessions and proofs"]
+        staffAuth["Staff provisioning,\nsessions and authorization"]
+    end
 
-Customer and staff remain separate deployable websites with distinct addresses;
-a shared backend/database is compatible with that requirement. Rahti project/
-namespace, actual site/API addresses, intended database endpoint and release
-arrangements still require recording and live verification. The staff session
-list and occupancy detail now exist locally; remaining operational features and
-separate deployment remain dependencies.
+    subgraph data["Data and external services"]
+        postgres["PostgreSQL 18\nCinema, account,\nsession and booking data"]
+        migrations["Ordered migrations\nand repeatable seeds"]
+        smtp["SMTP provider\nAccount activation and recovery"]
+        tmdb["TMDB API\nExplicit metadata import"]
+    end
 
-See [deployment status and verification](DEPLOYMENT.md) for the audited Docker/
-Rahti artifacts and the split between #47 CI/CD and #67 runtime/connectivity.
-The hosting decision is confirmed; the existence of manifests or merged PR #81
-is not evidence that the deployed workflow is complete.
+    customer -->|"HTTPS"| customerApp
+    staff -->|"HTTPS"| staffApp
+    customerApp -->|"REST /api<br/>credentials when needed"| api
+    staffApp -->|"REST /api<br/>staff cookie and CSRF"| api
 
-Customer UI is the visual reference for both sites. The user explicitly prefers
-local duplicated presentation code over a shared UI package: see
-[UI consistency and copy ownership](UI-CONSISTENCY.md). This does not duplicate
-backend business logic or merge the applications.
+    api --> public
+    api --> bookings
+    api --> prices
+    api --> customerAuth
+    api --> staffAuth
 
-One repository does not require one deployment or an npm workspace. Keep frontend and backend dependencies in their own `package.json` files initially. Introduce root-level tooling only when it solves a concrete need.
+    public -->|"parameterized SQL"| postgres
+    bookings -->|"transactions and availability locks"| postgres
+    prices -->|"parameterized SQL"| postgres
+    customerAuth -->|"session and proof tables"| postgres
+    staffAuth -->|"session and actor tables"| postgres
+    migrations -->|"versioned schema changes"| postgres
+    customerAuth -->|"activation and reset mail"| smtp
+    tmdb -->|"backend CLI import"| migrations
 
-## Implemented browsing boundaries
+    classDef browser fill:#f5f5f5,stroke:#666,color:#111;
+    class customer,staff browser;
+```
 
-City/screen reads live in `backend/src/features/cinemas/`; film reads share the
-existing `films/` feature with the separate metadata importer. Each follows
-route → controller → service → repository. `backend/api.js` composes feature
-routes including the prices feature. Customer `features/movies/`
-provides retained title/description details through the shared API client; it
-does not request third-party media. See [the current browsing contract](API-BROWSING.md).
+The customer and staff applications are separate deployables. They share the
+Express API and PostgreSQL database, but use separate sessions and
+authorization policies. Browsers never connect directly to PostgreSQL.
 
-## Implemented staff identity foundation
+## Deployment topology
 
-`backend/src/features/staff/` owns local provisioning rules, repository SQL and
-the reusable password verifier. `backend/scripts/staff-manage.js` is the local
-CLI entry point, using the existing explicit database target guards. Migration
-0009 extends the existing users table; there is no duplicate account store.
-The [staff session feature](API-STAFF-AUTH.md) now follows routes/controllers →
-service → repository with a maintained PostgreSQL session store, origin/CSRF
-checks and trusted actor context. Booking reads enforce current role/city in the
-service and SQL. Migration 0010 adds session/counter/auth-event tables. See also
-[the staff identity contract](STAFF-PROVISIONING.md).
+The deployed Rahti topology is:
 
-`admin-frontend/src/features/session/` owns staff sign-in/session state and its
-services/components/hooks. Shared credentialed transport lives in
-`admin-frontend/src/shared/services/apiClient.js`; routes/layouts/pages compose
-the protected shell. Identity is revalidated with the shared backend; neither
-frontend owns authorization or directly accesses PostgreSQL. See the
-[staff app boundary and verification](STAFF-APP.md).
+- `frontend/` builds the customer React application and serves the static result
+  through nginx on port 8080.
+- `admin-frontend/` builds the separate staff React application and serves it
+  through nginx on port 8080.
+- `backend/` runs Node.js 22 and Express on port 3000.
+- OpenShift Deployments, Services, Routes and ImageStreams live in `k8s/`.
+- PostgreSQL is persisted through a PVC in the Rahti/database configuration.
+- Customer and staff origins are supplied separately to the backend for CORS.
 
-Staff screening reads remain inside the screenings backend feature, using the
-existing session/actor interface and shared database occupancy predicate. The
-staff `features/screenings/` UI uses its session-aware transport; it never reads
-PostgreSQL or owns availability. See [the #65 list contract](STAFF-SCREENINGS.md) and [detail/map contract](STAFF-SCREENING-DETAIL.md).
-Screening-scoped booking list/detail reads live in the bookings feature, with
-city authorization inside the query and explicit operational-only projections.
-Staff `features/bookings/` uses the session feature’s `useStaffRead` hook, also
-used by screenings; see [booking read contracts](STAFF-BOOKINGS.md).
-The detail uses an internal staff-only extension of the common seat snapshot and
-the existing availability summarizer; public customer response fields are preserved.
+Deployment to Rahti was successful on 13 December 2026. Tests and rollback
+exercises were completed. Database migration adoption and external provider
+delivery remain separate operator verification items.
 
-## 2. Proposed structure
+## Runtime data flow
 
-**The following is a target directory tree.** Optional directories should remain absent until needed.
+```mermaid
+sequenceDiagram
+    participant Browser
+    participant React as React feature
+    participant API as Express API
+    participant Service as Feature service
+    participant Repository as Feature repository
+    participant DB as PostgreSQL
+
+    Browser->>React: User action
+    React->>API: HTTP request with credentials if protected
+    API->>API: CORS, origin, auth and CSRF checks
+    API->>Service: Validated request and trusted actor
+    Service->>Repository: Apply business rules
+    Repository->>DB: Parameterized SQL or transaction
+    DB-->>Repository: Query result
+    Repository-->>Service: Mapped result
+    Service-->>API: Response data or domain error
+    API-->>React: JSON response
+    React-->>Browser: Loading, success or error state
+```
+
+Backend validation and authorization are authoritative. React validation only
+provides immediate feedback. A booking or reservation must recheck availability,
+pricing and selection rules against current database state before changing
+booking state.
+
+## Application structure
 
 ```text
 RIO/
-├── frontend/                       # Customer React application
-│   ├── public/                     # Assets served without source imports
-│   ├── src/
-│   │   ├── assets/                 # Imported images, fonts, icons
-│   │   ├── features/
-│   │   │   ├── movies/
-│   │   │   │   ├── components/
-│   │   │   │   ├── hooks/
-│   │   │   │   ├── services/
-│   │   │   │   └── utils/         # Only when feature helpers are needed
-│   │   │   ├── cinemas/
-│   │   │   ├── screenings/
-│   │   │   ├── seats/
-│   │   │   ├── bookings/
-│   │   │   └── payments/
-│   │   ├── shared/
-│   │   │   ├── components/
-│   │   │   ├── hooks/
-│   │   │   ├── services/
-│   │   │   ├── contexts/          # Cross-feature providers, if needed
-│   │   │   ├── constants/
-│   │   │   └── utils/
-│   │   ├── pages/                # Route-level composition
-│   │   ├── layouts/
-│   │   ├── routes/
-│   │   └── styles/
-│   └── tests/
-├── admin-frontend/                 # Separate staff React app; session shell exists
+├── frontend/
+│   └── src/
+│       ├── features/
+│       │   ├── account/       # Customer session and activation UI
+│       │   ├── bookings/      # Checkout and reservation UI
+│       │   ├── cinemas/       # City and screen selection
+│       │   ├── movies/        # Retained film presentation
+│       │   ├── screenings/    # Showtime selection
+│       │   └── seats/         # Seat map and selection
+│       ├── pages/
+│       ├── routes/
+│       ├── layouts/
+│       └── shared/
+├── admin-frontend/
+│   └── src/
+│       ├── features/
+│       │   ├── session/       # Staff sign-in and identity state
+│       │   ├── screenings/    # City-scoped screening UI
+│       │   ├── bookings/      # Protected booking and reservation UI
+│       │   └── prices/        # Administrator pricing UI
+│       ├── pages/
+│       ├── routes/
+│       ├── layouts/
+│       └── shared/
 ├── backend/
-│   ├── src/
-│   │   ├── features/
-│   │   │   ├── movies/
-│   │   │   ├── cinemas/
-│   │   │   ├── screenings/
-│   │   │   ├── bookings/
-│   │   │   └── payments/
-│   │   ├── config/
-│   │   ├── middleware/
-│   │   └── utils/
-│   └── tests/
+│   ├── api.js                 # Composes feature routes
+│   └── src/
+│       ├── app.js             # Express setup and middleware
+│       ├── server.js          # Listener and shutdown lifecycle
+│       ├── config/            # Environment and PostgreSQL pool
+│       ├── features/
+│       │   ├── cinemas/
+│       │   ├── films/
+│       │   ├── screenings/
+│       │   ├── seats/
+│       │   ├── bookings/
+│       │   ├── prices/
+│       │   ├── customer/
+│       │   └── staff/
+│       └── shared/            # Cross-feature utilities
 ├── database/
-│   ├── migrations/                # Ordered, version-controlled schema changes
-│   └── seeds/                     # Development/test reference data
+│   ├── migrations/            # 0001 through 0017
+│   ├── seeds/
+│   └── verification/
+├── k8s/                       # Rahti/OpenShift manifests
 └── docs/
 ```
 
-The product backlog requires separate customer and staff websites, deployed separately. `frontend/` and `admin-frontend/` express that boundary and use feature-based organization. The staff session, screening list and read-only occupancy map exist; remaining operational features are future work. Both applications may use the same backend, with authorization enforced by the backend. A hidden staff route or separate website is not an authorization mechanism.
+Frontend and backend dependencies remain independent; this is not an npm
+workspace or a microservice system.
 
-## 3. Responsibilities and dependency boundaries
+## Backend feature boundaries
 
-### Frontend
+`backend/api.js` registers the feature route modules:
 
-| Location                         | Responsibility                                                      |
-| -------------------------------- | ------------------------------------------------------------------- |
-| `features/<feature>/components/` | UI specific to one business feature                                 |
-| `features/<feature>/hooks/`      | Feature state, effects, and reusable React behavior                 |
-| `features/<feature>/services/`   | Feature API operations; use the shared API client                   |
-| `features/<feature>/utils/`      | Pure feature-specific transformations and calculations              |
-| `shared/components/`             | UI reused across features, such as buttons and loaders              |
-| `shared/hooks/`                  | Hooks that do not depend on a specific feature                      |
-| `shared/services/apiClient.js`   | API base URL, request transport, and common response/error handling |
-| `shared/contexts/`               | Providers for genuinely shared React state, when required           |
-| `pages/`, `layouts/`, `routes/`  | Compose feature UI into screens, layouts, and navigation            |
-| `styles/`, `assets/`, `public/`  | Global styling and static resources                                 |
+- `cinemas` provides city and screen browsing.
+- `films` provides retained film metadata and the TMDB metadata importer.
+- `screenings` provides screening schedules and staff city-scoped reads.
+- `seats` provides physical inventory, availability, preview validation and
+  selection rules.
+- `bookings` owns guest holds, staff-assisted reservations and authenticated
+  customer reservations.
+- `prices` provides public price projections and protected administrator writes.
+- `customer` owns registration, activation, customer sessions, password recovery
+  and customer actor enforcement.
+- `staff` owns local provisioning, password policy, staff sessions and role/city
+  authorization.
 
-Pages compose features; shared code must not import feature internals. Keep local UI state local. Add context or other state tooling only when several consumers need it. Move code into `shared/` after there is an actual shared use case, rather than in anticipation of one.
-
-### Backend
-
-| Location                        | Responsibility                                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `features/<feature>/*Routes.js` | Map HTTP methods and paths to middleware and controllers                                            |
-| `*Controller.js`                | Read validated request input, invoke services, and send HTTP responses                              |
-| `*Service.js`                   | Apply business rules and coordinate operations and transactions                                     |
-| `*Repository.js`                | Execute parameterized SQL and map database results                                                  |
-| `config/`                       | Read and validate environment configuration; initialize the database pool                           |
-| `middleware/`                   | Shared request processing: authentication, authorization, validation, logging, and errors as needed |
-| `utils/`                        | Small backend helpers with no HTTP or feature-specific responsibility                               |
-| `app.js`                        | Configure Express, body parsing, routes, and final error handling; export the app without listening |
-| `server.js`                     | Load startup configuration, start the server, and close server/database resources on shutdown       |
-
-The usual dependency direction is **route → controller → service → repository → PostgreSQL**. Keep business rules out of controllers and SQL out of React and controllers. A feature-specific validator or middleware can remain within its feature. Put only cross-cutting middleware in the shared backend directory.
-
-Services may call another feature's service through a deliberate interface. Avoid importing another feature's controller or repository directly. Use focused functions by default; feature-based organization does not require classes, inheritance, dependency-injection frameworks, or a microservice per feature.
-
-### Database and external integrations
-
-`database/` contains schema migrations and seed data, not a running database or database credentials. The runtime PostgreSQL connection belongs in `backend/src/config/`; queries belong in feature repositories. Choose a migration tool when database work starts and document its commands in the README.
-
-Use database constraints and transactions alongside service validation to preserve consistency. For bookings, concurrent requests must not be able to allocate the same place twice; checking availability in React is insufficient. Five-minute guest checkout holds and stored-deadline availability are now
-implemented; see [guest checkout](GUEST-CHECKOUT.md). Staff-assisted and authenticated customer unpaid reservations now reuse this
-allocation foundation; see [customer reservations](CUSTOMER-RESERVATIONS.md).
-
-Payment-provider calls and event handling belong in the backend payments feature. Provider secrets stay on the server. The backlog permits a temporary payment simulation while integration is pending; simulation must remain distinguishable from confirmed provider payment. Do not treat a browser redirect as proof of payment.
-
-## 4. Application data flow
-
-The following flow is proposed, using movie browsing as an example. `/api/movies` is an illustrative endpoint, not a verified existing route.
+The normal dependency direction is:
 
 ```text
-Customer or staff browser
-  → React page / feature component
-  → useMovies hook (loading, data, error state)
-  → movieService → shared API client
-  → HTTP request to Express /api/movies
-  → applicable request middleware
-  → movieRoutes → movieController → movieService
-  → movieRepository → PostgreSQL
-  ← query result → service result → JSON HTTP response
-  ← API client → hook state update → React renders
+route -> controller -> service -> repository -> PostgreSQL
 ```
 
-Frontend validation gives immediate feedback. Backend validation and authorization remain authoritative, including for requests that bypass the UI. Controllers should return suitable HTTP statuses and consistent JSON errors. Unexpected failures should reach the centralized error handler without exposing database details or secrets.
+Features may deliberately call another feature service for shared business
+operations. They must not import another feature's controller or repository.
+Feature-specific authorization and validation stay in that feature; only
+cross-cutting request processing belongs in shared backend code.
 
-For a booking, the service must recheck availability, pricing, and seat-selection rules against current server data and commit related database changes atomically. When provider integration is implemented, verified payment events should update booking/payment state idempotently so retries do not duplicate effects. Document the concrete API contracts and payment state transitions as these features are implemented.
+## Frontend boundaries
 
-## 5. React hooks versus Express middleware
+Each React application uses feature folders for business-specific UI and state.
+Shared code contains generic components, hooks, styling and API transport.
+Pages and routes compose features; shared code does not import feature
+internals.
 
-| Aspect           | React hooks                            | Express middleware                              |
-| ---------------- | -------------------------------------- | ----------------------------------------------- |
-| Runs in          | The React application                  | The backend request/response pipeline           |
-| Purpose          | Share stateful UI behavior and effects | Process requests before/around route handlers   |
-| Examples         | `useMovies`, shared `useDebounce`      | Request validation, role checks, error handling |
-| Typical location | Feature `hooks/` or `shared/hooks/`    | Feature-local files or backend `middleware/`    |
+The customer app owns:
 
-Call hooks at the top level of React function components or custom hooks, not inside conditions, loops, or ordinary service functions. A custom hook name starts with `use`.
+- city, film and screening browsing;
+- the seat map and selection summary;
+- guest checkout and five-minute holds;
+- customer account activation/sign-in/password recovery;
+- authenticated unpaid reservations and receipt recovery.
 
-Middleware receives `req`, `res`, and `next`; it either completes the response or passes control onward. Express error middleware has four parameters: `(err, req, res, next)` and is registered after routes. Preserve raw request data for payment-signature verification if the chosen provider requires it; account for this when ordering body parsers.
+The staff app owns:
 
-Hooks and middleware solve different problems and do not replace each other. Ordinary API helpers, SQL repositories, and business functions are neither React hooks nor Express middleware.
+- independent staff sign-in and session recovery;
+- city-scoped screening and screening-detail views;
+- read-only occupancy and booking/contact inspection;
+- protected pricing administration;
+- staff-assisted reservation review and confirmation.
 
-## Staff-assisted reservation extension
+Neither frontend owns authorization or database access. A hidden route or staff
+UI control is not an authorization mechanism.
 
-The bookings feature now owns protected staff quote/create methods through the
-same transaction, pricing/selection helpers and ticket writer as guest checkout.
-Migration 0013 adds staff provenance, immutable quote/retry identity and exact
-expiry. A row-aware shared occupancy predicate is used by all supported reads
-and allocation guards, preserving legacy semantics. See [the API boundary and
-rollout requirements](STAFF-RESERVATIONS.md). Staff `features/bookings/` now
-composes the [reservation UI](STAFF-RESERVATION-UI.md), with a session/identity-
-scoped memory journal and local customer presentation copies. No customer source
-or backend booking logic is duplicated into the staff UI.
+## Authentication and authorization
 
-## Price feature
+Customer and staff identities use separate PostgreSQL session stores and
+separate application actors. Staff endpoints require staff origin/secret
+configuration, server-loaded session identity, role checks and city scope.
+Customer endpoints require customer session/CSRF enforcement and account state
+checks.
 
-`features/prices/` owns administrator pricing writes and public/protected projections.
-Checkout reuses the authoritative current adult setting; React owns only a draft
-and preview. See [pricing contracts and history-safe migration](PRICE-ADMINISTRATION.md).
+The Express app:
 
-## Implemented customer identity — Day 1, #119
+- accepts only configured customer/staff origins;
+- sets trusted proxy boundaries from explicit configuration;
+- applies request body limits;
+- disables caching on authentication routes;
+- uses centralized JSON error handling.
 
-`backend/src/features/customer/` owns registration, verified customer sessions,
-activation/recovery proof transactions and configured SMTP delivery. It reuses
-PostgreSQL `users` and the established scrypt format, now owned by
-`backend/src/shared/security/passwordHash.js`. Staff and customer feature policies
-validate separately before using that shared hash/verifier. Sessions, attempt
-buckets and hashed proofs use separate customer tables in migration 0016. Migration 0015 reconciles the two known
-film histories without changing their original applied records.
-`frontend/src/features/account/` owns the header account form, recovery/activation
-screens and in-memory session model. Browsing and guest checkout remain usable
-without accounts; no guest-email ownership inference is introduced.
+The customer and staff frontend applications use the same backend as an HTTP
+authority, but they do not share browser session state.
 
-Email verification before activation and SMTP with local testing are confirmed
-3 December 2026 decisions. They override the older `feature/user-login` immediate
-activation implementation. See [the customer auth contract](API-CUSTOMER-AUTH.md).
-Staff operations continue using their existing independent session/authorization
-services; prices and allocation logic remain shared backend authorities.
+## Database and allocation model
 
-## Customer-owned reservations — #123
+`database/migrations/` contains immutable ordered SQL migrations 0001–0017.
+Migration 0001 establishes the baseline schema. Later migrations add:
 
-Customer auth exports its reusable current-session and CSRF enforcement. A
-branded customer actor passes to the bookings service, which rechecks current
-identity and absolute session expiry under a user lock. Customer and staff
-review/create methods share the reservation transaction path and ticket writer;
-only authorization, owner/contact provenance and private retry namespace differ.
-Migration 0017 adds immutable customer snapshots and exact deadline semantics to
-the existing row-aware occupancy predicate. Public guest contracts are retained.
-Customer `features/bookings/` owns checkout choices, customer review/receipt and
-credentialed transport. It composes the existing account session model and UI
-styles. Pages compose these features; shared frontend code does not import them.
-See [the API/data/recovery contract](CUSTOMER-RESERVATIONS.md).
+- CEO reservations and seat inventory;
+- allocation isolation and booking safeguards;
+- TMDB metadata;
+- staff identity and sessions;
+- staff-assisted reservations;
+- price history and administration;
+- customer accounts and sessions;
+- customer-owned reservation snapshots and deadlines.
+
+Database setup is explicit and guarded. `database/` does not contain runtime
+credentials. The backend receives `DATABASE_URL` and creates a PostgreSQL pool
+after startup configuration is validated.
+
+Seat allocation uses PostgreSQL transactions, constraints and row-aware occupancy
+rules. Availability reads reflect stored booking expiry deadlines and do not
+create holds. Guest holds last five minutes. Staff-assisted and authenticated
+customer reservations reuse the shared allocation foundation with feature-specific
+authorization and ownership.
+
+## External integrations
+
+- **PostgreSQL:** authoritative cinema, inventory, account, session, pricing and
+  booking data.
+- **SMTP:** optional customer activation, verification and password-recovery mail.
+  Provider delivery is separate from local HTTP/PostgreSQL verification.
+- **TMDB:** backend-only explicit metadata import; retained fields are served
+  by the films feature without a browser-side media API call.
+- **Payment provider:** Implemented as a Stripe integration. The product
+  backlog allows a temporary payment simulation, but provider events and secrets
+  would remain in a backend feature.
+
+## Current implementation status
+
+Implemented parts include customer browsing and selection, accessible seat maps,
+guest holds, staff sign-in and city-scoped operations, administrator pricing,
+customer accounts, staff-assisted reservations and customer-owned unpaid
+reservations.
+
+Separate remaining work includes live external provider verification, production
+database adoption details, payment integration and the complete staff operational
+MVP where not already delivered. Deployment success is not evidence for every
+external provider or database migration claim.
+
+## React and Express responsibility split
+
+| Concern | React | Express |
+| --- | --- | --- |
+| Runs in | Customer or staff browser | Backend request pipeline |
+| Immediate UI feedback | Hooks, local state and effects | Not applicable |
+| Request transport | Feature services and shared API client | Route modules and controllers |
+| Request validation | Feedback and draft management | Authoritative validation |
+| Identity | Holds session/UI state | Loads session, role and authorization |
+| Business rules | Only previews and presentation | Services, transactions and repositories |
+| Data storage | In-memory UI state or browser session state where explicit | PostgreSQL |
+| Errors | Loading/error presentation | HTTP status and consistent JSON errors |
+
+React hooks must run at the top level of components or custom hooks. Express
+middleware receives `req`, `res` and `next`, completes or passes the response,
+and remains separate from ordinary services and repositories.

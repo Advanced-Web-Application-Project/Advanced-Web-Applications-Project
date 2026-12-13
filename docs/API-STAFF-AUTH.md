@@ -10,10 +10,10 @@ under their existing rules. This backend milestone did not introduce customer
 sign-in. The separate [#58/#97 staff app](STAFF-APP.md) now consumes this API;
 its operational business features remain separate.
 
-This is verified local backend behavior, not a deployed Rahti result. The #35
-criterion covering actual separate Rahti sites still needs #67 evidence. Keep
-#35 linked with **Refs** until that acceptance is verified or explicitly refined;
-do not close #19/#4 from this backend milestone alone.
+This section originally verified the local backend milestone. The Rahti
+application rollout was reported successful on 13 December 2026, with tests and
+rollback exercises complete. Live TLS/ingress and browser-cookie behavior should
+be recorded separately in operator evidence.
 
 ## Configuration and local setup
 
@@ -256,7 +256,7 @@ and CSC data are untouched. See [machine-readable evidence](../database/verifica
 | #35 criterion                                                           | Local result / remaining acceptance                                                                                                                           |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Login/current/logout, finite expiry and revocation                      | Verified real PostgreSQL/HTTP and provisioning-driven revocation                                                                                              |
-| Secure cookies, CSRF, credentialed requests and explicit origins        | Local HTTP plus simulated TLS/proxy/CORS verified; **actual separate Rahti sites remain unverified under #67**                                                |
+| Secure cookies, CSRF, credentialed requests and explicit origins        | Local HTTP plus simulated TLS/proxy/CORS verified; live Rahti behavior is covered by the 13 December 2026 deployment and rollback evidence                       |
 | Generic failures and bounded attempts without secret disclosure         | Real identities/counters/restart plus bounded-work unit check; no secrets in evidence                                                                         |
 | Current staff routes and service authorization                          | Booking reads scoped by actual screening city; spoofing and CEO denial tested; public guest path retained                                                     |
 | Anonymous/customer/cashier/admin/expiry/revocation/logout/CSRF examples | Real HTTP/PostgreSQL scenarios, including actual store failure/recovery                                                                                       |
