@@ -1,5 +1,16 @@
 # RIO — Repository Architecture
 
+## Current customer navigation —13 December2026
+
+[Customer continuity](CUSTOMER-NAVIGATION.md) keeps healthy session checks quiet,
+reuses unchanged verified identities and refreshes the already-loaded owner booking
+window without replacing it. The customer layout owns bounded in-memory history
+positions and public film-link focus restoration. Hard authorization/expiry checks
+and identity replacement keep their privacy boundaries. Existing checkout drafts,
+shared allocation/payment services and independent staff build are unchanged.
+
+## Programme lifecycle
+
 [Programme lifecycle](PROGRAMME-LIFECYCLE.md) lives in backend `features/programme/`
 with route/service/transaction repository boundaries. Additive0027 retains IDs and
 history with lifecycle guards/audit. Film, scheduling, allocation, seats and owner
@@ -96,8 +107,9 @@ Public screening reads add optional bounded Helsinki calendar dates without
 changing ID-only reads. Public film reads expose runtime while retaining staff
 version/actor/media-source redaction. No schema or migration changes are required.
 Existing root proof/payment links enter their existing components before catalogue
-rendering. Checkout/account page separation is implemented below; signed-in immediate-purchase
-ownership remains future work. See [the UI flow](CUSTOMER-UI-FLOW.md).
+rendering. Checkout/account page separation, signed-in immediate purchases and
+unified My bookings are implemented; see [the UI flow](CUSTOMER-UI-FLOW.md) and
+[owner contracts](MY-BOOKINGS.md).
 
 ## Checkout/account page boundaries — 11 December 2026
 
@@ -114,7 +126,8 @@ uses fresh screening reads and never restores/replays an allocation.
 projection. No private credential, contact or proof is put in router history or
 browser storage. Backend authorization/pricing/deadline/idempotency remains
 unchanged. See [the route/lifetime contract and verification](CUSTOMER-UI-FLOW.md#checkoutaccount-routes--11-december-2026).
-Account-owned immediate purchases and unified My bookings remain future work.
+Account-owned immediate purchases and unified My bookings are implemented through
+the shared [owner contracts](MY-BOOKINGS.md).
 
 ## Implemented staff identity foundation
 

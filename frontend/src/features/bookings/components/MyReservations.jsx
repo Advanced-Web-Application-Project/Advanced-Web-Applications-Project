@@ -1,5 +1,6 @@
 import BookingReceipt from "./BookingReceipt.jsx";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { accountPath } from "../services/bookingNavigation.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCustomerSession } from "../../account/hooks/useCustomerSession.js";
 import { CustomerReceiptLookup } from "./CustomerReservation.jsx";
@@ -21,22 +22,72 @@ export function MyReservationsLink() {
   ) : null;
 }
 export default function MyReservations() {
-  const { status, session, model } = useCustomerSession();
+  const { status, session, model, validated } = useCustomerSession();
+  const location = useLocation();
   return session && ["authenticated", "checking"].includes(status) ? (
     <ReservationList
-      key={`${session.user.id}:${session.expiresAt}`}
+      key={`${session.user.id}:${session.expiresAt}:${session.csrfToken}`}
       session={session}
       model={model}
       available={status === "authenticated"}
+      validated={validated}
     />
-  ) : null;
+  ) : (
+    <section className="selection-summary" aria-label="Your bookings access">
+      {["checking", "signingOut"].includes(status) ? (
+        <p role="status">
+          {status === "signingOut"
+            ? "Signing out…"
+            : "Checking your customer session…"}
+        </p>
+      ) : status === "anonymous" ? (
+        <>
+          <p>
+            Sign in to see purchases and reservations made with your account.
+          </p>
+          <Link
+            className="retry-button"
+            to={accountPath("sign-in", location.pathname + location.search)}
+          >
+            Sign in to view bookings
+          </Link>
+          <p>Guest purchases stay available through their private receipt.</p>
+        </>
+      ) : (
+        <>
+          <p role="alert">
+            We couldn’t confirm your customer session. Check it again to view
+            your bookings.
+          </p>
+          <button
+            type="button"
+            className="retry-button"
+            onClick={() => model.check()}
+          >
+            Check session again
+          </button>
+        </>
+      )}
+      <p>
+        <Link className="retry-button" to="/">
+          Browse films
+        </Link>
+      </p>
+    </section>
+  );
 }
-function ReservationList({ session, model, available }) {
-  const list = useCustomerReservations(session, available, model),
+function ReservationList({ session, model, available, validated }) {
+  const list = useCustomerReservations(session, available, model, validated),
     id = useId();
   const [selected, setSelected] = useState(null),
     [clock, setClock] = useState(() => performance.now());
-  const details = useOwnedReceipt(selected, session, available, model),
+  const details = useOwnedReceipt(
+      selected,
+      session,
+      available,
+      model,
+      validated,
+    ),
     receiptHeading = useRef(null),
     opener = useRef(null),
     pageNotice = useRef(null),
@@ -47,7 +98,7 @@ function ReservationList({ session, model, available }) {
   }, []);
   useEffect(() => {
     if (selected) receiptHeading.current?.focus();
-  }, [selected, details]);
+  }, [selected]);
   useEffect(() => {
     if (!list.busy && focusNextPage.current) {
       focusNextPage.current = false;
@@ -73,19 +124,6 @@ function ReservationList({ session, model, available }) {
       <p className="eyebrow">Your RIO account</p>
       <h2 id={`${id}-title`}>My bookings</h2>
       <p>Purchases and pay-later reservations made with this account.</p>
-      <div className="seat-selection-actions">
-        <button
-          type="button"
-          className="retry-button"
-          onClick={() => {
-            setSelected(null);
-            list.refresh();
-          }}
-          disabled={list.busy}
-        >
-          Refresh bookings
-        </button>
-      </div>
       {selected && (
         <section
           className="reservation-details"
@@ -109,7 +147,7 @@ function ReservationList({ session, model, available }) {
           )}
           {details?.receipt && (
             <BookingReceipt
-              key={`${details.receipt.bookingId}:${details.receipt.asOf}`}
+              key={details.receipt.bookingId}
               receipt={details.receipt}
               onBack={closeReceipt}
               onPaid={list.refresh}
@@ -126,10 +164,8 @@ function ReservationList({ session, model, available }) {
           </div>
         </section>
       )}
-      {list.busy && (
-        <p role="status">
-          {list.items.length ? "Loading more bookings…" : "Loading bookings…"}
-        </p>
+      {list.busy && !list.items.length && (
+        <p role="status">Loading bookings…</p>
       )}
       {list.error && (
         <div role="alert">
@@ -142,7 +178,7 @@ function ReservationList({ session, model, available }) {
       {!list.busy && !list.error && list.items.length === 0 && (
         <p>
           No bookings yet. Choose a screening to purchase tickets or make an
-          eligible pay-later reservation.
+          eligible pay-later reservation. <Link to="/">Browse films</Link>
         </p>
       )}
       <ul className="reservation-list">
@@ -221,12 +257,14 @@ function ReservationList({ session, model, available }) {
           );
         })}
       </ul>
-      {!list.busy && !list.error && list.nextBefore !== null && (
+      {list.nextBefore !== null && (
         <div className="seat-selection-actions">
           <button
             type="button"
             className="retry-button"
+            aria-disabled={list.busy || Boolean(list.error)}
             onClick={() => {
+              if (list.busy || list.error) return;
               focusNextPage.current = true;
               list.loadMore();
             }}

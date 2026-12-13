@@ -1,6 +1,13 @@
 import MovieDetails from "../../movies/components/MovieDetails.jsx";
 import ScreeningAvailability from "./ScreeningAvailability.jsx";
-import { useCallback, useEffect, useReducer, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { useScreeningOptions } from "../hooks/useScreeningOptions.js";
 import {
   formatShowtime,
@@ -10,9 +17,21 @@ import {
 } from "../utils/selection.js";
 
 function RequestFeedback({ request, subject }) {
+  const recovery = useRef(null);
   const pending = request.status === "loading";
   const failed = request.status === "error";
-  if (!pending && !failed && !request.hasRetried) return null;
+  useLayoutEffect(() => {
+    if (!pending && !failed && recovery.current) {
+      const { button, field } = recovery.current;
+      if (
+        document.activeElement === button ||
+        document.activeElement === document.body
+      )
+        field?.querySelector("select:not(:disabled)")?.focus();
+      recovery.current = null;
+    }
+  }, [pending, failed]);
+  if (!pending && !failed) return null;
   const message = failed
     ? `We couldn’t load ${subject}.`
     : pending
@@ -21,17 +40,23 @@ function RequestFeedback({ request, subject }) {
   return (
     <div className="field-feedback">
       <p role={failed ? "alert" : "status"}>{message}</p>
-      {(failed || request.hasRetried) && (
+      {(failed || (pending && request.hasRetried)) && (
         <button
           className="retry-button"
           type="button"
-          aria-label={`${pending ? "Retrying" : failed ? "Retry" : "Refresh"} ${subject}`}
+          aria-label={`${pending ? "Retrying" : "Retry"} ${subject}`}
           aria-disabled={pending}
-          onClick={() => {
-            if (!pending) request.retry();
+          onClick={(event) => {
+            if (!pending) {
+              recovery.current = {
+                button: event.currentTarget,
+                field: event.currentTarget.closest(".selection-field"),
+              };
+              request.retry();
+            }
           }}
         >
-          {pending ? "Retrying…" : failed ? "Try again" : "Refresh"}
+          {pending ? "Retrying…" : "Try again"}
         </button>
       )}
     </div>

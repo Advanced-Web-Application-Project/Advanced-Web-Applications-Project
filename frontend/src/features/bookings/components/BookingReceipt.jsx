@@ -8,7 +8,8 @@ import {
   reservationStatus,
 } from "../services/reservationPresentation.js";
 export default function BookingReceipt({ receipt, onBack, onPaid }) {
-  const [receivedAt] = useState(() => receipt.receivedAt ?? performance.now());
+  const [openedAt] = useState(() => performance.now());
+  const receivedAt = receipt.receivedAt ?? openedAt;
   const [clock, setClock] = useState(() => performance.now());
   useEffect(() => {
     const timer = setInterval(() => setClock(performance.now()), 1000);

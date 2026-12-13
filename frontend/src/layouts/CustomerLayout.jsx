@@ -1,5 +1,6 @@
 import { Outlet, Link, Navigate, useLocation } from "react-router";
-import { useContext, useEffect } from "react";
+import { useContext } from "react";
+import { useNavigationContinuity } from "../shared/hooks/useNavigationContinuity.js";
 import AccountNavigation from "../features/account/components/AccountNavigation.jsx";
 import CheckoutWorkspace from "../features/bookings/components/CheckoutWorkspace.jsx";
 import { useBookingDraft } from "../features/bookings/BookingDraftContext.js";
@@ -11,11 +12,7 @@ export default function CustomerLayout() {
   const model = useContext(CustomerSessionContext),
     location = useLocation();
   const { draft, locked } = useBookingDraft();
-  useEffect(() => {
-    const heading = document.querySelector("main h1");
-    heading?.focus({ preventScroll: true });
-    window.scrollTo?.({ top: 0 });
-  }, [location.pathname]);
+  useNavigationContinuity();
   return (
     <>
       <a className="skip-link" href="#main">
@@ -37,10 +34,13 @@ export default function CustomerLayout() {
           )}
         </nav>
       </header>
-      <main id="main" className="shell customer-main">
+      <main id="main" tabIndex={-1} className="shell customer-main">
         {draft && location.pathname !== "/checkout" && (
           <p>
-            <Link className="back-link" to={`/checkout?${draft.query}`}>
+            <Link
+              className="retry-button back-link"
+              to={`/checkout?${draft.query}`}
+            >
               Resume checkout
             </Link>
           </p>

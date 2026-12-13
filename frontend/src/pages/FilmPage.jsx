@@ -50,7 +50,10 @@ function FilmShowtimes({ filmId }) {
   const query = params.toString();
   return (
     <>
-      <Link className="back-link" to={`/${query ? `?${query}` : ""}`}>
+      <Link
+        className="retry-button back-link"
+        to={`/${query ? `?${query}` : ""}`}
+      >
         ← All films
       </Link>
       <MovieDetails filmId={filmId} standalone />

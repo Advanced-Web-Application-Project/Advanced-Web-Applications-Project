@@ -25,8 +25,9 @@ Only optional before is accepted: one positive PostgreSQL integer ID string,
 without repeated/array/unknown fields. Invalid filters return400
 INVALID_BOOKING_FILTER. A foreign cursor is only an ordering boundary, never an
 ownership proof. Rows sort by ID descending, use strict id < before, return20
-maximum and inspect one extra record to derive nextBefore. Refresh discovers
-newer bookings; loaded older pages do not shift when new bookings arrive.
+maximum and inspect one extra record to derive nextBefore. Quiet revalidation discovers
+newer bookings by following fresh cursors through the already-requested page count;
+previously loaded rows remain visible until the complete refreshed window is ready.
 
 The success envelope contains bookings, nextBefore and server asOf. Each row
 uses immutable visit/contact/ticket/charged-total information and includes:
@@ -82,9 +83,12 @@ owner list/detail reads; matching a similar booking does not prove a request fai
 
 /bookings is the new header destination. /reservations remains a compatible route
 alias showing the same combined list. Both are allowlisted account return targets.
-The list reuses bounded loading/empty/error/retry/load-more/refresh and focus
-behaviour, with purchase versus reservation labels and server-based expiry using
-monotonic elapsed time. Session checks and late replies cannot restore foreign data.
+The list uses bounded loading/empty/error/retry/load-more behavior with purchase
+versus reservation labels and server-based expiry using monotonic elapsed time.
+[Customer continuity](CUSTOMER-NAVIGATION.md) keeps loaded pages and selected
+receipts during quiet session/read updates, removes routine manual Refresh, and
+retains hard privacy revalidation. Session checks and late replies cannot restore
+foreign data.
 
 Owner detail shows retained visit/places/total/contact/deadline. If a payment
 attempt exists it opens the existing authenticated payment receipt, including
