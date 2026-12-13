@@ -1,5 +1,9 @@
 # Customer and staff page flow
 
+[Customer navigation and continuity](CUSTOMER-NAVIGATION.md) adds quiet healthy
+session checks, preserved loaded bookings/receipts, useful signed-out booking
+links and bounded Back/Forward scroll and film-link focus restoration.
+
 [Programme lifecycle](PROGRAMME-LIFECYCLE.md) makes removed/cancelled screenings
 unavailable to browsing, direct seat reads and all new allocations. Cancelled
 unpaid bookings retain owned receipts and show Screening cancelled without Pay.
@@ -25,7 +29,7 @@ milestones rather than a presentation-only prototype.
 
 Customer: catalogue (city/date/title search) → film details/showtimes → seats →
 review/categories/contact → pay now or eligible account reservation → clear
-confirmation/receipt. My bookings will unify account reservations and immediate
+confirmation/receipt. My bookings unifies account reservations and immediate
 purchases made while signed in. Existing guest purchases stay behind private
 receipts; matching email never grants ownership. Dedicated sign-in/registration/
 verification/reset pages return customers to their purchase context.
@@ -81,13 +85,13 @@ controlled responses. Local integration uses generated isolated PostgreSQL data
 and a clearly synthetic poster. No live provider purchase, email delivery or
 hosted deployment is certified by this UI milestone.
 
-## Remaining page-flow milestones
+## Delivered page-flow foundations
 
-1. Dedicated checkout/account pages and same-tab draft/return behavior are locally
-   implemented and verified below; review/delivery remains separate.
-2. Signed-in immediate-purchase ownership and unified My bookings, requiring
-   backend ownership work before renaming the existing reservations list.
-3. Focused staff list/detail/create/edit pages using the same visual rules.
+Dedicated checkout/account pages, same-tab draft/return behavior, signed-in
+immediate-purchase ownership, unified My bookings and focused staff pages are
+implemented. Dated checkpoints below describe their sequence, not outstanding
+implementation. Current customer navigation acceptance is documented separately
+in [customer continuity](CUSTOMER-NAVIGATION.md); hosted verification is separate.
 
 Company/loyalty remain deferred by the user's latest priority. Staff audit fields
 and detailed operational guidance are reviewed during the staff milestone; this
@@ -236,8 +240,8 @@ No retained/shared data, backend code, migration or dependency changed.
 
 The [account-owned purchase backend](OWNED-PURCHASES.md) now supports allocation,
 owner receipts/release and shared payment settlement. Frontend checkout wiring
-and unified My bookings are still separate follow-on work. Current UI purchases
-remain guest-owned; signing in does not adopt an existing guest hold.
+and unified My bookings are implemented as described below. An existing guest
+hold remains guest-owned; signing in does not adopt it.
 
 ## Unified checkout and My bookings extension
 

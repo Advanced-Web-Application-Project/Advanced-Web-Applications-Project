@@ -243,10 +243,8 @@ test("screen retry preserves focus, blocks duplicate retry and does not select a
   expect(field("2. Screen").value).toBe("");
   expect(field("3. Movie").value).toBe("");
   expect(summary().querySelector("dl")).toBe(null);
-  expect(document.activeElement).toBe(button);
-  expect(button).toBe(screen.getByRole("button", { name: "Refresh screens" }));
-  await user.tab({ shift: true });
   expect(document.activeElement).toBe(field("2. Screen"));
+  expect(screen.queryByRole("button", { name: "Refresh screens" })).toBeNull();
 });
 
 test("failed movie reads retry without silently choosing a replacement film/showtime", async () => {
@@ -439,16 +437,16 @@ test("a failed retry remains focused and can be retried again", async () => {
   await user.click(button);
   await waitFor(() => expect(field("1. City").disabled).toBe(false));
   expect(field("1. City").value).toBe("");
-  expect(document.activeElement).toBe(button);
+  expect(document.activeElement).toBe(field("1. City"));
 });
 
-test("refresh failure and retry cannot silently replace a previously selected screening", async () => {
+test("successful recovery removes refresh clutter and later screen failure cannot restore an old selection", async () => {
   let count = 0;
   installApi({
     screenings: () => {
       count += 1;
       if (count === 1 || count === 3) return response(null, 500, "Unavailable");
-      return response(count === 2 ? shows(11) : [shows(11)[1]]);
+      return response(count === 2 ? shows(11) : [shows(12)[1]]);
     },
   });
   const user = userEvent.setup();
@@ -461,9 +459,10 @@ test("refresh failure and retry cannot silently replace a previously selected sc
   await chooseFilm(user);
   await chooseTime(user);
   expect(summary().querySelector("dl")).not.toBe(null);
-  await user.click(
-    screen.getByRole("button", { name: "Refresh movies and showtimes" }),
-  );
+  expect(
+    screen.queryByRole("button", { name: "Refresh movies and showtimes" }),
+  ).toBeNull();
+  await user.selectOptions(field("2. Screen"), "12");
   await screen.findByRole("alert");
   expect(summary().querySelector("dl")).toBe(null);
   await user.click(
@@ -492,7 +491,7 @@ test("a fresh city request does not inherit the previous city's retry state", as
   await user.click(
     await screen.findByRole("button", { name: "Retry screens" }),
   );
-  await screen.findByRole("button", { name: "Refresh screens" });
+  await waitFor(() => expect(field("2. Screen").disabled).toBe(false));
   await user.selectOptions(field("1. City"), "2");
   expect(screen.getByRole("status").textContent).toContain("Loading screens");
   expect(screen.queryByRole("button", { name: "Retrying screens" })).toBe(null);

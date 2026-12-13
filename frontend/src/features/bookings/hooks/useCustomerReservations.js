@@ -13,73 +13,76 @@ function isCurrent(model, session) {
     current.session.csrfToken === session.csrfToken
   );
 }
-export function useCustomerReservations(session, available, model) {
-  const [request, setRequest] = useState({
-    before: null,
-    revision: 0,
-    base: [],
-  });
+export function useCustomerReservations(
+  session,
+  available,
+  model,
+  validated = 0,
+) {
+  const [request, setRequest] = useState({ pages: 1, revision: 0 });
   const [result, setResult] = useState(null);
   useEffect(() => {
     if (!available) return;
     const controller = new AbortController();
-    getCustomerBookings(session, request.before, controller.signal)
-      .then((page) => {
-        if (!controller.signal.aborted && isCurrent(model, session)) {
-          const receivedAt = performance.now();
-          setResult({
-            request,
-            session,
-            items: [
-              ...request.base,
-              ...page.bookings.map((item) => ({ ...item, receivedAt })),
-            ],
-            nextBefore: page.nextBefore,
-          });
-        }
-      })
-      .catch((error) => {
-        if (controller.signal.aborted || !isCurrent(model, session)) return;
-        setResult({
-          request,
+    async function read() {
+      const items = [];
+      let before = null;
+      for (let index = 0; index < request.pages; index++) {
+        const page = await getCustomerBookings(
           session,
-          items: request.base,
-          nextBefore: request.before,
-          error: error.message,
-        });
-        if (error.status === 401) model.check();
-      });
-    return () => controller.abort();
-  }, [request, session, available, model]);
-  const current = result?.request === request && result?.session === session;
-  const items = current ? result.items : request.base;
-  const busy = !current;
-  return {
-    items,
-    busy,
-    error: current ? result.error : null,
-    nextBefore: current ? result.nextBefore : null,
-    refresh() {
-      setRequest((old) => ({
-        before: null,
-        revision: old.revision + 1,
-        base: [],
+          before,
+          controller.signal,
+        );
+        if (controller.signal.aborted || !isCurrent(model, session)) return;
+        const receivedAt = performance.now();
+        items.push(...page.bookings.map((item) => ({ ...item, receivedAt })));
+        before = page.nextBefore;
+        if (before === null) break;
+      }
+      setResult({ request, validated, session, items, nextBefore: before });
+    }
+    read().catch((error) => {
+      if (controller.signal.aborted || !isCurrent(model, session)) return;
+      setResult((old) => ({
+        ...old,
+        request,
+        validated,
+        session,
+        error: error.message,
       }));
+      if (error.status === 401) model.check();
+    });
+    return () => controller.abort();
+  }, [request, session, available, model, validated]);
+  const active = result?.session === session ? result : null;
+  const busy = active?.request !== request || active?.validated !== validated;
+  return {
+    items: active?.items ?? [],
+    busy,
+    error: !busy ? active?.error : null,
+    nextBefore: active?.nextBefore ?? null,
+    refresh() {
+      setRequest((old) => ({ ...old, revision: old.revision + 1 }));
     },
     retry() {
       setRequest((old) => ({ ...old, revision: old.revision + 1 }));
     },
     loadMore() {
-      if (busy || result.error || result.nextBefore === null) return;
+      if (busy || active.error || active.nextBefore === null) return;
       setRequest((old) => ({
-        before: result.nextBefore,
+        pages: old.pages + 1,
         revision: old.revision + 1,
-        base: items,
       }));
     },
   };
 }
-export function useOwnedReceipt(request, session, available, model) {
+export function useOwnedReceipt(
+  request,
+  session,
+  available,
+  model,
+  validated = 0,
+) {
   const [result, setResult] = useState(null);
   useEffect(() => {
     if (!available || !request) return;
@@ -100,7 +103,7 @@ export function useOwnedReceipt(request, session, available, model) {
         if (error.status === 401) model.check();
       });
     return () => controller.abort();
-  }, [request, session, available, model]);
+  }, [request, session, available, model, validated]);
   return result?.request === request && result?.session === session
     ? result
     : null;

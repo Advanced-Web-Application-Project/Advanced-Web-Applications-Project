@@ -75,6 +75,7 @@ export default function FilmsPage() {
               <li key={movie.id}>
                 <Link
                   className="catalogue-card"
+                  data-navigation-key={`film-${movie.id}`}
                   to={`/films/${movie.id}${query ? `?${query}` : ""}`}
                 >
                   <FilmPoster

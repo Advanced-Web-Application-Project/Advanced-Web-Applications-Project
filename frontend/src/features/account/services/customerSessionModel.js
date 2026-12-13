@@ -23,16 +23,29 @@ export function createCustomerSessionModel({ request = apiRequest } = {}) {
       return () => listeners.delete(listener);
     },
     stop: cancel,
-    async check() {
-      cancel();
+    async check({ background = false } = {}) {
+      const previous = state.session;
+      const quiet =
+        background &&
+        state.status === "authenticated" &&
+        Date.parse(previous.expiresAt) > Date.now();
+      if (background && pending) return;
+      if (!quiet) cancel();
       const currentRevision = revision,
         controller = new AbortController();
       pending = controller;
-      emit({ status: "checking", session: state.session });
+      if (!quiet) emit({ status: "checking", session: previous });
       try {
         const session = await service.current(controller.signal);
-        if (currentRevision === revision)
-          emit({ status: "authenticated", session });
+        if (currentRevision === revision) {
+          const unchanged =
+            previous && JSON.stringify(previous) === JSON.stringify(session);
+          emit({
+            status: "authenticated",
+            session: unchanged ? previous : session,
+            validated: (state.validated ?? 0) + 1,
+          });
+        }
       } catch (error) {
         if (currentRevision !== revision || controller.signal.aborted) return;
         if (error.status === 401) emit({ status: "anonymous", session: null });

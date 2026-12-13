@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { ReservationReceipt } from "../src/features/bookings/components/CustomerReservation.jsx";
 import MyReservations from "../src/features/bookings/components/MyReservations.jsx";
+import BookingReceipt from "../src/features/bookings/components/BookingReceipt.jsx";
 import { CustomerSessionContext } from "../src/features/account/CustomerSessionContext.js";
 import { readBookingPage } from "../src/features/bookings/services/customerBookingService.js";
 import { response, deferred } from "./fixtures/seatData.js";
@@ -140,10 +141,10 @@ test("list opens the existing owned receipt and restores keyboard focus", async 
   expect(screen.queryByRole("heading", { name: "Booking #40" })).toBeNull();
   expect(document.activeElement).toBe(open);
 });
-test("pagination appends once, refresh discards old pages and discovers new records", async () => {
+test("pagination and the open receipt survive quiet validation while new records appear", async () => {
   const user = userEvent.setup();
   let latest = false;
-  setup({
+  const { model } = setup({
     list: (before) =>
       response(
         before
@@ -165,15 +166,24 @@ test("pagination appends once, refresh discards old pages and discovers new reco
   expect(
     screen.queryByRole("button", { name: "Load more bookings" }),
   ).toBeNull();
+  await user.click(
+    screen.getByRole("button", { name: "Open receipt for booking 16" }),
+  );
+  await screen.findByRole("heading", { name: "Booking #16" });
+  const back = screen.getByRole("button", { name: "Back to bookings" });
+  back.focus();
   latest = true;
-  await user.click(screen.getByRole("button", { name: "Refresh bookings" }));
+  act(() => model.change({ status: "authenticated", session, validated: 1 }));
   await screen.findByText("Movie 41");
-  expect(screen.queryByText("Movie 16")).toBeNull();
+  expect(screen.getAllByText(/Movie 16/).length).toBeGreaterThan(0);
+  expect(screen.getByRole("heading", { name: "Booking #16" })).toBeTruthy();
+  expect(document.activeElement).toBe(back);
   expect(
     screen.getAllByRole("button", { name: /Open receipt for booking/ }),
-  ).toHaveLength(20);
+  ).toHaveLength(25);
+  expect(screen.queryByRole("button", { name: "Refresh bookings" })).toBeNull();
 });
-test("failed incremental loading keeps the first page and retries the same cursor", async () => {
+test("failed page extension retains loaded rows and retries the requested window", async () => {
   const user = userEvent.setup();
   let nextCalls = 0;
   const cursors = [];
@@ -198,10 +208,33 @@ test("failed incremental loading keeps the first page and retries the same curso
   expect(screen.getByText("Movie 40")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Retry bookings" }));
   await screen.findByText("Showing 21 bookings.");
-  expect(cursors).toEqual([null, "21", "21"]);
+  expect(cursors).toEqual([null, null, "21", null, "21"]);
   expect(
     screen.getAllByRole("button", { name: /Open receipt for booking/ }),
   ).toHaveLength(21);
+});
+
+test("quiet reads keep the focused pagination button mounted and prevent duplicate loading", async () => {
+  const pending = deferred();
+  let count = 0;
+  const first = page(
+    Array.from({ length: 20 }, (_, i) => receipt(40 - i)),
+    21,
+  );
+  const { model, calls } = setup({
+    list: () => (count++ ? pending.promise : response(first)),
+  });
+  await screen.findByText("Movie 40");
+  const more = screen.getByRole("button", { name: "Load more bookings" });
+  more.focus();
+  act(() => model.change({ status: "authenticated", session, validated: 1 }));
+  expect(document.activeElement).toBe(more);
+  expect(more.getAttribute("aria-disabled")).toBe("true");
+  await userEvent.click(more);
+  expect(calls).toHaveLength(2);
+  await act(async () => pending.resolve(response(first)));
+  expect(more.getAttribute("aria-disabled")).toBe("false");
+  expect(document.activeElement).toBe(more);
 });
 test("initial list failures have an explicit retry without allocating anything", async () => {
   const user = userEvent.setup();
@@ -360,6 +393,40 @@ test("a reopened receipt does not restart its server-based expiry clock", async 
   render(<ReservationReceipt receipt={stored} />);
   expect(
     screen.getByText(/Expired — your places are no longer reserved/),
+  ).toBeTruthy();
+});
+
+test("a quiet receipt update uses its new observation time without expiring early", async () => {
+  vi.useFakeTimers();
+  const first = receipt(40, {
+    canPay: false,
+    expiresAt: "2030-01-01T12:00:04Z",
+    receivedAt: performance.now(),
+  });
+  const view = render(
+    <MemoryRouter>
+      <BookingReceipt receipt={first} />
+    </MemoryRouter>,
+  );
+  await act(async () => vi.advanceTimersByTime(2000));
+  view.rerender(
+    <MemoryRouter>
+      <BookingReceipt
+        receipt={{
+          ...first,
+          asOf: "2030-01-01T12:00:02Z",
+          receivedAt: performance.now(),
+        }}
+      />
+    </MemoryRouter>,
+  );
+  await act(async () => vi.advanceTimersByTime(1000));
+  expect(
+    screen.getByText("Reserved — unpaid. No payment has been taken."),
+  ).toBeTruthy();
+  await act(async () => vi.advanceTimersByTime(1000));
+  expect(
+    screen.getByText("Expired — your places are no longer held."),
   ).toBeTruthy();
 });
 
