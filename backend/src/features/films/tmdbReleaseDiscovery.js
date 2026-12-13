@@ -76,7 +76,7 @@ export function discoveryLimits(options = {}) {
   return limits;
 }
 
-function matchingReleases(payload, tmdbId, window) {
+export function matchingReleases(payload, tmdbId, window) {
   if (payload?.id !== tmdbId || !Array.isArray(payload.results)) {
     throw new DiscoveryStop("INVALID_RELEASE_DATA");
   }

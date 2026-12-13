@@ -199,6 +199,12 @@ on refresh/focus/every 30 seconds. A successful check does not reserve places.
 
 ## TMDB metadata import
 
+The [resumable local runner](docs/TMDB-IMPORT-RUNS.md) imports complete release
+previews in small atomic batches, with status and explicit resume. It requires
+isolated local PostgreSQL, schema 0029 and managed poster storage; no nightly or
+hosted import job is enabled.
+
+
 See [TMDB import setup, retained field meanings and verification](docs/TMDB-IMPORT.md)
 for the backend-only explicit movie-ID command.
 The [worldwide theatrical release preview](docs/TMDB-RELEASE-DISCOVERY.md) adds

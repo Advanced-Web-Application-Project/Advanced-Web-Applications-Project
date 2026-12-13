@@ -8,7 +8,8 @@ For worldwide theatrical candidates, use the separate
 [read-only release preview](TMDB-RELEASE-DISCOVERY.md). It defaults to the past
 30 dates including today plus the next 30, using Helsinki dates, and explicitly
 reports incomplete scans. It does not import, download posters or schedule jobs.
-Staff import controls and nightly sync remain later milestones.
+A [resumable local runner](TMDB-IMPORT-RUNS.md) now consumes complete previews in
+bounded durable batches. Staff import controls and nightly sync remain later milestones.
 
 ## Setup and commands
 

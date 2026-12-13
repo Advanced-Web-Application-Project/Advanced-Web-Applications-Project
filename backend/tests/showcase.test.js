@@ -123,7 +123,7 @@ test(
     t.after(() => f.dispose());
     // Reconstruct the immediately preceding schema on this generated database only.
     await f.pool.query(
-      "DROP TABLE movie_trailer_cache,movie_showcase_events,movie_showcase_films,movie_showcase;DELETE FROM rio_schema_migrations WHERE name='0028_movie_showcase.sql'",
+      "DROP TABLE tmdb_import_items,tmdb_import_runs,movie_trailer_cache,movie_showcase_events,movie_showcase_films,movie_showcase;DELETE FROM rio_schema_migrations WHERE name IN ('0028_movie_showcase.sql','0029_tmdb_import_runs.sql')",
     );
     const history = (
       await f.pool.query(
@@ -134,7 +134,10 @@ test(
       databaseUrl: f.databaseUrl,
       mode: "isolated-development",
     });
-    assert.deepEqual(upgraded.applied, ["0028_movie_showcase.sql"]);
+    assert.deepEqual(upgraded.applied, [
+      "0028_movie_showcase.sql",
+      "0029_tmdb_import_runs.sql",
+    ]);
     assert.deepEqual(
       (
         await f.pool.query(
