@@ -183,6 +183,12 @@ isolated TEST_DATABASE_URL:
 node --test tests/screeningScheduling.test.js tests/screeningScheduling.postgres.test.js
 ```
 
+The PostgreSQL scheduling fixture owns a single direct connection for its setup
+and assertions, including deliberately rejected SQL. Cleanup awaits the server
+shutdown and that connection's socket close before a non-forced database drop;
+leaked connections fail cleanup rather than being terminated underneath the test.
+Concurrent scheduling/allocation requests still use the real application's pool.
+
 From each frontend, run `npm test`, `npm run lint`, and `npm run build`.
 For an explicitly approved retained local upgrade, use the existing backend
 `npm run db:inspect` and `npm run db:migrate:dev` process, preserving its private
