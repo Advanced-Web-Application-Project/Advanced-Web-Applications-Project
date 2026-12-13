@@ -1,0 +1,503 @@
+{
+  "milestone": "Five-film showcase with automatic TMDB trailers and muted playback",
+  "date": "2026-12-13",
+  "baseCommit": "1b3714ad40c9ff76d553d6e0693d276598df12aa",
+  "sourceSha256": {
+    "admin-frontend/package-lock.json": "6d034e87b1797951c4125f2dd9928270a2d1806e0aedef130a99b1f3f4ddc60a",
+    "admin-frontend/package.json": "2e5b1d78465941df2b30c38ea05a50afce85c9050ee0471ede9d9337c636b26e",
+    "admin-frontend/src/features/showcase/ShowcaseWorkspace.jsx": "54a0a6b778439948e7e04268112678767189c7d05708c05f4d5ca11a01b57550",
+    "admin-frontend/src/layouts/StaffLayout.jsx": "48364de5c4912e60d959dff99bc87c4979d6b6e46be6b6de4f1804c87ab874be",
+    "admin-frontend/src/pages/FilmsPage.jsx": "113eed45aa39f28c32a2e6ac61105659922cd9a235d5fbe75837a32cbbd212d5",
+    "admin-frontend/src/pages/ShowcasePage.jsx": "df408cc199e63f6f5ff8bd5701f798cab1de124ab36d05cbfd83d07392fec67a",
+    "admin-frontend/src/routes/StaffRoutes.jsx": "752d6ee24bdae4db994f95735f2dd8477d4e2e13b540d8ebcae6abd7ead2d2b2",
+    "admin-frontend/src/routes/returnPath.js": "8fccc2715323572e2588392c0bc4e5851fa70384140aaaaa849b142d9a29e42b",
+    "admin-frontend/src/styles/global.css": "fbf5ec3794e666fa7d94e068182da2cf7a913dc12aec279d28e5b1eed78921e5",
+    "admin-frontend/tests/showcase.test.jsx": "4df1e2fee5567c978aae9cdeb941f862f8a4696c619c0019805ad17ecb43d01a",
+    "backend/.env.example": "9540d0f9fb4b5d8a46db1cc5e6008237692ac82c83aa17cc22a00db33e02c840",
+    "backend/api.js": "2c889b21aa85764a281493080de6659e1117cf4a84b73c899ec4950665490ebc",
+    "backend/package-lock.json": "0bbdc544d44f01d72715585c2ef679ae8d61252135db228f5744d39aa942b5ad",
+    "backend/package.json": "8e83792925fa19f4762c70a3befc7f430b33d21a51cda5d879eafd06ade795fe",
+    "backend/scripts/database/inspect.js": "4a8b9ee1bf80b65adade194b4ef6111ded6580507315ff4263731931910d9c77",
+    "backend/scripts/verification/programme-lifecycle-fixture.js": "fa3afbc9a8dbdfd7811f749a3133ca9a6536d76bd14337383aa60f8f0a6721b4",
+    "backend/src/app.js": "05cbdb06cf5590df59883488f63131d1fc74819c7ff1c8f71d517a8794a28cbd",
+    "backend/src/config/environment.js": "45091f536174f46ffec24a97d932a25339707e3d88bf5ed7d2f01f40e4938a21",
+    "backend/src/features/films/tmdbClient.js": "228713d42472692c22c99cfcf66148f17fbb26d93b20d05407ad311d97ec856d",
+    "backend/src/features/showcase/showcaseRepository.js": "3a027899c38974248706f6359be2d269fce4715c3f694c304970dfcc89ba5b14",
+    "backend/src/features/showcase/showcaseRoutes.js": "641dc15465e60674892b3d2213524868df414204dc01abfcb5f7087c69a19efe",
+    "backend/src/features/showcase/trailerLookup.js": "ce168db220edf3315df8674778cfb9aaaf66133928d922c402cf1a13e445a336",
+    "backend/src/server.js": "db04ffcf3f951b298c445cf83318d7cdc01c198acab817b0bf6b70b72eed871b",
+    "backend/tests/absoluteCheckoutExpiry.test.js": "7bd3310ddedb7b84f145ab020bfc94c8fbad2c28bc208712c3d6173c6bcb36b0",
+    "backend/tests/ceoReservations.test.js": "d24332c5ef19b4d06f4bd309ba25be51a444065dbc143e9dfc6a038741b484d5",
+    "backend/tests/customerAccountsMigration.test.js": "64a8e3e3312fa674b2e48018c8a8b660a7ae1ac0e501daa45abc6b9d49441916",
+    "backend/tests/customerPaymentsMigration.test.js": "0efa1a335268b85e10e61b917bd961f911848993199e4fb0e0957aef5f9aaa24",
+    "backend/tests/filmMigrationHistory.test.js": "cbe3cdf931cd2245ac78f8b10a812323fb94bf73ab5d595725866c0f5037a4cb",
+    "backend/tests/migrations.test.js": "0d066e3f1336364fb20021ddcd4733fe117931e64cfa4fc5cda38f90dcd79502",
+    "backend/tests/ownedPurchaseMigration.test.js": "e80ba7a9258254b7f0d55463ede8e56e3ecbafe2b1373b18212cb103c1a75ea1",
+    "backend/tests/prices.postgres.test.js": "698165a59210717e950693770115a4b561ffe3c937512f5b852ee6b62ca44a46",
+    "backend/tests/showcase.test.js": "b88eb27c4153838ff00684d41597b5f922ec8ec3aafd1b00ee795f0c6958f03e",
+    "backend/tests/staffProvisioning.test.js": "067ef8d8f94bf9f2b8f4a0ee8ffcf37c527490258bc3c18a4da1d6b57bcfc052",
+    "backend/tests/startup.test.js": "d1096e795e13b7102e102dc0d4e07c064cc46724a92eca5d3381464d914fd471",
+    "database/migrations/0028_movie_showcase.sql": "07502c059cee597eb4f6617317cf743d06f77d16329ac0288d66137d17edd8fd",
+    "frontend/package-lock.json": "0e59889a36bcd4dcb06c9725078470e877747fa9d3e41f20846c53a61a42c8ab",
+    "frontend/package.json": "3b956461b8b52ff73159a7142eb46206d5998a330c803d08c33edf562d59fa83",
+    "frontend/src/features/showcase/MovieShowcase.jsx": "04f4df593a0a7987b35c25693d07e95a1efe7bb3b7d8cab5ab0c1413a2c519ac",
+    "frontend/src/features/showcase/TrailerPlayer.jsx": "db510ee3da3b823c6a1b93fff9164ba785e6836c17cc4637c09e2d36819bc9be",
+    "frontend/src/features/showcase/showcaseService.js": "0219a507c681b74a07616f7e70bca1bb87d06147492f0ba28a9a1a81538dd0f0",
+    "frontend/src/features/showcase/useShowcase.js": "410cf70421d7534d7d8cffd5ed021c43154e90b0897e08e52f5135e412d65f40",
+    "frontend/src/features/showcase/youtubePlayer.js": "6ab1a6f0a6def60782d9d8f7395669916a3229919dac73afb30bc55c46191428",
+    "frontend/src/pages/FilmsPage.jsx": "f152a76ab377c92a55c6c87cf5236d93bbba7ded2eda07c3cd0ce1f9fa0b4593",
+    "frontend/src/styles/global.css": "8da4104a87e4f484993990ebf945a7d0141a0bc6b09c08764ae6a1b42ab99841",
+    "frontend/tests/catalogue.test.jsx": "79b8a53fd5e0a557ff508d475f0038bcbbb74b8f801bc6d220ba1f071bcc2c3b",
+    "frontend/tests/showcase.test.jsx": "8b16fe2d5571763ed636b8b81083450bfd32ba3134a14f0269824b8662439d41"
+  },
+  "sourceCopy": {
+    "allTrackedRuntimeAndTestSourcesMatch": true,
+    "privateContextAndSecretsExcluded": true,
+    "providerCredentialAbsentFromBothFrontendBundles": true
+  },
+  "automated": {
+    "backend": {
+      "command": "npm run test:postgres",
+      "passed": 353,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Real disposable PostgreSQL/HTTP plus controlled TMDB clients; exact unchanged backend checkpoint verified against current files"
+    },
+    "staff": {
+      "command": "npm test",
+      "unitTransportPassed": 64,
+      "componentPassed": 160,
+      "lint": "passed",
+      "format": "passed",
+      "build": "passed",
+      "focusedShowcaseRerunPassed": 5
+    },
+    "customer": {
+      "command": "npm test",
+      "unitTransportPassed": 33,
+      "componentPassed": 174,
+      "lint": "passed",
+      "format": "passed",
+      "build": "passed"
+    },
+    "regressions": [
+      "Native pause survives tab return when the unstarted player emits no initial pause event; reproduced failure before fix, passed after",
+      "Owned checkout fixture derives expiry from one creation timestamp; exact five-minute contract remains unchanged"
+    ],
+    "diffWhitespace": "passed"
+  },
+  "realLocalBrowser": {
+    "runtime": "Built customer/staff apps, Express and generated PostgreSQL database",
+    "checks": [
+      {
+        "name": "Administrator selects five retained films with keyboard and saves at 390/1280; no trailer links or booking/ticket changes",
+        "passed": true
+      },
+      {
+        "name": "Automatic real TMDB lookup supplies official YouTube references without staff input",
+        "passed": true
+      },
+      {
+        "name": "Customer showcase has one unobscured player with controls outside it and no automatic main/heading focus",
+        "passed": true
+      },
+      {
+        "name": "Pause/unmute controls work and a deliberate pause survives a real tab return (controlled YouTube events)",
+        "passed": true
+      },
+      {
+        "name": "Switching featured films destroys the prior player and starts the next muted",
+        "passed": true
+      },
+      {
+        "name": "Offscreen playback pauses and resumes only when the player is visible",
+        "passed": true
+      },
+      {
+        "name": "Showcase at 390px preserves provider minimum size, contains horizontal scrolling and links to real film showtimes",
+        "passed": true
+      },
+      {
+        "name": "Reduced motion disables automatic playback but permits explicit Play",
+        "passed": true
+      },
+      {
+        "name": "Unavailable/embedding-blocked trailers exhaust bounded alternatives and retain a poster/showtimes fallback",
+        "passed": true
+      },
+      {
+        "name": "Blocked YouTube SDK keeps poster/showtimes available at 320px without replacing the catalogue",
+        "passed": true
+      },
+      {
+        "name": "Lost committed showcase save blocks replay and explicit review recovers the retained five films",
+        "passed": true
+      },
+      {
+        "name": "Real showcase \u2192 showtime \u2192 keyboard seat selection \u2192 unpaid guest hold \u2192 release regression passes",
+        "passed": true
+      }
+    ],
+    "pageErrors": [],
+    "viewportWidths": [
+      320,
+      390,
+      1280
+    ],
+    "keyboard": "Staff checkbox Space/save Enter, native player controls Enter, showtime Enter, seat Space",
+    "visualInspection": "Customer native player at 1280/390 and staff navigation at 390; no recording",
+    "curationRegression": {
+      "allFiveShownWithoutShowtimes": true,
+      "unrelatedSearchDoesNotHideShowcase": true,
+      "keyboardFilmSwitch": true,
+      "unscheduledFilmDetail": true,
+      "narrowNoOverflow": true,
+      "retainedSelectionChanged": false,
+      "pageErrors": []
+    }
+  },
+  "externalProviders": {
+    "tmdbLookupVerified": true,
+    "youTubePlaybackVerified": true,
+    "tmdbId": 550,
+    "trailerKeys": [
+      "dfeUzm6KF4g",
+      "BdJKm16Co6M"
+    ],
+    "mutedAutoplayVerified": true,
+    "pauseUnmuteVerified": true
+  },
+  "controlledPlayerEvents": {
+    "separateFromRealPlayback": true,
+    "scope": [
+      "offscreen/tab pause and deliberate pause retention",
+      "player replacement",
+      "reduced motion",
+      "bounded embedding errors and poster fallback"
+    ],
+    "actualVideoPlaybackClaim": false
+  },
+  "dataPreservation": {
+    "showcaseSavePreservedBookingAndTicketFingerprints": true,
+    "migration0027To0028PreservedExistingBookingHistory": true,
+    "migrationRerunNoOp": true,
+    "earlierMigrationSqlUnchanged": true,
+    "generatedDatabasesDisposed": true
+  },
+  "acceptance": {
+    "staffFiveOnlyAndNoManualUrls": "passed",
+    "administratorOriginCsrfRevisionAudit": "passed",
+    "automaticBoundedLookupAndCache": "passed",
+    "publicProjectionAndRetainedFallback": "passed",
+    "mutedAutoplayPauseUnmute": "passed; actual native YouTube",
+    "visibilityReducedMotionAndProviderFailure": "passed; controlled player events and real blocked SDK",
+    "responsiveKeyboardNoAutofocus": "passed",
+    "checkoutRegression": "passed; unpaid hold and release",
+    "documentation": "updated",
+    "curationIndependentOfScheduleAndCatalogueFilters": "passed; full-page component and actual local browser with five saved films outside current schedule"
+  },
+  "limits": [
+    "No shared/hosted database migrated to 0028; separately authorized retained-local adoption is recorded above",
+    "No deployment or hosted origin playback verification",
+    "No external payment or mail verification; guest browser workflow creates and releases an unpaid hold only",
+    "Real YouTube result is one local Chromium session, not a guarantee of availability for every film/browser/region",
+    "No film importing, nightly discovery, trailer downloading/rehosting or manual-source workflow",
+    "YouTube native toolbar is disabled; provider title/channel/avatar/share/logo overlays may still appear and are not obscured"
+  ],
+  "retainedLocalAdoption": {
+    "date": "2026-12-13",
+    "applied": [
+      "0028_movie_showcase.sql"
+    ],
+    "backupRestoreAndRehearsal": "passed",
+    "existingRowsAndSequencesPreserved": true,
+    "existingLedgerPreserved": true,
+    "repeatApplied": [],
+    "publicLocalShowcaseHttpStatus": 200,
+    "initialSelection": "empty, version 1",
+    "sharedOrHostedChanged": false
+  },
+  "verificationChronology": {
+    "initialPlayerBackendAndCheckoutCheckpoints": "Previously executed exact player/backend checkpoints; provider results remain scoped to those executions",
+    "curationFix": "Customer suite, affected staff tests, lint/format/build and fresh real local Playwright repeated after removing catalogue eligibility gate",
+    "cinemaRebuild": "Fresh customer suite, six-viewport browser check, sustained native playback and complete showcase/checkout browser regression after visual rebuild; accessible announcement and arrow wrapping verified by final component tests",
+    "playbackStates": "Final controls=0 and state logic: fresh 207 customer checks, 10 real/controlled state browser checks and 12 full browser/checkout regressions; no source changes after these gates"
+  },
+  "cinemaBanner": {
+    "date": "2026-12-13",
+    "presentation": "Full-width retained-poster collage, large unobscured native trailer, external controls, side arrows, title/showtimes and numbered rail",
+    "layout": {
+      "sizes": [
+        {
+          "width": 1920,
+          "heroWidth": 1920,
+          "mediaWidth": 1120,
+          "mediaHeight": 630
+        },
+        {
+          "width": 1440,
+          "heroWidth": 1440,
+          "mediaWidth": 1120,
+          "mediaHeight": 630
+        },
+        {
+          "width": 1280,
+          "heroWidth": 1280,
+          "mediaWidth": 1076.8125,
+          "mediaHeight": 605.703125
+        },
+        {
+          "width": 768,
+          "heroWidth": 768,
+          "mediaWidth": 585.28125,
+          "mediaHeight": 329.21875
+        },
+        {
+          "width": 390,
+          "heroWidth": 390,
+          "mediaWidth": 350,
+          "mediaHeight": 200
+        },
+        {
+          "width": 320,
+          "heroWidth": 320,
+          "mediaWidth": 280,
+          "mediaHeight": 200
+        }
+      ],
+      "nativeMutedPlayback": true,
+      "nativeProviderErrors": [],
+      "keyboardSideArrows": true,
+      "keyboardRailRevealsLastFilm": true,
+      "posterFallback": true,
+      "showtimeLink": true,
+      "noAutofocus": true,
+      "noPageErrors": true
+    },
+    "sustainedNativeMutedPlaybackSamples": [
+      [
+        {
+          "state": 1,
+          "time": 2.6818839675750734,
+          "muted": true
+        }
+      ],
+      [
+        {
+          "state": 1,
+          "time": 7.688663933242798,
+          "muted": true
+        }
+      ],
+      [
+        {
+          "state": 1,
+          "time": 12.696882188827514,
+          "muted": true
+        }
+      ],
+      [
+        {
+          "state": 1,
+          "time": 17.700602874114992,
+          "muted": true
+        }
+      ]
+    ],
+    "integration": [
+      {
+        "name": "Administrator selects five retained films with keyboard and saves at 390/1280; no trailer links or booking/ticket changes",
+        "passed": true
+      },
+      {
+        "name": "Automatic real TMDB lookup supplies official YouTube references without staff input",
+        "passed": true
+      },
+      {
+        "name": "Customer showcase has one unobscured player with controls outside it and no automatic main/heading focus",
+        "passed": true
+      },
+      {
+        "name": "Pause/unmute controls work and a deliberate pause survives a real tab return (controlled YouTube events)",
+        "passed": true
+      },
+      {
+        "name": "Switching featured films destroys the prior player and starts the next muted",
+        "passed": true
+      },
+      {
+        "name": "Offscreen playback pauses and resumes only when the player is visible",
+        "passed": true
+      },
+      {
+        "name": "Showcase at 390px preserves provider minimum size, contains horizontal scrolling and links to real film showtimes",
+        "passed": true
+      },
+      {
+        "name": "Reduced motion disables automatic playback but permits explicit Play",
+        "passed": true
+      },
+      {
+        "name": "Unavailable/embedding-blocked trailers exhaust bounded alternatives and retain a poster/showtimes fallback",
+        "passed": true
+      },
+      {
+        "name": "Blocked YouTube SDK keeps poster/showtimes available at 320px without replacing the catalogue",
+        "passed": true
+      },
+      {
+        "name": "Lost committed showcase save blocks replay and explicit review recovers the retained five films",
+        "passed": true
+      },
+      {
+        "name": "Real showcase \u2192 showtime \u2192 keyboard seat selection \u2192 unpaid guest hold \u2192 release regression passes",
+        "passed": true
+      }
+    ],
+    "provider": {
+      "tmdbLookupVerified": true,
+      "youTubePlaybackVerified": true,
+      "tmdbId": 550,
+      "trailerKeys": [
+        "dfeUzm6KF4g",
+        "BdJKm16Co6M"
+      ],
+      "mutedAutoplayVerified": true,
+      "pauseUnmuteVerified": true
+    },
+    "customerNodePassed": 33,
+    "customerComponentPassed": 170,
+    "lint": "passed",
+    "format": "passed",
+    "build": "passed",
+    "deployed": false,
+    "savedSelectionChanged": false
+  },
+  "playbackStateReview": {
+    "date": "2026-12-13",
+    "nativeToolbar": "disabled through supported controls=0",
+    "providerBrandingLimit": "YouTube may still supply title/avatar/logo overlays; only its supported native toolbar is disabled",
+    "stateBrowserChecks": [
+      {
+        "name": "Native toolbar is disabled while a real muted trailer plays",
+        "kind": "real YouTube",
+        "passed": true
+      },
+      {
+        "name": "Custom keyboard pause/unmute work and a deliberate pause survives tab return",
+        "kind": "real YouTube",
+        "passed": true
+      },
+      {
+        "name": "Actual provider end returns to a poster and removes the end slate without changing films",
+        "kind": "real YouTube",
+        "passed": true
+      },
+      {
+        "name": "Explicit replay creates a fresh muted player",
+        "kind": "real YouTube",
+        "passed": true
+      },
+      {
+        "name": "Loading retains stable controls at 320/390 and does not block showtimes",
+        "kind": "controlled player events",
+        "passed": true
+      },
+      {
+        "name": "Buffering remains cancellable through the RIO controls and resumes cleanly",
+        "kind": "controlled player events",
+        "passed": true
+      },
+      {
+        "name": "Blocked autoplay offers explicit Play without a retry loop",
+        "kind": "controlled player events",
+        "passed": true
+      },
+      {
+        "name": "Blocked embeds exhaust bounded alternatives, preserve a poster/showtimes and retry muted",
+        "kind": "controlled player events",
+        "passed": true
+      },
+      {
+        "name": "Reduced motion waits for a gesture, including a working explicit Replay",
+        "kind": "controlled player events",
+        "passed": true
+      },
+      {
+        "name": "Blocked SDK and explicit reload recovery fit the 320px layout",
+        "kind": "controlled player events",
+        "passed": true
+      }
+    ],
+    "pageErrors": [],
+    "fullBrowserRegression": [
+      {
+        "name": "Administrator selects five retained films with keyboard and saves at 390/1280; no trailer links or booking/ticket changes",
+        "passed": true
+      },
+      {
+        "name": "Automatic real TMDB lookup supplies official YouTube references without staff input",
+        "passed": true
+      },
+      {
+        "name": "Customer showcase has one unobscured player with controls outside it and no automatic main/heading focus",
+        "passed": true
+      },
+      {
+        "name": "Pause/unmute controls work and a deliberate pause survives a real tab return (controlled YouTube events)",
+        "passed": true
+      },
+      {
+        "name": "Switching featured films destroys the prior player and starts the next muted",
+        "passed": true
+      },
+      {
+        "name": "Offscreen playback pauses and resumes only when the player is visible",
+        "passed": true
+      },
+      {
+        "name": "Showcase at 390px preserves provider minimum size, contains horizontal scrolling and links to real film showtimes",
+        "passed": true
+      },
+      {
+        "name": "Reduced motion disables automatic playback but permits explicit Play",
+        "passed": true
+      },
+      {
+        "name": "Unavailable/embedding-blocked trailers exhaust bounded alternatives and retain a poster/showtimes fallback",
+        "passed": true
+      },
+      {
+        "name": "Blocked YouTube SDK keeps poster/showtimes available at 320px without replacing the catalogue",
+        "passed": true
+      },
+      {
+        "name": "Lost committed showcase save blocks replay and explicit review recovers the retained five films",
+        "passed": true
+      },
+      {
+        "name": "Real showcase \u2192 showtime \u2192 keyboard seat selection \u2192 unpaid guest hold \u2192 release regression passes",
+        "passed": true
+      }
+    ],
+    "unitStateCoverage": [
+      "Unstarted readiness versus deliberate pause",
+      "Muted autoplay and keyboard pause/unmute",
+      "Buffering recovery and 12-second stall deadline",
+      "Player readiness timeout",
+      "Poster/replay on actual end, no automatic replay",
+      "Explicit replay under reduced motion",
+      "SDK failure and explicit retry",
+      "Terminal late callbacks cannot resurrect controls",
+      "Offscreen/hidden pause and manual pause intent",
+      "Bounded alternate embeds and no-trailer fallback"
+    ],
+    "customerNodePassed": 33,
+    "customerComponentPassed": 174,
+    "lint": "passed",
+    "format": "passed",
+    "build": "passed",
+    "retainedSelectionChanged": false,
+    "deployed": false
+  }
+}

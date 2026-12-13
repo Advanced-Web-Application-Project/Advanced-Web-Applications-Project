@@ -1,5 +1,22 @@
 # RIO — Repository Architecture
 
+## Curated movie showcase — 13 December 2026
+
+[The showcase feature](MOVIE-SHOWCASE.md) lives in backend `features/showcase/`:
+routes validate administrator requests and project public data, the repository
+owns atomic selection/audit and leased cache SQL, and the trailer worker owns
+bounded asynchronous enrichment through the existing TMDB client. Additive 0028
+stores five selected film references and optional trailer cache; no duplicate
+film catalogue, booking engine or video store is introduced. Server configuration
+and shutdown own the optional private token and worker lifetime.
+
+Staff `features/showcase/` composes into `/showcase`; customer
+`features/showcase/` composes into FilmsPage and owns public reads, curated
+presentation and a disposable native YouTube player. Catalogue filters do not
+hide curated films. Independent builds and
+existing booking/navigation/session boundaries remain. The customer contacts
+YouTube for playback; catalogue and film reads still use retained RIO metadata.
+
 ## Current customer navigation —13 December2026
 
 [Customer continuity](CUSTOMER-NAVIGATION.md) keeps healthy session checks quiet,

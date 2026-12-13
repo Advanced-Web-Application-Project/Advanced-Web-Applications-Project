@@ -1,5 +1,17 @@
 # Customer and staff UI consistency
 
+## Customer cinema spotlight — 13 December 2026
+
+The homepage showcase uses the existing RIO typography, dark/red/gold palette
+and managed film artwork in a full-width cinema banner. Its gold pill showtime
+action follows the header account button's colour language; rounded playback
+controls and side arrows are scoped to this feature. YouTube's native toolbar is
+disabled through its supported configuration; provider title/branding overlays
+may remain and are not covered or cropped. Custom actions stay outside the iframe
+with compact loading, buffering, pause and replay states. A numbered
+poster rail supports keyboard navigation and contains its own narrow-screen
+overflow. No staff hero or shared presentation package is introduced.
+
 ## Confirmed direction — 24 November 2026
 
 The user explicitly requested a unified UI and directed future work to keep staff

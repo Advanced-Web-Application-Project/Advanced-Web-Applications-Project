@@ -1165,3 +1165,62 @@ label {
   margin-block: 0.75rem;
   overflow-wrap: anywhere;
 }
+.showcase-editor {
+  margin-top: 2rem;
+}
+.showcase-editor > input {
+  display: block;
+  width: min(100%, 32rem);
+  margin: 0.5rem 0 1.5rem;
+}
+.showcase-editor fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.showcase-choices {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+.showcase-choice {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #7b6142;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #1c1819;
+  cursor: pointer;
+  height: 100%;
+}
+.showcase-choice.selected {
+  border-color: #e8bc64;
+  box-shadow: 0 0 0 2px #e8bc64;
+}
+.showcase-choice img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.showcase-choice span {
+  padding: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.showcase-choice input {
+  margin-right: 0.65rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: #e8bc64;
+}
+.showcase-selection {
+  padding-left: 1.5rem;
+}
+.showcase-editor .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}

@@ -1,5 +1,18 @@
 # RIO customer application
 
+The [homepage showcase](../docs/MOVIE-SHOWCASE.md) presents up to five staff-selected
+films in a full-width cinema banner with a poster backdrop, side arrows and a
+numbered film rail. A large native YouTube player uses automatically discovered
+trailers and starts muted, with pause/unmute controls, reduced-motion/visibility handling and
+retained poster/showtime fallback. Curated films remain visible independently of
+catalogue filters and scheduled showtimes;
+no provider credentials or manual video URLs enter the frontend build.
+
+RIO owns the external playback controls; YouTube's native toolbar is disabled
+with `controls=0`. Provider title/branding overlays may still appear. Finished
+trailers return to a poster with explicit Replay, and stalled buffering uses
+bounded recovery. See the feature guide for the complete playback-state table.
+
 React with JavaScript and Vite. Requires Node.js 22.13 or later in the Node 22
 release line (verified with 22.14.0). Dependencies are separate from `backend/`.
 

@@ -41,6 +41,11 @@ Join the [RIO Discord server](https://discord.gg/jJTps5kC9F) for team discussion
 
 ## Status
 
+The [homepage showcase](docs/MOVIE-SHOWCASE.md) lets administrators choose five
+films with automatic TMDB trailer discovery and muted YouTube playback. It needs
+the current schema through 0028; a missing token/trailer leaves retained posters
+and showtimes available. Shared migration and deployment remain separate gates.
+
 In development. Customers can choose a city, screen, movie and showtime using
 live data. Customers can read retained movie titles/descriptions, inspect/select seats and check the complete selection.
 Customers can review a validated selection with back navigation and separate

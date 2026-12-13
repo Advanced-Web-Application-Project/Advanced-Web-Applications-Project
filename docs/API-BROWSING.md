@@ -1,5 +1,14 @@
 # Customer browsing contracts — #40 / #18 / #8
 
+## Optional showcase — 13 December 2026
+
+`GET /api/showcase` adds a public, no-store projection of up to five retained
+films and bounded validated YouTube trailer references. It returns immediately;
+optional TMDB enrichment runs in a leased background queue. Existing film/city/
+screening reads remain provider-independent. The homepage embeds YouTube only for
+an eligible configured trailer. See [selection, cache and API contracts](MOVIE-SHOWCASE.md).
+The older no-trailers description below applies to the original film-detail read.
+
 ## Current catalogue additions — 10 December 2026
 
 Public `/api/films` and `/api/films/:id` now retain `runtime_minutes` (nullable)

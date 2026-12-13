@@ -1,5 +1,19 @@
 # Customer and staff page flow
 
+## Homepage movie showcase — 13 December 2026
+
+Administrators select five films through the dedicated [showcase](MOVIE-SHOWCASE.md)
+page. The customer homepage presents those choices above the existing catalogue,
+in a full-width cinema banner with a retained-poster backdrop, large trailer,
+side arrows and a numbered film rail. Title and showtime actions sit below the
+unobscured player. It uses automatic trailer lookup, muted playback, pause/unmute,
+manual film selection
+and retained poster/showtime fallback. Curated films remain visible even without
+scheduled showtimes or matching catalogue filters. Public search context travels
+to showtimes. Empty or unavailable configuration leaves
+the existing introduction and catalogue usable. Seat/review/checkout/account and
+receipt routes retain their existing behavior. No heading/main autofocus is added.
+
 [Customer navigation and continuity](CUSTOMER-NAVIGATION.md) adds quiet healthy
 session checks, preserved loaded bookings/receipts, useful signed-out booking
 links and bounded Back/Forward scroll and film-link focus restoration.

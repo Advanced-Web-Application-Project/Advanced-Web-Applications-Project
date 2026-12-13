@@ -1,5 +1,10 @@
 # RIO staff application
 
+Administrators can use **Films → Homepage showcase** (`/showcase`) to choose five
+films in display order. Trailers are discovered automatically; no video links are
+required. Failed/uncertain saves require explicit review before another write.
+See [showcase contracts, schema and verification](../docs/MOVIE-SHOWCASE.md).
+
 [Programme lifecycle](../docs/PROGRAMME-LIFECYCLE.md) adds administrator screening
 removal/unpaid cancellation and film archiving, retained history and explicit
 financial blockers. The complete matching schema through0027 and backend are

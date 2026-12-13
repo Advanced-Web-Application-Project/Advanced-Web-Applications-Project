@@ -1,5 +1,12 @@
 # Staff application and sessions — #58/#97
 
+## Homepage showcase — 13 December 2026
+
+Administrators select five films in display order at `/showcase`, linked from
+navigation and Films. Trailers are found automatically; no manual URL/source UI
+is needed. Cashiers cannot access the API/page. Same-session drafts and explicit
+uncertain-save review use existing session boundaries. See [the feature guide](MOVIE-SHOWCASE.md).
+
 [Programme lifecycle](PROGRAMME-LIFECYCLE.md) adds explicit screening removal,
 eligible unpaid cancellation and film archiving on existing detail pages.
 Confirmations use server eligibility and revision checks with explicit recovery

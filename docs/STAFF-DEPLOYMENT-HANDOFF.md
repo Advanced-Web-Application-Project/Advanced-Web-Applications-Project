@@ -73,12 +73,19 @@ the new external secret for each BuildConfig; old endpoint credentials do not
 change merely because the manifest changed. Backend images exclude `.env*`, local
 state, dependencies and test artifacts through `.dockerignore`.
 
-The full current runtime needs the complete ordered schema through 0027. Optional
+The full current runtime needs the complete ordered schema through 0028. Optional
 0025 is loopback-only rehearsal data, not a hosted seed. Review the actual ledger and
 [price-history safety](PRICE-ADMINISTRATION.md) before any separately authorized
 shared migration; the local migration CLI intentionally refuses CSC targets.
 Provision or verify staff through the approved operator process. Do not reset data
 or assume a teammate/deployed database has the same accounts as local fixtures.
+
+Schema 0028 adds the [five-film showcase](MOVIE-SHOWCASE.md). Automatic trailer
+lookup optionally uses a backend-only `TMDB_API_READ_ACCESS_TOKEN` Secret and
+backend TMDB egress; the customer browser embeds the supported YouTube player.
+Missing provider access leaves poster/showtime fallback. Review shared migration,
+matching images, release baseline and hosted playback separately. Local evidence
+does not authorize any of these changes.
 
 ## Verify the network path before supplying proxy trust
 
