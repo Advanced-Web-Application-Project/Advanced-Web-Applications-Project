@@ -1,5 +1,10 @@
 # RIO staff application
 
+The [current screening workspace](../docs/STAFF-PROGRAMME.md) follows screen ->
+date -> chronological poster/showtime rows, with Programme/Archive navigation,
+contextual creation and schedule-derived automatic archiving. It requires the
+matching backend's `/api/staff/screening-programme` read; no migration is needed.
+
 Independent React/JavaScript/Vite website for #58/#97. Customer `frontend/` stays
 separate; both websites use the same Express services and PostgreSQL records.
 The app delivers real staff sign-in/session recovery and a [city-scoped screening
@@ -126,3 +131,14 @@ and `/screenings/:screeningId/bookings`. See [navigation, privacy and evidence](
 Seats links into dedicated selection, contact/categories, review and confirmation
 pages. See [draft/session and unknown-outcome recovery](../docs/STAFF-RESERVATION-PAGES.md).
 Opening, navigating or reloading a step never allocates places.
+
+## Dashboard and quiet session refresh
+
+The root staff URL opens `/dashboard`, using the existing protected today's
+screenings snapshot, cashier city scope and administrator quick links. Screenings
+remains at `/screenings`. See [dashboard data meanings, focus and scroll recovery](../docs/STAFF-DASHBOARD.md).
+Routine session and same-URL list refreshes retain visible content; hard privacy
+rechecks still hide protected content and refuse requests until verification.
+Same-session rechecks preserve long-list height and existing control focus.
+Static headings no longer take focus on page load. No analytics, backend/schema,
+production account or deployment changes are part of this UI milestone.

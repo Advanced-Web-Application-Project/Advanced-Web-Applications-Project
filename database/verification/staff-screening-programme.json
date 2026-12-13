@@ -1,0 +1,138 @@
+{
+  "checks": [
+    {
+      "name": "Four named auditoriums and direct Programme / Archive navigation",
+      "passed": true
+    },
+    {
+      "name": "Desktop auditorium overview has no overflow",
+      "passed": true,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "name": "390px auditorium overview has no overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "Programme retains real screen IDs and excludes completed dates",
+      "passed": true
+    },
+    {
+      "name": "Actual browser creation uses chosen auditorium and saves a real screening",
+      "passed": true
+    },
+    {
+      "name": "390px creation confirmation has no overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "Saved programme returns to exact date beyond 31 days and renders a real stored poster",
+      "passed": true
+    },
+    {
+      "name": "Real edit preserves screening ID, updates schedule and returns to day",
+      "passed": true
+    },
+    {
+      "name": "Deep-link reload preserves selected screen and date",
+      "passed": true
+    },
+    {
+      "name": "390px chronological programme has no overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "Desktop programme has no overflow",
+      "passed": true,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "name": "Seats detail uses friendly auditorium label and returns to programme context",
+      "passed": true
+    },
+    {
+      "name": "Archived screenings retain Seats/Bookings, suppress writes and preserve archive return context",
+      "passed": true
+    },
+    {
+      "name": "Real server clock automatically archives after turnaround on the next quiet refresh without history writes",
+      "passed": true
+    },
+    {
+      "name": "Cashier scope remains two own-city screens; foreign programme is denied",
+      "passed": true
+    },
+    {
+      "name": "No browser page errors; all writes confined to generated fixture",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "method": "Production React -> real Express -> disposable PostgreSQL/media",
+  "screenshotsOrVideo": false,
+  "boundaries": [
+    "Fixture-only data and accounts",
+    "No external payment/email provider verification",
+    "No deployment or retained database changes"
+  ],
+  "date": "2026-12-13",
+  "base": "22a71ad9311b2ee93743488db2493653535be6bd",
+  "automated": {
+    "staffUnitTransport": 64,
+    "staffComponents": 130,
+    "focusedBackend": 27,
+    "backendSkipped": 0,
+    "lint": "passed",
+    "formatCheck": "passed",
+    "productionBuild": "passed"
+  },
+  "commands": {
+    "staff": [
+      "npm test",
+      "npm run lint",
+      "npm run format:check",
+      "npm run build"
+    ],
+    "backend": [
+      "node --test tests/screeningProgramme.test.js tests/staffScreenings.test.js tests/screeningScheduling.test.js tests/screeningScheduling.postgres.test.js"
+    ],
+    "backendFixture": "Both TEST_DATABASE_URL and TEST_SCREENINGS_DATABASE_URL target the disposable local cluster"
+  },
+  "sourceSha256": {
+    "admin-frontend/src/features/screenings/components/ScreeningForm.jsx": "b6f551bf594038cf154aa50c6dc8ced7d077a718352d8d5e5966fa3c55db4c5d",
+    "admin-frontend/src/features/screenings/components/StaffScreeningDetail.jsx": "e48554bf90745ddea7d944d056665d441d47d4190d3930bd524a9c9fa7b33b8a",
+    "admin-frontend/src/features/screenings/components/StaffScreeningList.jsx": "7ec958c00282e57174607726f390a33e7809caf24f6108be224e0aa35ef6b4e6",
+    "admin-frontend/src/features/screenings/components/ScreeningCard.jsx": "4d756bfa46838011e2e6895e74c6ea0749b1d4d1b16994da1e9b7dbb7a34435e",
+    "admin-frontend/src/features/screenings/services/screeningProgramme.js": "51dede0d36507351527497d003772bc02e3b8fef5d275c28354242cbfba1933a",
+    "admin-frontend/src/routes/returnPath.js": "23c1b9004c110536134bc447740bfe7fcf6aa33f74075634791468f1dbaa106e",
+    "admin-frontend/src/pages/ScreeningsPage.jsx": "29f9ad3bd7afa3bdafaca3c8a9ad179aee21a458447d7fdb992b388ff1554cfe",
+    "admin-frontend/src/styles/global.css": "77a63953b9a939a17a474f956e498db0443e2b4e581b8d6bce118b3e077dec66",
+    "admin-frontend/tests/screeningList.test.jsx": "38c706d225d7d2fab59e5b77d78e119d575c31a47dfbddff7eafddbec08b8e3f",
+    "admin-frontend/tests/screeningCreation.test.jsx": "f39b19e49be768abc3c0755ef8bbe9732a85c89d4b5fe2e4d2061dfef3188c4d",
+    "admin-frontend/tests/session.test.js": "f1ce47ba380ab49d26a4908f7de2226b1042f0193b54e17d4bc2897f18035f45",
+    "admin-frontend/tests/sessionUi.test.jsx": "80eababb250964d870f06807cef7b1933a39cc35fb1f1e82195b66d50a6e0650",
+    "backend/src/features/screenings/screeningProgramme.js": "f7e763936896f5f188f0dc10c04497b0c671d487b6244394dd0a8d1f3fd8a8b4",
+    "backend/src/features/screenings/screeningsRoutes.js": "14025bfd99a13911285b6da43b994d653aee03f6625855e0663cf9911877d593",
+    "backend/src/features/screenings/staffScreeningsController.js": "0c5e07b99d5d50681d8ab4a7d1b3c6283779baec7a3f3b41329142a4b4b2f0c5",
+    "backend/src/features/screenings/staffScreeningsRepository.js": "c3a6c1f5c288706320262072f95b0abc7047b7677ca344d3540f6a73d4c69ac1",
+    "backend/src/features/screenings/staffScreeningsService.js": "86a4acda2065cd6ffd79bf6859bed540789eb2430cd005681dfae5b7efd64fa4",
+    "backend/src/features/seats/seatsRepository.js": "7f32c147743c590a9ad7cb4e73c3bfff93f4329a02f77b1fe8a165721a2f6f12",
+    "backend/tests/screeningProgramme.test.js": "47d6ebd2e44f1e60b1b82176c0e241e7055b31da1d09ccbc2dc52e6247b39307",
+    "backend/tests/staffScreenings.test.js": "ab24498760c2f6a5d0412d0ba7a4ea8ff22b25eaeb5bc72bcf1a95d1b1552457"
+  },
+  "limitations": [
+    "Read classification uses retained film runtime, not a new historical runtime snapshot",
+    "Unknown-runtime screenings require repair before automatic archive",
+    "Future film importing and actual projector integration remain separate"
+  ],
+  "snapshotNote": "Historical acceptance snapshot before final staff navigation/Refresh cleanup; see staff-ui-cleanup.json for current source verification.",
+  "supersededBy": "staff-ui-cleanup.json"
+}

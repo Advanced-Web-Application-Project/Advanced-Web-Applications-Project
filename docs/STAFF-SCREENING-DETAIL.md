@@ -67,8 +67,9 @@ and shared request hook. `ScreeningDetailPage`/routes compose the feature; the
 existing session-aware shared transport owns credentialed requests. The shared
 `useStaffRead` hook in the session feature now serves list, detail and booking
 reads (replacing the original `useScreeningRead` file): path changes cancel old
-reads, immediately hide previous results and reject late replies; manual and
-visible-page 30-second refresh update the snapshot. The list's obsolete private
+reads, immediately hide previous results and reject late replies; visible-page
+30-second updates and explicit error retry update the snapshot. Routine Refresh
+buttons are removed. The list's obsolete private
 request effect was removed rather than copied into another page.
 
 The map now uses local copies of the customer seat shapes, with the approved state-code/label structure,
@@ -79,10 +80,12 @@ including snake numbering, row-label 13 omission, seat-label 13 omission, protec
 seat 1 inside the seated capacity, and W1–W10 between row 1 and the screen. It
 introduces no numbering algorithm. Read-only grid semantics, labels plus state
 letters, a text legend, and one tab stop per zone support keyboard inspection.
-Arrows follow physical neighbors; Home/End follow the current row. Place focus
-pauses the 30-second availability refresh. The existing security session gate
-still revalidates identity on focus/cache transitions and periodically; those
-checks clear/remount the private view and can return focus to its heading.
+Arrows follow physical neighbors; Home/End follow the current row. Automatic
+updates preserve the inspected cell and focus; read-only map or booking controls
+do not pause them. Active reservation/editor work retains its existing pause rules.
+The session gate still revalidates identity on focus/cache transitions and
+periodically; the current same-identity DOM/scroll recovery is documented in
+[staff dashboard stability](STAFF-DASHBOARD.md). Static headings do not autofocus.
 
 The map scrolls horizontally inside its panel on narrow screens. Loading,
 not-found/forbidden/error retry, freshness and incomplete-inventory states are

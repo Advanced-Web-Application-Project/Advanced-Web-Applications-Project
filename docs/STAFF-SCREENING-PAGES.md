@@ -1,5 +1,14 @@
 # Dedicated staff screening pages
 
+## Current flow —13 December2026
+
+The [programme workspace](STAFF-PROGRAMME.md) now owns screen/date selection,
+chronological showtime management and automatic Archive. Creation derives city
+from a named screen, accepts the chosen screen/day as defaults and returns to the
+saved programme. The route and recovery contracts below remain, with validated
+`view=archive` added to operational return context. The former filter-form list
+presentation is superseded.
+
 The first staff page restructuring milestone moves scheduling forms out of
 operational lists and occupancy detail. Existing scheduling APIs, permissions,
 Helsinki time handling, revision checks and allocation protections are unchanged.

@@ -1,5 +1,18 @@
 # Staff application and sessions — #58/#97
 
+## Programme management —13 December2026
+
+Routine Refresh buttons are removed from staff read-only workspaces. Films uses
+the same quiet 30-second read hook as Programme, Dashboard, Seats and Bookings.
+Navigation links use button styling where they change the workspace context.
+Error retry, stale/conflicting editor reloads and uncertain-request recovery stay
+explicit. See [current cleanup evidence](../database/verification/staff-ui-cleanup.json).
+
+[Screenings](STAFF-PROGRAMME.md) now provides screen/date programme navigation,
+chronological poster rows, contextual scheduling and automatic Archive. Dashboard
+remains the landing page. Quiet refresh and same-session viewport/focus recovery
+remain in effect. Historical filter-form descriptions below are superseded.
+
 ## Current implementation
 
 The #58/#97 session foundation is now integrated. The [#65 screening-list milestone](STAFF-SCREENINGS.md)
@@ -72,26 +85,28 @@ immediately hide private content and cancel old requests. Focus/visibility/page
 restore rechecks the server before showing the workspace. Late replies cannot
 restore a previous identity. BroadcastChannel carries only a change notification;
 receivers read identity from the server. Visible authenticated pages also recheck
-every 60 seconds. Background timers may be throttled; focus revalidation and
-backend enforcement remain authoritative.
+every 60 seconds, now quietly while the current session remains authenticated.
+Healthy checks do not blank/remount the workspace or cancel ongoing protected
+reads/writes. Failed/expired checks and changed identities cancel old requests
+and remove or replace the old protected tree. Backend enforcement remains final.
 
-The film editor now preserves its hidden DOM and draft during revalidation,
-including the native file input while its chooser changes window focus. React's
-[Activity boundary](https://react.dev/reference/react/Activity) hides the editor
-and cleans up its effects. The session model rejects every protected request
-while checking. The saved editor is restored only when the server verifies the
-same account, role, city and CSRF session identity. A changed identity/session,
-expired session, failed check or sign-out discards it. No draft or file is saved
-to browser storage, and no mutation is automatically replayed. Other staff pages
-retain their existing clearing behavior. This replaces the original foundation
-instruction that every session recheck must unmount future editors.
+During hard revalidation, the entire workspace preserves hidden same-session DOM,
+including film native file inputs and drafts. Activity hides it and cleans up its
+effects; the session model refuses protected requests while checking. A measured
+wrapper preserves document height; saved viewport coordinates are explicitly
+restored only for the same route/query and verified identity after visibility
+recovery. The original control regains focus
+without scrolling after the same account/role/city/CSRF identity is verified.
+A changed identity/session, failed check or sign-out discards that tree. No draft
+or file is saved in browser storage and no mutation is replayed automatically.
+This supersedes the earlier film-only DOM retention and other-page remounting.
 
-In the original session foundation only `/screenings` was accepted as a return
-destination. Current delivery also allows screening detail with supported filters
-and exact `/prices`; see the current `safeReturnPath` implementation. External, protocol-relative
-and undelivered paths fall back to it. Authenticated unknown URLs have a working
-not-found screen. Labels, alerts, heading focus, skip link, keyboard submission,
-visible focus styles and responsive navigation support keyboard/narrow screens.
+`/dashboard` is now the root landing page and an exact safe sign-in destination;
+Screenings and the existing validated page/filter return destinations remain.
+Static headings no longer autofocus on page entry or passive refresh. Skip links,
+visible keyboard focus, deliberate form-error focus and explicit reservation-step
+focus remain; the same resumed step cannot reclaim heading focus. See
+[dashboard, data meanings and refresh acceptance](STAFF-DASHBOARD.md).
 
 ## Verification — 24 November 2026
 

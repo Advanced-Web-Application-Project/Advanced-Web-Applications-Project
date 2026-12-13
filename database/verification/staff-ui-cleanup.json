@@ -1,0 +1,222 @@
+{
+  "checks": [
+    {
+      "name": "Four named auditoriums and direct Programme / Archive navigation",
+      "passed": true
+    },
+    {
+      "name": "Desktop auditorium overview has no overflow",
+      "passed": true,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "name": "390px auditorium overview has no overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "All screens is a keyboard-accessible button-style link with a full-size target",
+      "passed": true
+    },
+    {
+      "name": "Programme retains real screen IDs and excludes completed dates",
+      "passed": true
+    },
+    {
+      "name": "Actual browser creation uses chosen auditorium and saves a real screening",
+      "passed": true
+    },
+    {
+      "name": "390px creation confirmation has no overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "Saved programme returns to exact date beyond 31 days and renders a real stored poster",
+      "passed": true
+    },
+    {
+      "name": "Real edit preserves screening ID, updates schedule and returns to day",
+      "passed": true
+    },
+    {
+      "name": "Deep-link reload preserves selected screen and date",
+      "passed": true
+    },
+    {
+      "name": "390px chronological programme has no overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "Desktop programme has no overflow",
+      "passed": true,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "name": "Seats detail uses friendly auditorium label and returns to programme context",
+      "passed": true
+    },
+    {
+      "name": "Archived screenings retain Seats/Bookings, suppress writes and preserve archive return context",
+      "passed": true
+    },
+    {
+      "name": "Real server clock automatically archives after turnaround on the next quiet refresh without history writes",
+      "passed": true
+    },
+    {
+      "name": "Films receives actual database changes on quiet polls without losing search, focus, poster DOM or scroll",
+      "passed": true
+    },
+    {
+      "name": "Native tab blur/focus retains Films scroll and original poster DOM",
+      "passed": true
+    },
+    {
+      "name": "390px Films has no document overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "Films failed read exposes a working keyboard retry, with no routine Refresh control",
+      "passed": true
+    },
+    {
+      "name": "390px dashboard has no document overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "Dashboard updates quietly with focused button-style navigation and no Refresh",
+      "passed": true
+    },
+    {
+      "name": "Bookings and expanded details update without closing the inspected record or losing focus",
+      "passed": true
+    },
+    {
+      "name": "Read-only map keeps its inspected cell focused across automatic updates",
+      "passed": true
+    },
+    {
+      "name": "Reservation selection contains no routine Refresh availability action",
+      "passed": true
+    },
+    {
+      "name": "Normal price editor shows Save, with reload reserved for error/conflict recovery",
+      "passed": true
+    },
+    {
+      "name": "Invalid programme recovery also uses working button-style navigation",
+      "passed": true
+    },
+    {
+      "name": "Cashier scope remains two own-city screens; foreign programme is denied",
+      "passed": true
+    },
+    {
+      "name": "No browser page errors; all writes confined to generated fixture",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "method": "Production React -> real Express -> disposable PostgreSQL/media",
+  "screenshotsOrVideo": false,
+  "boundaries": [
+    "Fixture-only data and accounts",
+    "No external payment/email provider verification",
+    "No deployment or retained database changes"
+  ],
+  "date": "2026-12-13",
+  "base": "22a71ad9311b2ee93743488db2493653535be6bd",
+  "automated": {
+    "staffUnitTransport": 64,
+    "staffComponents": 132,
+    "focusedBackend": 27,
+    "backendSkipped": 0,
+    "lint": "passed",
+    "formatCheck": "passed",
+    "productionBuild": "passed"
+  },
+  "commands": {
+    "staff": [
+      "npm test",
+      "npm run lint",
+      "npm run format:check",
+      "npm run build"
+    ],
+    "backend": [
+      "node --test tests/screeningProgramme.test.js tests/staffScreenings.test.js tests/screeningScheduling.test.js tests/screeningScheduling.postgres.test.js"
+    ],
+    "backendFixture": "Both test URL variables target generated disposable local PostgreSQL databases"
+  },
+  "sourceSha256": {
+    "admin-frontend/src/features/bookings/components/StaffBookings.jsx": "38580d97441f73cb27b1a79cdda4d33a75afd3f927ea3892388294ebcc636c3c",
+    "admin-frontend/src/features/bookings/components/StaffReservation.jsx": "da7a9b3de351448a143fc68bd5db59df26d066c3de5bebd84be3321e3496cfeb",
+    "admin-frontend/src/features/bookings/services/staffReservation.js": "dbdca0d2ca8a3c1534b3d443ad0617fca7a5e0e6a54b2faaf132203ac9b48167",
+    "admin-frontend/src/features/dashboard/components/StaffDashboard.jsx": "2b345a7c0fe9eba11651d83963507fa70186a06b02189858d8cd3353831f0ac1",
+    "admin-frontend/src/features/dashboard/services/dashboard.js": "55c499bd3ed47637fc01f869780122c9527957f6028caa969cd6fc2d7bb2b0f7",
+    "admin-frontend/src/features/films/components/FilmList.jsx": "4f246cbdd64d10ddbf82e688259d245bb440dfe32b5e427817b1f96456bad34d",
+    "admin-frontend/src/features/prices/components/AdminPricesView.jsx": "562612d38a468586996ffa80ed50003966943ddad43d3bc0b2105d5d332a0456",
+    "admin-frontend/src/features/screenings/components/OccupancyMap.jsx": "a3d29fd5f38874750cc41f1f237730b22abea8c6b9504f014ea58f0baf7ed344",
+    "admin-frontend/src/features/screenings/components/ScreeningCard.jsx": "4d756bfa46838011e2e6895e74c6ea0749b1d4d1b16994da1e9b7dbb7a34435e",
+    "admin-frontend/src/features/screenings/components/ScreeningForm.jsx": "b6f551bf594038cf154aa50c6dc8ced7d077a718352d8d5e5966fa3c55db4c5d",
+    "admin-frontend/src/features/screenings/components/StaffScreeningDetail.jsx": "47682e234afd80a42c2e7a5ffea423bea02859a93e44a296a3ac538697fb34a9",
+    "admin-frontend/src/features/screenings/components/StaffScreeningList.jsx": "bc5f3a12defbc164cbb0e794e5ce375d938c5442badae025d18f11e1beafb68d",
+    "admin-frontend/src/features/screenings/services/screeningList.js": "18cc56b8ff69ae091080ef59c516857cde41c43efb181f470a209ef65a2b6a60",
+    "admin-frontend/src/features/screenings/services/screeningProgramme.js": "51dede0d36507351527497d003772bc02e3b8fef5d275c28354242cbfba1933a",
+    "admin-frontend/src/features/session/components/SessionProvider.jsx": "1d4c7242c43e7712ae286fcea52d85e29e946d35c24996609f18c7b3b6027a9b",
+    "admin-frontend/src/features/session/components/SignInForm.jsx": "982597970104268be7719eb0902367a7caa941778247a09e570d2202eff32f67",
+    "admin-frontend/src/features/session/hooks/useStaffRead.js": "2612b34ab0cabbd5a87ca09889b8a137b89daf54c9d9532e93b344587b15b5c0",
+    "admin-frontend/src/features/session/services/sessionModel.js": "ee4e416c6bd555b2a1b1ece12679c7a9a3f5b22501adb4deffa128786355c958",
+    "admin-frontend/src/layouts/StaffLayout.jsx": "52f5733725b497563d6b2a35f1a0c5ea420a95ba140a125e5fa5c38b3fd5cb16",
+    "admin-frontend/src/pages/DashboardPage.jsx": "e91c21483074d4a7a7feab25c8cb4a15c33319a96a34e2c60a7111aa36905d66",
+    "admin-frontend/src/pages/FilmEditorPage.jsx": "00ce06c3a36dfe950f77ca748c043ae7fa7cebe8bf0b1461d58bfb74d3c48483",
+    "admin-frontend/src/pages/FilmsPage.jsx": "53a64f1d580264cb6b2010df59056133ba0df9c437d476bc82e78f78487b88b5",
+    "admin-frontend/src/pages/NotFoundPage.jsx": "c39b953a3cd20265dbfba5c9585eee38625cede563e1ab8c44bd42aec293e7e8",
+    "admin-frontend/src/pages/PricesPage.jsx": "2af24282b24807a599f656e66d67e68a7e984ec430b06ef1d1b22c8cabd8cbb3",
+    "admin-frontend/src/pages/ScreeningDetailPage.jsx": "7067ed6587eb6cf64540e6b38a8930101bea3233908212af233a1609360dfde8",
+    "admin-frontend/src/pages/ScreeningEditorPage.jsx": "9e990fa573f6bd664d30ddcea0ad203c175dabde72ace65ae143e26bf11d266d",
+    "admin-frontend/src/pages/ScreeningsPage.jsx": "29f9ad3bd7afa3bdafaca3c8a9ad179aee21a458447d7fdb992b388ff1554cfe",
+    "admin-frontend/src/pages/StaffReservationPage.jsx": "9f65fba9213d98dc5cfcdf5df60e486944c5aadacc0a173d1d97c8b237bb7cf3",
+    "admin-frontend/src/routes/StaffRoutes.jsx": "63c19ea35d52c8e7cf3ec208889b9a6007719d3bc42cfb398283f502965c1e89",
+    "admin-frontend/src/routes/returnPath.js": "23c1b9004c110536134bc447740bfe7fcf6aa33f74075634791468f1dbaa106e",
+    "admin-frontend/src/shared/components/StatusPanel.jsx": "002a29cf1317a08eba2c3b4e34532c8d5ed818c16680648df550897d81a2fb52",
+    "admin-frontend/src/styles/global.css": "77a63953b9a939a17a474f956e498db0443e2b4e581b8d6bce118b3e077dec66",
+    "admin-frontend/tests/dashboardUi.test.jsx": "b8262872b33242f6a8ab90b3559058109df5b2eb7054af913a3d8a4dfc77b95f",
+    "admin-frontend/tests/filmPages.test.jsx": "2124e734010b5c73083d11bb783c5caab62c2a791c6e98d333d5fbf2ab6a4bb1",
+    "admin-frontend/tests/reservationUi.test.jsx": "4b243f6e6eb8970b25ed024b8e12a18628cb2741bc48b41ac5699178ce012326",
+    "admin-frontend/tests/screeningCreation.test.jsx": "f39b19e49be768abc3c0755ef8bbe9732a85c89d4b5fe2e4d2061dfef3188c4d",
+    "admin-frontend/tests/screeningDetail.test.jsx": "afd9b26522ba404baca774e8f898d74d24126c03e2dfc04563c1662ef59a4b66",
+    "admin-frontend/tests/screeningList.test.jsx": "673979899d7277c3fcc6ee8de7fed0d2bba9f146d240da6424e29ffb5033cb10",
+    "admin-frontend/tests/screeningProgramme.test.js": "80012faa3211c532a1bab0dab8d55f5b3f701f634d05a0b8026e3d85fc71aacd",
+    "admin-frontend/tests/session.test.js": "f1ce47ba380ab49d26a4908f7de2226b1042f0193b54e17d4bc2897f18035f45",
+    "admin-frontend/tests/sessionUi.test.jsx": "80eababb250964d870f06807cef7b1933a39cc35fb1f1e82195b66d50a6e0650",
+    "backend/src/features/screenings/screeningProgramme.js": "f7e763936896f5f188f0dc10c04497b0c671d487b6244394dd0a8d1f3fd8a8b4",
+    "backend/src/features/screenings/screeningsRoutes.js": "14025bfd99a13911285b6da43b994d653aee03f6625855e0663cf9911877d593",
+    "backend/src/features/screenings/staffScreeningsController.js": "0c5e07b99d5d50681d8ab4a7d1b3c6283779baec7a3f3b41329142a4b4b2f0c5",
+    "backend/src/features/screenings/staffScreeningsRepository.js": "c3a6c1f5c288706320262072f95b0abc7047b7677ca344d3540f6a73d4c69ac1",
+    "backend/src/features/screenings/staffScreeningsService.js": "86a4acda2065cd6ffd79bf6859bed540789eb2430cd005681dfae5b7efd64fa4",
+    "backend/src/features/seats/seatsRepository.js": "7f32c147743c590a9ad7cb4e73c3bfff93f4329a02f77b1fe8a165721a2f6f12",
+    "backend/tests/screeningProgramme.test.js": "47d6ebd2e44f1e60b1b82176c0e241e7055b31da1d09ccbc2dc52e6247b39307",
+    "backend/tests/staffScreenings.test.js": "ab24498760c2f6a5d0412d0ba7a4ea8ff22b25eaeb5bc72bcf1a95d1b1552457"
+  },
+  "pollingEvidence": "Real HTTP/Express/PostgreSQL reads; browser clock advances 30-second polls except automatic archive, which uses the real database clock",
+  "nativeTabEvidence": "Chromium native blur/focus with focus emulation disabled; scroll and poster identity retained. No claim of browser-native visibility transitions.",
+  "controlledFailure": "One GET /api/staff/films deliberately returns 503; keyboard Try again then reads the real API.",
+  "limitations": [
+    "Active reservation drafts deliberately freeze quote/request context; conflict and uncertain-write recovery remain explicit",
+    "Archive timing uses current retained film runtime; missing runtime requires repair",
+    "No film importing, provider payment/email, shared database or deployment changes"
+  ],
+  "supersededBy": "staff-dashboard-revenue.json",
+  "snapshotNote": "Cleanup acceptance before the later revenue-card change; latest source hashes/tests are in staff-dashboard-revenue.json."
+}

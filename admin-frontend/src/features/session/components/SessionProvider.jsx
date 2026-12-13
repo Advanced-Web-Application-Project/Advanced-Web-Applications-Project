@@ -54,9 +54,7 @@ export default function SessionProvider({ children, model: provided }) {
         document.visibilityState !== "hidden" &&
         model.getSnapshot().status === "authenticated"
       ) {
-        hide();
-        suspended = false;
-        model.check();
+        void model.check({ background: true });
       }
     }, 60000);
     window.addEventListener("blur", hide);

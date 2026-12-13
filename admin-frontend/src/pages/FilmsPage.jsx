@@ -11,9 +11,7 @@ export default function FilmsPage() {
     return (
       <>
         <p className="eyebrow">RIO staff</p>
-        <h1 id="page-title" tabIndex={-1}>
-          Access denied
-        </h1>
+        <h1 id="page-title">Access denied</h1>
         <p>Only administrators can create or update films.</p>
         <Link className="button-link" to="/screenings">
           Back to Screenings
@@ -25,9 +23,7 @@ export default function FilmsPage() {
   return (
     <>
       <p className="eyebrow">Administration</p>
-      <h1 id="page-title" tabIndex={-1}>
-        Films
-      </h1>
+      <h1 id="page-title">Films</h1>
       <p className="intro">
         Manage film titles, runtimes, descriptions, and posters.
       </p>

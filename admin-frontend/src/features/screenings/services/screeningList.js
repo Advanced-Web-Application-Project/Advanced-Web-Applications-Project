@@ -10,15 +10,6 @@ export function formatScreeningTime(value) {
     timeZoneName: "short",
   }).format(new Date(value));
 }
-export function screeningListQuery(form, role, cityId) {
-  const query = new URLSearchParams();
-  for (const name of ["dateFrom", "dateTo", "cityId", "screenId"]) {
-    const value = form.get(name);
-    if (typeof value === "string" && value) query.set(name, value);
-  }
-  if (role === "cashier") query.set("cityId", String(cityId));
-  return query;
-}
 export function validateScreeningList(data) {
   if (
     !data ||

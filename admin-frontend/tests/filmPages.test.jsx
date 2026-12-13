@@ -56,7 +56,82 @@ function install({
   );
   return { model, request, user: userEvent.setup() };
 }
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+test("Films updates quietly while retaining search, poster nodes and keyboard focus", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: "visible",
+  });
+  const pending = deferred();
+  let reads = 0;
+  const { request } = install({
+    path: "/films?q=Film",
+    override: (url) =>
+      url === "/staff/films"
+        ? ++reads === 1
+          ? [original]
+          : pending.promise
+        : undefined,
+  });
+  const title = await screen.findByRole("heading", {
+    name: "Film",
+    exact: true,
+  });
+  const search = screen.getByRole("searchbox", { name: "Search films" });
+  const poster = screen.getByRole("img", { name: "Film poster" });
+  search.focus();
+  expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
+  await act(async () => vi.advanceTimersByTimeAsync(30000));
+  expect(reads).toBe(2);
+  expect(screen.queryByText("Loading films…")).toBeNull();
+  expect(screen.getByRole("heading", { name: "Film", exact: true })).toBe(
+    title,
+  );
+  await act(async () =>
+    pending.resolve([{ ...original, runtime_minutes: 95 }]),
+  );
+  await screen.findByText("Runtime: 95 min");
+  expect(screen.getByRole("img", { name: "Film poster" })).toBe(poster);
+  expect(search.value).toBe("Film");
+  expect(document.activeElement).toBe(search);
+  expect(
+    request.mock.calls.every(
+      ([, options]) => !options?.method || options.method === "GET",
+    ),
+  ).toBe(true);
+});
+
+test("Films skips hidden-page polling and recovers failed reads with explicit Try again", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: "hidden",
+  });
+  let reads = 0;
+  const { user } = install({
+    path: "/films",
+    override: (url) => {
+      if (url !== "/staff/films") return;
+      reads++;
+      if (reads === 1) return Promise.reject(Error("Read failed"));
+      return [original];
+    },
+  });
+  await screen.findByRole("alert");
+  await act(async () => vi.advanceTimersByTimeAsync(30000));
+  expect(reads).toBe(1);
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByRole("heading", { name: "Film", exact: true });
+  expect(reads).toBe(2);
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: "visible",
+  });
+});
 test("Back and reopen retain unsaved text, original revision and selected poster without upload", async () => {
   const file = new File(["fixture"], "selected.png", { type: "image/png" });
   const { user, request } = install({

@@ -230,3 +230,102 @@ test("screening Bookings returns accept only supported filters and IDs", () => {
   ])
     assert.equal(safeReturnPath(value), "/screenings");
 });
+
+test("background revalidation keeps authenticated reads alive without a checking state", async () => {
+  const sessionReply = deferred(),
+    readReply = deferred();
+  let checks = 0,
+    readSignal;
+  const model = createSessionModel({
+    fetchImpl: async (path, options) => {
+      if (path.endsWith("/staff/session"))
+        return ++checks === 1 ? response(identity()) : sessionReply.promise;
+      readSignal = options.signal;
+      return readReply.promise;
+    },
+  });
+  await model.check();
+  const states = [];
+  model.subscribe(() => states.push(model.getSnapshot().status));
+  const read = model.request("/staff/films");
+  const check = model.check({ background: true });
+  assert.equal(model.getSnapshot().status, "authenticated");
+  assert.equal(readSignal.aborted, false);
+  sessionReply.resolve(response(identity()));
+  await check;
+  readReply.resolve(response([]));
+  assert.deepEqual(await read, []);
+  assert.ok(states.every((status) => status === "authenticated"));
+  model.stop();
+});
+
+test("background identity changes and errors cancel old private requests", async () => {
+  for (const outcome of [
+    response(identity("cashier", 2, 8)),
+    response(null, 401),
+    response(null, 503),
+  ]) {
+    const pending = deferred();
+    let checks = 0,
+      signal;
+    const model = createSessionModel({
+      fetchImpl: async (path, options) => {
+        if (path.endsWith("/staff/session"))
+          return ++checks === 1 ? response(identity()) : outcome;
+        signal = options.signal;
+        return pending.promise;
+      },
+    });
+    await model.check();
+    const read = model.request("/staff/films");
+    await model.check({ background: true });
+    assert.equal(signal.aborted, true);
+    pending.resolve(response([{ id: 99 }]));
+    await assert.rejects(read, { name: "AbortError" });
+    if (model.getSnapshot().status === "authenticated")
+      assert.equal(model.getSnapshot().session.user.id, 2);
+    else assert.equal(model.getSnapshot().session, null);
+    model.stop();
+  }
+});
+
+test("suspension supersedes a pending quiet check and cannot reveal its late success", async () => {
+  const pending = deferred();
+  let checks = 0;
+  const model = createSessionModel({
+    fetchImpl: async () =>
+      ++checks === 1 ? response(identity()) : pending.promise,
+  });
+  await model.check();
+  const check = model.check({ background: true });
+  model.pause();
+  pending.resolve(response(identity()));
+  await check;
+  assert.equal(model.getSnapshot().status, "checking");
+  await assert.rejects(model.request("/staff/films"), {
+    code: "STAFF_AUTH_REQUIRED",
+  });
+  model.stop();
+});
+
+test("dashboard is a safe exact return destination, without foreign or arbitrary query context", () => {
+  assert.equal(safeReturnPath("/dashboard"), "/dashboard");
+  for (const path of [
+    "/dashboard?returnTo=https://attacker.invalid",
+    "/dashboard#private",
+    "//attacker.invalid/dashboard",
+  ])
+    assert.equal(safeReturnPath(path), "/screenings");
+});
+
+test("archive return context survives detail routes without opening arbitrary query access", () => {
+  const path =
+    "/screenings/41/bookings?cityId=7&screenId=11&dateFrom=2030-01-15&view=archive";
+  assert.equal(safeReturnPath(path), path);
+  for (const suffix of [
+    "view=anything",
+    "view=archive&view=archive",
+    "view=archive&private=secret",
+  ])
+    assert.equal(safeReturnPath("/screenings?" + suffix), "/screenings");
+});

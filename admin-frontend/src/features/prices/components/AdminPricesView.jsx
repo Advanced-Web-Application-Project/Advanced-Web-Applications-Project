@@ -256,18 +256,20 @@ export default function AdminPricesView() {
           <button type="submit" disabled={saving || loading || needsReload}>
             {saving ? "Saving…" : "Save price"}
           </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={saving || loading}
-            onClick={reload}
-          >
-            {loading
-              ? "Loading…"
-              : needsReload
-                ? "Reload latest prices"
-                : "Refresh prices"}
-          </button>
+          {(needsReload || loadError) && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={saving || loading}
+              onClick={reload}
+            >
+              {loading
+                ? "Loading…"
+                : needsReload
+                  ? "Reload latest prices"
+                  : "Try again"}
+            </button>
+          )}
         </div>
       </form>
     </section>

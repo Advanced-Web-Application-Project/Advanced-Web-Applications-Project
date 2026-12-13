@@ -25,7 +25,7 @@ export default function StaffScreeningDetail({ view = "seats" }) {
   const { data, error, loading, refresh } = useStaffRead(
     `/staff/screenings/${encodeURIComponent(screeningId)}`,
     validate,
-    ".occupancy-map, .staff-bookings, .staff-reservation, .screening-create",
+    ".staff-reservation, .screening-create",
     false,
   );
   return (
@@ -37,13 +37,6 @@ export default function StaffScreeningDetail({ view = "seats" }) {
         >
           Back to screenings
         </Link>
-        <button
-          className="secondary"
-          onClick={refresh}
-          disabled={loading || Boolean(draft?.attempt && !draft.result)}
-        >
-          Refresh
-        </button>
       </div>
       {loading ? (
         <p role="status">Loading screening…</p>
@@ -71,7 +64,9 @@ export default function StaffScreeningDetail({ view = "seats" }) {
               <time dateTime={data.screening.screening_time}>
                 {formatScreeningTime(data.screening.screening_time)}
               </time>{" "}
-              · {data.screening.city_name} · Screen {data.screening.screen_id}
+              ·{" "}
+              {data.screening.screen_name ??
+                `${data.screening.city_name} · Screen ${data.screening.screen_id}`}
             </p>
             <p>
               Seated: {data.availability.seated.available ?? "Unknown"} /{" "}
@@ -106,6 +101,8 @@ export default function StaffScreeningDetail({ view = "seats" }) {
           </nav>
           {view === "seats" &&
             !pending &&
+            Date.parse(data.screening.screening_time) >
+              Date.parse(data.availability.as_of) &&
             session.user.role === "administrator" && (
               <Link
                 className="button-link"
@@ -123,7 +120,12 @@ export default function StaffScreeningDetail({ view = "seats" }) {
             />
           ) : (
             <>
-              {data.availability.inventory_complete ? (
+              {data.availability.inventory_complete &&
+              (pending ||
+                draft?.screeningId === Number(screeningId) ||
+                Date.parse(data.screening.screening_time) -
+                  Date.parse(data.availability.as_of) >=
+                  3 * 3600000) ? (
                 <div className="reservation-start">
                   <Link
                     className="button-link"

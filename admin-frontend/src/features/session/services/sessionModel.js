@@ -73,25 +73,37 @@ export function createSessionModel({
     pause() {
       cancel();
       logoutToken = null;
-      // Retain the identity only to keep a hidden film editor's DOM/draft.
+      // Retain identity only for the hidden same-session workspace's DOM/drafts.
       // request() still refuses every operation until revalidation succeeds.
       if (state.status === "authenticated") publish("checking", state.session);
     },
     stop() {
       cancel();
     },
-    async check() {
-      cancel();
+    async check({ background = false } = {}) {
+      const quiet = background && state.status === "authenticated";
+      if (background && (!quiet || pending)) return;
+      const previous = state.session;
+      if (!quiet) cancel();
       logoutToken = null;
       const revision = epoch,
         controller = new AbortController();
       pending = controller;
-      publish("checking", state.session);
+      if (!quiet) publish("checking", state.session);
       try {
         const session = await service.current(controller.signal);
-        if (revision === epoch) publish("authenticated", session);
+        if (revision === epoch) {
+          if (
+            quiet &&
+            JSON.stringify([previous.user, previous.csrfToken]) !==
+              JSON.stringify([session.user, session.csrfToken])
+          )
+            cancel();
+          publish("authenticated", session);
+        }
       } catch (error) {
         if (revision !== epoch || controller.signal.aborted) return;
+        if (quiet) cancel();
         if (error.status === 401)
           publish(
             "anonymous",

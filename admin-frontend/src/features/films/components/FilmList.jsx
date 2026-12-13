@@ -1,41 +1,24 @@
 import FilmPoster from "../../../shared/components/FilmPoster.jsx";
-import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useSession } from "../../session/hooks/useSession.js";
+import { useStaffRead } from "../../session/hooks/useStaffRead.js";
 import {
-  createFilmAdminService,
+  normalizeFilmList,
   formatFilmTimestamp,
   getFilmErrorMessage,
 } from "../services/filmAdmin.js";
 import { filmPath, readFilmContext } from "../services/filmNavigation.js";
 export default function FilmList() {
-  const { model } = useSession();
-  const [service] = useState(() => createFilmAdminService(model));
   const { search } = useLocation(),
     navigate = useNavigate(),
     context = readFilmContext(search);
-  const [attempt, setAttempt] = useState(0),
-    [result, setResult] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    let current = true;
-    service
-      .listFilms(controller.signal)
-      .then((films) => {
-        if (current) setResult({ attempt, films });
-      })
-      .catch((error) => {
-        if (current && error.name !== "AbortError")
-          setResult({ attempt, error });
-      });
-    return () => {
-      current = false;
-      controller.abort();
-    };
-  }, [service, attempt]);
-  const active = result?.attempt === attempt ? result : null;
+  const {
+    data: films,
+    error,
+    loading,
+    refresh,
+  } = useStaffRead("/staff/films", normalizeFilmList, ".film-editor");
   const query = context.q.trim().toLowerCase();
-  const visibleFilms = (active?.films ?? []).filter(
+  const visibleFilms = (films ?? []).filter(
     (film) =>
       !query ||
       film.title.toLowerCase().includes(query) ||
@@ -66,29 +49,22 @@ export default function FilmList() {
           />
         </div>
         <div className="form-actions">
-          <button
-            className="secondary"
-            disabled={!active}
-            onClick={() => setAttempt((n) => n + 1)}
-          >
-            Refresh list
-          </button>
           <Link className="button-link" to={filmPath("/films/new", context)}>
             New film
           </Link>
         </div>
       </div>
-      {!active ? (
+      {loading ? (
         <p role="status">Loading films…</p>
-      ) : active.error ? (
+      ) : error ? (
         <div role="alert">
           <p>
             {getFilmErrorMessage(
-              active.error,
+              error,
               "Could not load films. Please try again.",
             )}
           </p>
-          <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+          <button onClick={refresh}>Try again</button>
         </div>
       ) : !visibleFilms.length ? (
         <p className="panel" role="status">

@@ -10,9 +10,7 @@ export default function PricesPage() {
     return (
       <>
         <p className="eyebrow">RIO staff</p>
-        <h1 id="page-title" tabIndex={-1}>
-          Access denied
-        </h1>
+        <h1 id="page-title">Access denied</h1>
         <p>Only administrators can view or update global ticket prices.</p>
         <Link className="button-link" to="/screenings">
           Back to Screenings
@@ -24,9 +22,7 @@ export default function PricesPage() {
   return (
     <>
       <p className="eyebrow">Administration</p>
-      <h1 id="page-title" tabIndex={-1}>
-        Prices
-      </h1>
+      <h1 id="page-title">Prices</h1>
       <p className="intro">
         Manage the global adult ticket price and preview the derived child
         price.

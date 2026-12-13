@@ -23,7 +23,9 @@ export function createSeatsRepository(pool) {
         ), listing AS (
           SELECT sc.id AS screening_id, s.id AS screen_id,
             s.capacity, s.wheelchair_capacity, s.city_id, c.name AS city_name,
-            sc.film_id, f.title AS film_title,
+            sc.film_id, f.title AS film_title, f.runtime_minutes,
+            (SELECT count(*) FROM public.screens sibling WHERE sibling.city_id=s.city_id
+              AND (sibling.capacity,sibling.id) <= (s.capacity,s.id)) AS screen_ordinal,
             public.screening_start(sc) AS screening_time
           FROM public.screenings sc JOIN public.screens s ON s.id = sc.screen_id
           JOIN public.cities c ON c.id=s.city_id JOIN public.films f ON f.id=sc.film_id
@@ -36,7 +38,7 @@ export function createSeatsRepository(pool) {
           WHERE public.booking_blocks_place(b,clock.as_of)
         )
         SELECT l.screen_id, l.screening_id, l.capacity, l.wheelchair_capacity, clock.as_of,
-          ${includeOccupancy ? "l.city_id, l.city_name, l.film_id, l.film_title, l.screening_time," : ""}
+          ${includeOccupancy ? "l.city_id, l.city_name, l.film_id, l.film_title, l.screening_time, l.runtime_minutes, l.screen_ordinal," : ""}
           COALESCE((SELECT jsonb_agg(to_jsonb(s) || jsonb_build_object(
             'isBooked', EXISTS (SELECT 1 FROM active a WHERE a.seat_id = s.id),
             'isReservedByCeo', EXISTS (SELECT 1 FROM active a WHERE a.seat_id = s.id AND a.booking_type = 'ceo')

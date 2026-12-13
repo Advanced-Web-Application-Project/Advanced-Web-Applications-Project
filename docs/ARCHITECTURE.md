@@ -1,5 +1,13 @@
 # RIO — Repository Architecture
 
+## Staff programme workspace —13 December2026
+
+The [programme feature](STAFF-PROGRAMME.md) adds a city-scoped metadata read for
+screen/date navigation and backend-derived scheduled/showing/turnaround/archive
+classification. Existing bounded occupancy and mutation APIs retain their rules.
+Automatic archive is read classification, with no cron task or deletion. The
+staff app presents chronological poster rows and contextual create/edit returns.
+
 ## Current Rahti source contract —11 December2026
 
 Follow [the current Rahti release runbook](DEPLOYMENT.md) for customer/staff
@@ -442,3 +450,13 @@ confirmation with its existing memory-only reservation model. Empty updates now
 allow explicit Back to cancel a pending quote without changing its input; frozen
 allocation attempts cannot be edited or automatically retried. No booking rules
 are duplicated into pages. See [state and local evidence](STAFF-RESERVATION-PAGES.md).
+
+
+## Staff operational dashboard and refresh boundary
+
+DashboardPage composes the dashboard feature at `/dashboard` and the staff root.
+It reuses the existing city-scoped screenings read; programme summaries and links
+never implement booking/payment rules or new backend queries. SessionModel's
+routine check keeps a verified workspace visible; hard suspension still hides
+Activity DOM/effects and blocks requests, with retained geometry for scroll.
+Changed identities/failures discard old content. See [data meanings and evidence](STAFF-DASHBOARD.md).
