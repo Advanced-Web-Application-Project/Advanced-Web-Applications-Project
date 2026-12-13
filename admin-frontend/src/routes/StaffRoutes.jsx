@@ -19,6 +19,7 @@ import ScreeningsPage from "../pages/ScreeningsPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 import PricesPage from "../pages/PricesPage.jsx";
 import FilmsPage from "../pages/FilmsPage.jsx";
+import StaffAccountsPage from "../pages/StaffAccountsPage.jsx";
 import { safeReturnPath } from "./returnPath.js";
 
 export default function StaffRoutes() {
@@ -201,6 +202,15 @@ export default function StaffRoutes() {
               <Route path="films" element={<FilmsPage />} />
               <Route path="films/new" element={<FilmEditorPage />} />
               <Route path="films/:filmId/edit" element={<FilmEditorPage />} />
+              <Route path="staff-accounts" element={<StaffAccountsPage />} />
+              <Route
+                path="staff-accounts/new"
+                element={<StaffAccountsPage create />}
+              />
+              <Route
+                path="staff-accounts/:accountId"
+                element={<StaffAccountsPage />}
+              />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

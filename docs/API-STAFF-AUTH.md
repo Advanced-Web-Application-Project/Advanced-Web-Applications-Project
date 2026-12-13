@@ -1,5 +1,11 @@
 # Staff session API — #35 local backend milestone
 
+[Staff account management](STAFF-ACCOUNTS.md) extends these existing sessions with
+administrator-only cashier creation/reset/disable and atomic actor audit. The
+browser uses current role/session checks, not the local provisioning CLI. Its
+schema 0026 and hosted bootstrap/release gates are separate from the historical
+session evidence below.
+
 ## Scope and status
 
 The backend now provides real email/password sign-in, current-session recovery,
@@ -18,7 +24,7 @@ do not close #19/#4 from this backend milestone alone.
 ## Configuration and local setup
 
 Staff session storage was introduced in `0010_staff_sessions.sql`; current runtime
-requires the complete current product migration chain through 0024; the original
+requires the complete current product migration chain through 0026; the original
 0010/0012 milestone minimum is historical. See [current release gates](DEPLOYMENT.md)
 and [migration safety](PRICE-ADMINISTRATION.md). Apply current migrations to an explicitly
 selected isolated database. Migration 0010 only adds session, attempt-counter and

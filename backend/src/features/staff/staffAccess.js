@@ -2,6 +2,7 @@ import { StaffAuthError } from "./staffAuthError.js";
 
 const actors = new WeakSet();
 const administrator = new Set([
+  "staff:manage",
   "bookings:read",
   "screenings:read",
   "films:write",

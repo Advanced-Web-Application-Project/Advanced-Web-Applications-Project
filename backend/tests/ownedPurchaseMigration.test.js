@@ -124,11 +124,12 @@ test(
     const before = await snapshot();
     assert.deepEqual((await migrateDatabase(target)).applied, [
       "0024_owned_purchases.sql",
+      "0026_staff_account_audit.sql",
     ]);
     assert.deepEqual(await snapshot(true), before);
     assert.deepEqual(await migrateDatabase(target), {
       applied: [],
-      previouslyApplied: 24,
+      previouslyApplied: 25,
     });
     assert.deepEqual(await snapshot(true), before);
     assert.equal(

@@ -73,7 +73,7 @@ the new external secret for each BuildConfig; old endpoint credentials do not
 change merely because the manifest changed. Backend images exclude `.env*`, local
 state, dependencies and test artifacts through `.dockerignore`.
 
-The full current runtime needs the complete ordered schema through 0024. Optional
+The full current runtime needs the complete ordered schema through 0026. Optional
 0025 is loopback-only rehearsal data, not a hosted seed. Review the actual ledger and
 [price-history safety](PRICE-ADMINISTRATION.md) before any separately authorized
 shared migration; the local migration CLI intentionally refuses CSC targets.

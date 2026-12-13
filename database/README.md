@@ -29,11 +29,18 @@ records are not seeded or migrated by that suite. See [commands and evidence](..
 
 ## Staff identity migration and provisioning
 
+[Administrator cashier management](../docs/STAFF-ACCOUNTS.md) adds the actor/target
+audit table in `0026_staff_account_audit.sql`. Runtime browser operations use an
+authorized transaction repository; the CLI below remains guarded for local use.
+The canonical chain has 25 files through 0026, deliberately skipping optional
+local rehearsal number 0025. A ledger containing optional 0025 needs a separate
+reviewed reconciliation; do not edit or fabricate ledger history.
+
 Migration `0009_staff_identity.sql` adds normalized login uniqueness, role/city
 constraints, enabled state, revocation versions and nullable legacy timestamps.
 It rejects invalid old rows without reassigning identities. Use
 `npm run staff:manage -- audit` from `backend/` for an ID-only read-only preflight;
-provisioning/reset/disable remain explicitly guarded local writes. See
+CLI provisioning/reset/disable remain explicitly guarded local writes. See
 [staff commands, data meanings and verification](../docs/STAFF-PROVISIONING.md).
 
 ## Staff sessions
@@ -390,7 +397,7 @@ See [guest checkout verification](../docs/GUEST-CHECKOUT.md).
 ## Price administration upgrade
 
 Historical feature minimums are pricing 0012, accounts 0016 and reservations 0017.
-The full current runtime requires the ordered chain through 0024. Optional 0025 is
+The full current runtime requires the ordered chain through 0026. Optional 0025 is
 loopback-only rehearsal data, not a shared programme. Use the [current Rahti
 runbook](../docs/DEPLOYMENT.md) for release gates; the local runner is not a
 production migration command. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.

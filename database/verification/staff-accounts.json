@@ -1,0 +1,170 @@
+{
+  "date": "2026-12-13",
+  "milestone": "Administrator cashier account management",
+  "baseCommit": "e2c896d5c6ee9b1dec2063815b565fde0424bd17",
+  "verification": "exact-source isolated local copy; Node 22.14.0; PostgreSQL 18; headless Chromium",
+  "automated": {
+    "staffUnitTransport": 64,
+    "staffComponents": 148,
+    "backend": 339,
+    "failures": 0,
+    "skipped": 0,
+    "staffLint": "passed",
+    "staffFormatting": "passed",
+    "staffProductionBuild": "passed",
+    "backendCommand": "npm test",
+    "backendEnvironment": [
+      "TEST_DATABASE_URL",
+      "TEST_MIGRATION_DATABASE_URL",
+      "TEST_BROWSING_DATABASE_URL",
+      "TEST_SCREENINGS_DATABASE_URL",
+      "TEST_CEO_DATABASE_URL",
+      "TEST_INVENTORY_DATABASE_URL",
+      "TEST_AVAILABILITY_DATABASE_URL",
+      "TEST_BOOKING_DATABASE_URL",
+      "TEST_SELECTION_DATABASE_URL"
+    ],
+    "backendEnvironmentTarget": "task-owned loopback source; generated disposable child databases only",
+    "installedLockVersionsChecked": {
+      "staff": 212,
+      "backend": 128
+    },
+    "lockVersionMismatches": 0
+  },
+  "browser": {
+    "checks": [
+      {
+        "name": "Administrator navigation and read-only administrator account",
+        "passed": true
+      },
+      {
+        "name": "Session suspension clears passwords and retains email/city draft",
+        "passed": true
+      },
+      {
+        "name": "Keyboard create submits real cashier and clears secret inputs",
+        "passed": true
+      },
+      {
+        "name": "Account detail fits desktop and narrow viewport",
+        "passed": true
+      },
+      {
+        "name": "Created cashier signs in with Oulu-only workspace and account-route denial",
+        "passed": true
+      },
+      {
+        "name": "Password replacement revokes old browser session and credentials",
+        "passed": true
+      },
+      {
+        "name": "Real concurrent edit requires explicit review and clears password",
+        "passed": true
+      },
+      {
+        "name": "Lost committed response is not replayed; record review recovers safely",
+        "passed": true
+      },
+      {
+        "name": "Confirmed disable revokes cashier browser session and survives reload",
+        "passed": true
+      },
+      {
+        "name": "Search and browser Back restore matching query and results",
+        "passed": true
+      },
+      {
+        "name": "Email search and new-cashier form fit narrow viewport",
+        "passed": true
+      },
+      {
+        "name": "Actor audit, unchanged booking history, empty browser storage and no page errors",
+        "passed": true
+      }
+    ],
+    "pageErrors": [],
+    "fixture": "real production React + Express + disposable PostgreSQL; lost-response injection only",
+    "externalProvider": false,
+    "deployed": false
+  },
+  "acceptance": {
+    "administratorOnlyDirectoryAndActions": "passed",
+    "customerExclusionAndNormalizedCollision": "passed",
+    "existingAdministratorReadOnly": "passed",
+    "cashierCreationAndOwnCityLogin": "passed",
+    "passwordReplacementAndSessionRevocation": "passed",
+    "disableConfirmationIdempotencyAndRevocation": "passed",
+    "disabledResetNeverReenables": "passed",
+    "strictInputsOriginCsrfAndPermissions": "passed",
+    "staleRevisionAndCurrentActorChecks": "passed",
+    "atomicActorTargetAuditAndRetainedBookingHistory": "passed",
+    "secretClearingAndNoAutomaticMutationReplay": "passed",
+    "responsiveKeyboardAndHistoryNavigation": "passed"
+  },
+  "schema": {
+    "migration": "0026_staff_account_audit.sql",
+    "productMigrationFiles": 25,
+    "reservedLocalRehearsalNumber": "0025; not part of canonical product chain",
+    "retainedOrSharedDatabasesChanged": false
+  },
+  "limits": [
+    "No hosted deployment or real staff accounts created",
+    "Bootstrap administrator, audit schema and role access require separate release work",
+    "No administrator mutation, reassignment, re-enable/delete/public signup/invitation flow",
+    "Provider-facing regression tests use controlled fixtures; no real external payment/email provider verification"
+  ],
+  "sourceSha256": {
+    "admin-frontend/package-lock.json": "6d034e87b1797951c4125f2dd9928270a2d1806e0aedef130a99b1f3f4ddc60a",
+    "admin-frontend/package.json": "2e5b1d78465941df2b30c38ea05a50afce85c9050ee0471ede9d9337c636b26e",
+    "admin-frontend/src/features/session/components/SessionProvider.jsx": "1d4c7242c43e7712ae286fcea52d85e29e946d35c24996609f18c7b3b6027a9b",
+    "admin-frontend/src/features/session/hooks/useStaffRead.js": "2612b34ab0cabbd5a87ca09889b8a137b89daf54c9d9532e93b344587b15b5c0",
+    "admin-frontend/src/features/session/services/sessionModel.js": "ee4e416c6bd555b2a1b1ece12679c7a9a3f5b22501adb4deffa128786355c958",
+    "admin-frontend/src/features/staffAccounts/NewCashierForm.jsx": "f891f162d65eabdd144746c49b2ae38c4b64f299aed9b31474c8f89d8a779ddb",
+    "admin-frontend/src/features/staffAccounts/PasswordFields.jsx": "2a5f4513a8735d7a102d8d74aad6232192000cf6befc5c7d248ce3f002c0aaaf",
+    "admin-frontend/src/features/staffAccounts/StaffAccountDetail.jsx": "217465958b0b020dbe42b2b6a67c7931e25d4c5626ccb148700f5db3faad1023",
+    "admin-frontend/src/features/staffAccounts/StaffAccountsList.jsx": "80630e5b90e1fa35fd35c617f819963302c80f074a11335f6e161227c97b53c6",
+    "admin-frontend/src/features/staffAccounts/accountContract.js": "0c6af4d8ed6d0340bdf6206cbf47fda2456b38449864413cceb7db4d909f9b66",
+    "admin-frontend/src/features/staffAccounts/useAccountMutation.js": "86b185cd5ae2057d1736c32c34f01f8614ec1941eb916f508c750aaea2daa8da",
+    "admin-frontend/src/layouts/StaffLayout.jsx": "85b8122f58445a1243275fabf80fbed07747e862b34017b5e6eb3a249f007977",
+    "admin-frontend/src/pages/StaffAccountsPage.jsx": "a6896e5d96b226ee519025199f3dcd604a8a4ac00cb1a3e5e94acd959168896d",
+    "admin-frontend/src/routes/StaffRoutes.jsx": "6b8283e8d9d2b416fa6897b569f9aca459578b6add28ab1251958eb8c0dfda10",
+    "admin-frontend/src/routes/returnPath.js": "1040bb72e60e8dbe45d36ab63150784cb4b0d78646fc2995fcbc6b9d5780f1ab",
+    "admin-frontend/src/styles/global.css": "5f1066b79595734438a0642b015bcf5f8c38d740fd3d423770bb8676df7ad5b1",
+    "admin-frontend/tests/staffAccounts.test.jsx": "1d297f1946f0890e4bb1df8b60d9f3b8ae00e790883a32669cde1d70703f125a",
+    "backend/api.js": "bdca3859ed004ce369392e78d10ce30e6d1bb37c3a4785f3222575e805e930fd",
+    "backend/package-lock.json": "0bbdc544d44f01d72715585c2ef679ae8d61252135db228f5744d39aa942b5ad",
+    "backend/package.json": "8e83792925fa19f4762c70a3befc7f430b33d21a51cda5d879eafd06ade795fe",
+    "backend/scripts/database/inspect.js": "a15a67fb9d4a280d7706b05f282ff626734bf0c499c45839d9fce21fb0198f8a",
+    "backend/src/features/staff/staffAccess.js": "92ddcb23d9a70af3703da17b48e522fc500698256871758ccbc30a532dbf42ac",
+    "backend/src/features/staff/staffAccountsRepository.js": "a9742c0d4f8c895d10f2f3f5dd70a548f419a29aafbbab168d369716458a98d9",
+    "backend/src/features/staff/staffAccountsRoutes.js": "56f24b565f3e95e50526ee1bfe3107a15f91f749199a0d6298c73b8cf3f1529e",
+    "backend/src/features/staff/staffAccountsService.js": "58d5a70e0d65f010c2ebf5824cf2b4c7358379beef412eb70a32931b0fbefd40",
+    "backend/src/features/staff/staffAuthController.js": "2e3d5d4a9efb154e84a47e218d0970f42bc65ea59a6e7cbdfc0a7b552c1b7f56",
+    "backend/src/features/staff/staffAuthError.js": "6a9e7b56219809c185d11e8643405bea688627b623496964c5462807dece46c1",
+    "backend/src/features/staff/staffAuthRepository.js": "2d30eb002096d9641bf26500f9d188ebe38ec8579961bc35f934170101dd0a4b",
+    "backend/src/features/staff/staffAuthRoutes.js": "0df266e957642fe48d156ae49b27292cf36df4630a26414cb6b59af5e001ad6d",
+    "backend/src/features/staff/staffAuthService.js": "10ca22dac3f44b210608248e0f4fcc8b7e09dfddb676b697eba4edfed744c6ed",
+    "backend/src/features/staff/staffPassword.js": "125845699868f74a32da5c692f643b39f550b07f8c30429d61ad96b8a8414205",
+    "backend/src/features/staff/staffProvisioningError.js": "a426e3b213f97797e204729a725e7ab90588cb16f2e3a151ec2cf016e6efc997",
+    "backend/src/features/staff/staffProvisioningRepository.js": "93bb3a6f6d85dad63fc499c58fdf07973585dd64ad342925e89d5a057f3f87e6",
+    "backend/src/features/staff/staffProvisioningService.js": "4a56b2a5fbba6529b579fc8b14b6ff4098a9069a187aedae844fba091096a862",
+    "backend/src/shared/security/passwordHash.js": "a55add276c5776487da213c3c35fbe76f15bc28f9a3807e91983a51d6455d931",
+    "backend/src/utils/databaseId.js": "58c07630d498ab553235e9601889d67d2ba239de84391a7a391fc52c7ea73474",
+    "backend/tests/absoluteCheckoutExpiry.test.js": "8ef14bf1eeca1287ffbab89e45f71b6238ca5d8a9a54319a00d654365b15af77",
+    "backend/tests/ceoReservations.test.js": "78469ac106dd81234b638f882e7c93a954da2077a707cae577eaeabf26397d64",
+    "backend/tests/customerAccountsMigration.test.js": "1d6a76c06f61704ad05ae93eac16a9d51ed27c51a534fcb4bb3895ad28cd1197",
+    "backend/tests/customerPaymentsMigration.test.js": "460c4ba1c55addfb26f0616612e58d53a8f03d43512ba07ed3571cda59b2841c",
+    "backend/tests/filmMigrationHistory.test.js": "3bafa94f213d43f649b71229184928b3738d9107e743634ab6d698d207511376",
+    "backend/tests/migrations.test.js": "de46d0a1406a61065e6df08f4510224c8d359fdde14d7da7dfda8f28aa6979c9",
+    "backend/tests/ownedPurchaseMigration.test.js": "5b2b06371c79a65882a22b851b2049cfc7b0d1d338c2fec1a2744d03954d5861",
+    "backend/tests/prices.postgres.test.js": "c7da86d6bd743da704aa3213b3aed27e790d49f5d99ad8c5aa5c7afe135e8711",
+    "backend/tests/staffAccounts.test.js": "c0d3b1de13c81f93e8f46847b2053ea9516139992044c0171ee74e1cd9b7810c",
+    "backend/tests/staffProvisioning.test.js": "15a97752395c7acb99797a462f559218bf40e3216fa8cd5eaa893168db75034d",
+    "database/migrations/0026_staff_account_audit.sql": "4557f49b836b4117e5979ee7eef8a988ccd18e9896c3f089614f41d56d7325d7"
+  },
+  "cleanup": {
+    "generatedDatabasesRemoved": true,
+    "taskOwnedClusterStopped": true,
+    "retainedDevelopmentDatabaseUntouched": true
+  }
+}

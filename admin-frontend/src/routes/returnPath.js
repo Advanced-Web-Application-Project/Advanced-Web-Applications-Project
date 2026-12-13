@@ -55,6 +55,29 @@ export function safeReturnPath(value) {
   if (screening) return screening;
   const url = internalUrl(value);
   if (!url) return "/screenings";
+  const account = /^\/staff-accounts(?:\/(new|[1-9]\d*))?$/.exec(url.pathname);
+  if (account) {
+    if (account[1] && account[1] !== "new" && !validId(account[1]))
+      return "/screenings";
+    const seen = new Set();
+    for (const [key, item] of url.searchParams) {
+      if (
+        account[1] ||
+        seen.has(key) ||
+        (key === "q"
+          ? item.length > 200 ||
+            [...item].some(
+              (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
+            )
+          : key === "after"
+            ? !validId(item)
+            : true)
+      )
+        return "/screenings";
+      seen.add(key);
+    }
+    return url.pathname + url.search;
+  }
   const match = /^\/films\/(\d+)\/edit$/.exec(url.pathname);
   if (
     url.pathname !== "/films" &&

@@ -62,17 +62,23 @@ commit and successful output digest, not only the tag or build timestamp.
    The known customer URL is https://frontend-route-awap-rio.2.rahtiapp.fi; this
    observation does not establish a staff URL or the correct database endpoint.
 2. Compare the intended source SHA with the deployed API/schema. The complete
-   current product runtime needs the ordered migration chain through 0024. Do not
+   current product runtime needs the ordered migration chain through 0026. Do not
    stop at 0012/0017/0023 references in historical feature evidence. Migration 0025,
    when present, is optional loopback-only rehearsal data, not a hosted programme.
    Preserve immutable checksums and the documented alternate film-history
    reconciliation. Do not run individual old SQL files or re-baseline history.
-3. Shared migration/account provisioning are explicit release gates: the supplied
+   Schema 0026 adds staff-account audit; see [cashier management](STAFF-ACCOUNTS.md).
+   Number 0025 stays absent from the canonical product chain. A ledger containing
+   optional local 0025 needs reviewed reconciliation, never an edited baseline.
+3. Shared migration/account bootstrap are explicit release gates: the supplied
    db:migrate:dev, staff:manage, seed/test and cache-maintenance writers deliberately
-   refuse shared targets. No production migration/provisioning tool is supplied.
+   refuse shared targets. No production migration/bootstrap tool is supplied.
    Back up and validate a reviewed operator procedure before upgrading shared data;
    never weaken the loopback guard or copy local users/credentials into production.
    The backend image build context does not include database/migrations.
+   Once bootstrap, schema and runtime are verified, administrators can manage
+   cashiers through the actor-authorized staff UI/API. This source change neither
+   upgrades the shared schema nor creates deployed accounts.
 4. Review the backend runtime settings below, backend reachability and proxy trust
    for BOTH nginx sites. Customer and staff origins must differ; client requests
    must reach their matching same-origin /api proxy. Preserve the existing valid
