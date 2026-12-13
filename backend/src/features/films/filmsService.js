@@ -43,6 +43,7 @@ function formatFilm(film, { includeAudit = false } = {}) {
   const formatted = { ...film };
 
   if (!includeAudit) {
+    delete formatted.archived_at;
     delete formatted.runtimeMinutes;
     delete formatted.has_missing_runtime;
     delete formatted.version;
@@ -68,6 +69,15 @@ function validateFilmInput(payload, { requireExpectedVersion = false } = {}) {
     throw error;
   }
 
+  if (
+    ["archived_at", "archivedAt", "lifecycle_status", "lifecycleStatus"].some(
+      (key) => Object.hasOwn(payload, key),
+    )
+  ) {
+    const error = new Error("Use the explicit archive action");
+    error.status = 400;
+    throw error;
+  }
   const title = typeof payload.title === "string" ? payload.title.trim() : "";
   if (!title || title.length > 200) {
     const error = new Error(
@@ -161,9 +171,20 @@ export function createFilmsService(repository) {
       return formatFilm(film, { includeAudit });
     },
 
-    async listStaffFilms(actor) {
+    async listStaffFilms(actor, query = {}) {
       assertAdministrator(actor);
-      const films = await repository.findFilms({ includeAudit: true });
+      if (
+        Object.keys(query).some((key) => key !== "view") ||
+        (query.view !== undefined && query.view !== "archive")
+      ) {
+        const error = new Error("Choose the active catalogue or archive");
+        error.status = 400;
+        throw error;
+      }
+      const films = await repository.findFilms({
+        includeAudit: true,
+        archived: query.view === "archive",
+      });
       return Array.isArray(films)
         ? films.map((film) => formatFilm(film, { includeAudit: true }))
         : films;

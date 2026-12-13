@@ -24,7 +24,7 @@ do not close #19/#4 from this backend milestone alone.
 ## Configuration and local setup
 
 Staff session storage was introduced in `0010_staff_sessions.sql`; current runtime
-requires the complete current product migration chain through 0026; the original
+requires the complete current product migration chain through 0027; the original
 0010/0012 milestone minimum is historical. See [current release gates](DEPLOYMENT.md)
 and [migration safety](PRICE-ADMINISTRATION.md). Apply current migrations to an explicitly
 selected isolated database. Migration 0010 only adds session, attempt-counter and

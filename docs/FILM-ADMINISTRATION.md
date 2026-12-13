@@ -1,5 +1,12 @@
 # Staff film administration — #59 correctness milestone
 
+[Film archiving](PROGRAMME-LIFECYCLE.md) adds an explicit administrator archive
+action and Active/Archived catalogue views. Active upcoming/still-occupied
+screenings block it. Public/new-screening choices exclude archived films; staff,
+receipt, poster and provider-identity history remain retained. Earlier archive
+deferral is superseded only for this feature; permanent deletion and import
+redesign remain separate from #59 media acceptance.
+
 > Current staff page composition: [dedicated film create/edit pages](STAFF-FILM-PAGES.md).
 > The UI restructuring reuses the contracts below; it does not change #59 backend/media scope.
 

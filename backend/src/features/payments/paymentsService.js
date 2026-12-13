@@ -240,6 +240,9 @@ export function createPaymentsService({
 
   function projection(context, payment) {
     return {
+      ...(context.booking.screening_status === "cancelled"
+        ? { screeningStatus: "cancelled" }
+        : {}),
       id: payment.id,
       kind: payment.kind,
       bookingId: payment.booking_id,

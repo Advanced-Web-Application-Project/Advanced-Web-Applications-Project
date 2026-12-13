@@ -1,5 +1,9 @@
 # Development database schema
 
+[Programme lifecycle](../docs/PROGRAMME-LIFECYCLE.md) adds retained film archive,
+screening removal/unpaid cancellation and atomic audit in0027. Earlier migrations
+remain immutable; no retained/shared upgrade is implied by disposable tests.
+
 Schema setup for #39 uses a small Node.js migration runner built on the existing
 `pg` dependency. It adds no runtime dependencies. Ordered SQL files live in
 `database/migrations/`; commands run from `backend/`.
@@ -32,7 +36,7 @@ records are not seeded or migrated by that suite. See [commands and evidence](..
 [Administrator cashier management](../docs/STAFF-ACCOUNTS.md) adds the actor/target
 audit table in `0026_staff_account_audit.sql`. Runtime browser operations use an
 authorized transaction repository; the CLI below remains guarded for local use.
-The canonical chain has 25 files through 0026, deliberately skipping optional
+The canonical chain has 26 files through 0027, deliberately skipping optional
 local rehearsal number 0025. A ledger containing optional 0025 needs a separate
 reviewed reconciliation; do not edit or fabricate ledger history.
 
@@ -397,7 +401,7 @@ See [guest checkout verification](../docs/GUEST-CHECKOUT.md).
 ## Price administration upgrade
 
 Historical feature minimums are pricing 0012, accounts 0016 and reservations 0017.
-The full current runtime requires the ordered chain through 0026. Optional 0025 is
+The full current runtime requires the ordered chain through 0027. Optional 0025 is
 loopback-only rehearsal data, not a shared programme. Use the [current Rahti
 runbook](../docs/DEPLOYMENT.md) for release gates; the local runner is not a
 production migration command. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.

@@ -95,9 +95,11 @@ export function safeReturnPath(value) {
           [...item].some(
             (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
           )
-        : key === "returnTo"
-          ? item.length > 512 || !screeningPath(item)
-          : true
+        : key === "view"
+          ? item !== "archive"
+          : key === "returnTo"
+            ? item.length > 512 || !screeningPath(item)
+            : true
     )
       return "/screenings";
   }

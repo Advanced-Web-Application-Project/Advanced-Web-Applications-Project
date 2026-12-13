@@ -24,16 +24,21 @@ export function ReservationReceipt({ receipt }) {
     const timer = setInterval(() => setClock(performance.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const expired = reservationStatus(receipt, clock - receivedAt) === "expired";
+  const cancelled =
+    reservationStatus(receipt, clock - receivedAt) === "cancelled";
+  const expired =
+    cancelled || reservationStatus(receipt, clock - receivedAt) === "expired";
   return (
     <div className="hold-status" role="status">
       <h3>Reservation #{receipt.bookingId}</h3>
       <p>
-        {expired
-          ? "Expired — your places are no longer reserved."
-          : receipt.status === "paid"
-            ? "Paid booking"
-            : "Reserved — unpaid. No payment has been taken."}
+        {cancelled
+          ? "Screening cancelled — your places were released. This receipt is retained for your records."
+          : expired
+            ? "Expired — your places are no longer reserved."
+            : receipt.status === "paid"
+              ? "Paid booking"
+              : "Reserved — unpaid. No payment has been taken."}
       </p>
       <p>
         {receipt.filmTitle} · {receipt.cityName} · {time(receipt.screeningTime)}{" "}

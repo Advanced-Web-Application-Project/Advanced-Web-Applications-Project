@@ -1140,3 +1140,28 @@ label {
     text-align: center;
   }
 }
+
+.programme-action {
+  margin-block: 1.5rem;
+}
+.programme-action .price-form {
+  margin-top: 1rem;
+}
+.programme-action textarea {
+  width: 100%;
+  min-height: 6rem;
+  font: inherit;
+  color: inherit;
+  background: #100f10;
+  border: 1px solid var(--border);
+  padding: 0.75rem;
+}
+.programme-action .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.programme-action li {
+  margin-block: 0.75rem;
+  overflow-wrap: anywhere;
+}

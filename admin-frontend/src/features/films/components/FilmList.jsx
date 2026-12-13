@@ -16,7 +16,11 @@ export default function FilmList() {
     error,
     loading,
     refresh,
-  } = useStaffRead("/staff/films", normalizeFilmList, ".film-editor");
+  } = useStaffRead(
+    context.view === "archive" ? "/staff/films?view=archive" : "/staff/films",
+    normalizeFilmList,
+    ".film-editor",
+  );
   const query = context.q.trim().toLowerCase();
   const visibleFilms = (films ?? []).filter(
     (film) =>
@@ -31,6 +35,22 @@ export default function FilmList() {
           Return to scheduling
         </Link>
       )}
+      <nav className="screening-view-nav" aria-label="Film catalogue views">
+        <Link
+          className="button-link secondary"
+          aria-current={!context.view ? "page" : undefined}
+          to={filmPath("/films", { ...context, view: "" })}
+        >
+          Active films
+        </Link>
+        <Link
+          className="button-link secondary"
+          aria-current={context.view === "archive" ? "page" : undefined}
+          to={filmPath("/films", { ...context, view: "archive" })}
+        >
+          Archived films
+        </Link>
+      </nav>
       <div className="list-toolbar">
         <div className="selection-field">
           <label htmlFor="film-search">Search films</label>

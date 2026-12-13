@@ -99,6 +99,7 @@ test(
       "0023_staff_screening_editing.sql",
       "0024_owned_purchases.sql",
       "0026_staff_account_audit.sql",
+      "0027_programme_lifecycle.sql",
     ]);
     assert.deepEqual(
       (

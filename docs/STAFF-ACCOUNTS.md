@@ -67,7 +67,8 @@ browser changes only, not no-ops or historical CLI actions. It contains no secre
 Existing identity, credentials, IDs, booking history and charged amounts are not
 rewritten. `db:inspect` includes the new table.
 
-The product chain now has 25 migration files, through 0026. Number 0025 remains
+The product chain now has 26 migration files, through 0027 (including
+[programme lifecycle](PROGRAMME-LIFECYCLE.md)); account audit remains migration0026. Number 0025 remains
 reserved for optional local rehearsal data and is deliberately absent from the
 product chain. Never insert a dummy migration or silently edit an existing ledger.
 A retained database containing that optional migration needs a separately reviewed

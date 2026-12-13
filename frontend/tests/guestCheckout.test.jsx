@@ -94,6 +94,12 @@ function install({ quote, create, release, capacity = 100 } = {}) {
         ? release(calls.releases.length)
         : response({ bookingId: 71, status: "expired", historyRetained: true });
     }
+    if (url.pathname === "/api/bookings/71" && options.method !== "DELETE")
+      return response({
+        bookingId: 71,
+        status: "hold",
+        screeningStatus: "active",
+      });
     if (url.pathname === "/api/films/31")
       return response({
         id: 31,

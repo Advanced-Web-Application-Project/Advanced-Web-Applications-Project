@@ -133,28 +133,31 @@ test(
               "0023_staff_screening_editing.sql",
               "0024_owned_purchases.sql",
               "0026_staff_account_audit.sql",
+              "0027_programme_lifecycle.sql",
             ],
             previouslyApplied: 0,
           });
           const schema = await inspectDatabase(url);
           assert.deepEqual(schema.missingTables, []);
-          assert.equal(schema.tables.length, 24);
+          assert.equal(schema.tables.length, 25);
           assert.equal(
             schema.constraints.filter((row) => row.type === "f").length,
-            29,
+            32,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "c").length,
-            50,
+            55,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "p").length,
-            24,
+            25,
           );
           assert.deepEqual(
             schema.triggers.map((row) => [row.name, row.enabled]),
             [
               ["films_guard_edit", "O"],
+              ["payments_lifecycle", "O"],
+              ["screenings_lifecycle", "O"],
               ["screenings_lock_film", "O"],
               ["screenings_rebind_ceo", "O"],
               ["screenings_version", "O"],
@@ -177,6 +180,7 @@ test(
               ["trg_protect_staff_ticket_history", "O"],
               ["trg_require_booking_isolation", "O"],
               ["trg_require_ticket_isolation", "O"],
+              ["zz_bookings_lifecycle", "O"],
             ],
           );
           assert.deepEqual(
@@ -192,8 +196,12 @@ test(
               "guard_booking_allocation",
               "guard_film_edit",
               "guard_inventory_place",
+              "guard_programme_booking",
+              "guard_programme_payment",
+              "guard_programme_screening",
               "guard_screen_inventory_capacity",
               "guard_staff_identity",
+              "lock_active_screening",
               "lock_schedule",
               "lock_screening_film",
               "prevent_ceo_screening_relocation",
@@ -229,9 +237,9 @@ test(
             seats:
               "id screen_id physical_row row_label seat_label is_wheelchair is_ceo_reserved physical_column display_label",
             films:
-              "id title metadata_api_id description artwork_url runtime_minutes version updated_at updated_by_user_id updated_by_email poster_media_key poster_source_url staff_managed_text",
+              "id title metadata_api_id description artwork_url runtime_minutes version updated_at updated_by_user_id updated_by_email poster_media_key poster_source_url staff_managed_text archived_at",
             screenings:
-              "id film_id screen_id screening_time start_instant created_at created_by_user_id created_by_email version updated_at updated_by_user_id updated_by_email",
+              "id film_id screen_id screening_time start_instant created_at created_by_user_id created_by_email version updated_at updated_by_user_id updated_by_email lifecycle_status",
             prices:
               "id category amount_cents version updated_at updated_by_user_id updated_by_email is_current",
             film_change_events:
@@ -370,7 +378,7 @@ test(
           const records = await snapshot();
           assert.deepEqual(await migrate(url), {
             applied: [],
-            previouslyApplied: 25,
+            previouslyApplied: 26,
           });
           assert.deepEqual(await snapshot(), records);
           assert.equal(
@@ -397,7 +405,7 @@ test(
                 "SELECT count(*)::int AS count FROM rio_schema_migrations",
               )
             ).rows[0].count,
-            25,
+            26,
           );
           console.log(
             "Schema evidence: current migrations preserve linked IDs on rerun.",
@@ -413,9 +421,9 @@ test(
           const results = await Promise.all([migrate(url), migrate(url)]);
           assert.equal(
             results.reduce((count, result) => count + result.applied.length, 0),
-            25,
+            26,
           );
-          assert.equal((await inspectDatabase(url)).tables.length, 24);
+          assert.equal((await inspectDatabase(url)).tables.length, 25);
         });
       },
     );

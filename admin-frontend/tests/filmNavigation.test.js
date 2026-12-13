@@ -12,6 +12,7 @@ import {
 test("film routes preserve bounded search and one validated scheduling destination", () => {
   const context = {
     q: "A film & its sequel",
+    view: "",
     returnTo: "/screenings/41/edit?cityId=7&screenId=11&dateFrom=2030-01-15",
   };
   for (const path of ["/films", "/films/new", "/films/3/edit"]) {

@@ -4,7 +4,7 @@ import { StaffAuthError } from "../staff/staffAuthError.js";
 const FILM_FIELDS = `
   id, title, metadata_api_id, description, artwork_url,
   runtime_minutes, version, updated_at, updated_by_user_id, updated_by_email,
-  poster_media_key, poster_source_url
+  poster_media_key, poster_source_url, archived_at
 `;
 
 // Keep revocation/reset/role changes serialized with the actual write, not just
@@ -64,15 +64,17 @@ export function createFilmsRepository(pool) {
   }
 
   return {
-    async findFilms() {
-      return (
-        await pool.query(`SELECT ${FILM_FIELDS} FROM public.films ORDER BY id`)
-      ).rows;
-    },
-    async findFilm(id) {
+    async findFilms({ archived = false } = {}) {
       return (
         await pool.query(
-          `SELECT ${FILM_FIELDS} FROM public.films WHERE id=$1`,
+          `SELECT ${FILM_FIELDS} FROM public.films WHERE archived_at IS ${archived ? "NOT " : ""}NULL ORDER BY id`,
+        )
+      ).rows;
+    },
+    async findFilm(id, { includeAudit = false } = {}) {
+      return (
+        await pool.query(
+          `SELECT ${FILM_FIELDS} FROM public.films WHERE id=$1 ${includeAudit ? "" : "AND archived_at IS NULL"}`,
           [id],
         )
       ).rows[0];

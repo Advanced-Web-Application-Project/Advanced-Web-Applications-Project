@@ -106,7 +106,11 @@ test(
         const strip =
           table === "bookings" && after
             ? fields.map((f) => `-'${f}'`).join("")
-            : "";
+            : after && table === "films"
+              ? "-'archived_at'"
+              : after && table === "screenings"
+                ? "-'lifecycle_status'"
+                : "";
         result[table] = (
           await c.query(
             `SELECT to_jsonb(x)${strip} AS value FROM ${table} x ORDER BY (to_jsonb(x)${strip})::text`,
@@ -125,11 +129,12 @@ test(
     assert.deepEqual((await migrateDatabase(target)).applied, [
       "0024_owned_purchases.sql",
       "0026_staff_account_audit.sql",
+      "0027_programme_lifecycle.sql",
     ]);
     assert.deepEqual(await snapshot(true), before);
     assert.deepEqual(await migrateDatabase(target), {
       applied: [],
-      previouslyApplied: 25,
+      previouslyApplied: 26,
     });
     assert.deepEqual(await snapshot(true), before);
     assert.equal(

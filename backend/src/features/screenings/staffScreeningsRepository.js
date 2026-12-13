@@ -8,7 +8,7 @@ export function createStaffScreeningsRepository(pool) {
       const result = await pool.query(
         `
         WITH clock AS (SELECT statement_timestamp() AS as_of), programme AS (
-          SELECT sc.id, sc.film_id, f.title AS film_title,
+          SELECT sc.id, sc.lifecycle_status, sc.film_id, f.title AS film_title,
             f.artwork_url AS film_artwork_url, f.runtime_minutes,
             sc.screen_id, s.city_id,
             public.screening_start(sc) AS screening_time,
@@ -51,11 +51,11 @@ export function createStaffScreeningsRepository(pool) {
         SELECT statement_timestamp() AS as_of,
           statement_timestamp() AT TIME ZONE 'Europe/Helsinki' AS local_now
       ), programme AS (
-        SELECT sc.id, sc.film_id, f.title AS film_title, f.artwork_url AS film_artwork_url, public.screening_start(sc) AS screening_time,
+        SELECT sc.id, sc.lifecycle_status, sc.film_id, f.title AS film_title, f.artwork_url AS film_artwork_url, public.screening_start(sc) AS screening_time,
           s.id AS screen_id, s.city_id, c.name AS city_name, s.capacity, s.wheelchair_capacity
         FROM screenings sc JOIN screens s ON s.id=sc.screen_id
         JOIN cities c ON c.id=s.city_id JOIN films f ON f.id=sc.film_id
-        WHERE ($1::integer IS NULL OR s.city_id=$1)
+        WHERE sc.lifecycle_status='active' AND ($1::integer IS NULL OR s.city_id=$1)
           AND ($2::integer IS NULL OR s.city_id=$2)
           AND ($3::integer IS NULL OR s.id=$3)
           AND sc.screening_time >= $4::date

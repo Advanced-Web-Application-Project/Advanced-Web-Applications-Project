@@ -2,7 +2,7 @@ import { StaffAuthError } from "../staff/staffAuthError.js";
 const fail = (status, code, message) => {
   throw new StaffAuthError(status, code, message);
 };
-const editingFields = `sc.id,sc.film_id,sc.screen_id,sc.version,s.city_id,f.title AS film_title,
+const editingFields = `sc.id,sc.lifecycle_status,sc.film_id,sc.screen_id,sc.version,s.city_id,f.title AS film_title,
  f.version AS film_version,f.runtime_minutes,public.screening_start(sc) AS screening_time,
  to_char(sc.screening_time,'YYYY-MM-DD"T"HH24:MI') AS local_start,
  public.screening_start(sc)+(f.runtime_minutes::bigint+30)*interval '1 minute' AS occupied_until,
@@ -114,11 +114,13 @@ export function createScreeningSchedulingRepository(pool) {
         fail(404, "SCREENING_NOT_FOUND", "Screening was not found.");
       const film = (
         await client.query(
-          "SELECT id,title,runtime_minutes,version FROM films WHERE id=$1 FOR SHARE",
+          "SELECT id,title,runtime_minutes,version,archived_at FROM films WHERE id=$1 FOR SHARE",
           [input.filmId],
         )
       ).rows[0];
       if (!film) fail(404, "FILM_NOT_FOUND", "Film was not found.");
+      if (film.archived_at)
+        fail(409, "FILM_ARCHIVED", "Archived films cannot be scheduled.");
       if (film.version !== input.filmVersion)
         fail(
           409,
@@ -168,6 +170,12 @@ export function createScreeningSchedulingRepository(pool) {
             "Screening changed. Reload it before saving.",
           );
         before = await read(client, id);
+        if (before.lifecycle_status !== "active")
+          fail(
+            409,
+            "SCREENING_INACTIVE",
+            "This screening was removed or cancelled.",
+          );
         if (!locked.can_edit)
           fail(
             409,

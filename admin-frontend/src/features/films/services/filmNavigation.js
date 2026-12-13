@@ -5,10 +5,15 @@ export function readFilmContext(search) {
     path === "/screenings" ? "/films" : path,
     "http://rio.invalid",
   ).searchParams;
-  return { q: params.get("q") ?? "", returnTo: params.get("returnTo") ?? "" };
+  return {
+    q: params.get("q") ?? "",
+    returnTo: params.get("returnTo") ?? "",
+    view: params.get("view") ?? "",
+  };
 }
-export function filmPath(path, { q = "", returnTo = "" } = {}) {
+export function filmPath(path, { q = "", returnTo = "", view = "" } = {}) {
   const params = new URLSearchParams();
+  if (view === "archive") params.set("view", view);
   if (q) params.set("q", q);
   if (returnTo) params.set("returnTo", returnTo);
   return safeReturnPath(path + (params.size ? "?" + params : ""));

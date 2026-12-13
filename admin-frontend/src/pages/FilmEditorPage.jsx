@@ -1,6 +1,7 @@
 import { Link, useLocation, useParams } from "react-router";
 import { useSession } from "../features/session/hooks/useSession.js";
 import FilmEditor from "../features/films/components/FilmEditor.jsx";
+import ProgrammeLifecycle from "../features/programme/ProgrammeLifecycle.jsx";
 import {
   filmPath,
   readFilmContext,
@@ -49,6 +50,9 @@ export default function FilmEditorPage() {
           filmId={editing ? Number(rawId) : null}
           context={context}
         />
+      )}
+      {allowed && valid && editing && (
+        <ProgrammeLifecycle key={rawId} entity="film" id={Number(rawId)} />
       )}
     </>
   );

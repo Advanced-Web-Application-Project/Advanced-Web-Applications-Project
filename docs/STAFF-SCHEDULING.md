@@ -1,12 +1,17 @@
 # Staff screening administration — #60
 
+[Programme lifecycle](PROGRAMME-LIFECYCLE.md) adds retained removal/unpaid
+cancellation and film archiving. Permanent deletion, paid cancellation/refunds,
+recurring schedules and moving booked customers remain deferred. Terminal
+screenings free their schedule slots; archived films cannot be scheduled.
+
 ## Scope and decisions
 
 Administrators open dedicated creation/edit pages from the staff screening list
 and screening detail. See [page navigation and recovery](STAFF-SCREENING-PAGES.md). Cashiers
 retain their city-scoped operational reads and manual reservations; they cannot
 create or edit screenings. Both applications read the same authoritative screening IDs.
-Deletion, cancellation, recurring schedules and moving booked customers are deferred.
+Permanent deletion, paid cancellation/refunds, recurrence and moving booked customers remain deferred.
 
 A film needs a known runtime of 1–1000 minutes. The occupied interval is
 `[start, start + runtime + 30 minutes)`; exact end-to-start boundaries are allowed.

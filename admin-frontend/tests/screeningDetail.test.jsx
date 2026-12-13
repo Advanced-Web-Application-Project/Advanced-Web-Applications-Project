@@ -32,6 +32,17 @@ async function install(
   const model = createSessionModel({
     fetchImpl: async (url, options) => {
       if (url.endsWith("/staff/session")) return response(identity());
+      if (url.endsWith("/lifecycle"))
+        return response({
+          id: Number(url.match(/screenings\/(\d+)/)[1]),
+          version: 1,
+          title: "Film",
+          entity: "screening",
+          state: "active",
+          action: "remove",
+          starts_at: "2030-01-15T12:00:00Z",
+          blockers: [],
+        });
       calls.push({ url, options });
       if (url.includes("/bookings"))
         return response({

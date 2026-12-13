@@ -120,7 +120,11 @@ export default function PaymentReceipt({
     >
       <p className="eyebrow">Your visit</p>
       <h2 id="payment-title" ref={heading} tabIndex={-1}>
-        {data ? messages[data.state] : "Checking your payment"}
+        {data
+          ? data.screeningStatus === "cancelled"
+            ? "Screening cancelled"
+            : messages[data.state]
+          : "Checking your payment"}
       </h2>
       {data && (
         <>

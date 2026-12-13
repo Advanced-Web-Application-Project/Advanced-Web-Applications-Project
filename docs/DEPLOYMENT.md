@@ -62,11 +62,14 @@ commit and successful output digest, not only the tag or build timestamp.
    The known customer URL is https://frontend-route-awap-rio.2.rahtiapp.fi; this
    observation does not establish a staff URL or the correct database endpoint.
 2. Compare the intended source SHA with the deployed API/schema. The complete
-   current product runtime needs the ordered migration chain through 0026. Do not
+   current product runtime needs the ordered migration chain through 0027. Do not
    stop at 0012/0017/0023 references in historical feature evidence. Migration 0025,
    when present, is optional loopback-only rehearsal data, not a hosted programme.
    Preserve immutable checksums and the documented alternate film-history
    reconciliation. Do not run individual old SQL files or re-baseline history.
+   Schema0027 adds retained programme lifecycle/audit and shared booking guards;
+   see [lifecycle release requirements](PROGRAMME-LIFECYCLE.md). Use matching
+   backend/staff/customer builds only after separately reviewed schema adoption.
    Schema 0026 adds staff-account audit; see [cashier management](STAFF-ACCOUNTS.md).
    Number 0025 stays absent from the canonical product chain. A ledger containing
    optional local 0025 needs reviewed reconciliation, never an edited baseline.
