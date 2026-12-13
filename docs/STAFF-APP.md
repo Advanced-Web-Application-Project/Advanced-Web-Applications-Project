@@ -1,5 +1,13 @@
 # Staff application and sessions — #58/#97
 
+## Administrator cashier management —13 December2026
+
+[Staff accounts](STAFF-ACCOUNTS.md) adds an administrator-only directory, New
+cashier form and account detail with explicit password replacement/disable.
+Administrators remain read-only and customers are excluded. This supersedes older
+CLI-only account-management descriptions; bootstrap and deployed release gates
+remain separate. Schema 0026 and the matching backend are required.
+
 ## Programme management —13 December2026
 
 Routine Refresh buttons are removed from staff read-only workspaces. Films uses

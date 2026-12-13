@@ -18,6 +18,7 @@ export const APPLICATION_TABLES = [
   "screens",
   "seats",
   "staff_auth_events",
+  "staff_account_events",
   "staff_login_attempts",
   "staff_sessions",
   "tickets",

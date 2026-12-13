@@ -1,5 +1,14 @@
 # RIO — Repository Architecture
 
+## Staff account management —13 December2026
+
+[Cashier management](STAFF-ACCOUNTS.md) lives in backend `features/staff/` with
+actor-authorized routes, service and transaction repository. It reuses identity
+validation/password hashing without calling the guarded CLI. Audit schema 0026
+adds no identity/history rewrites. The independent staff application composes
+`features/staffAccounts/` through `/staff-accounts` routes and administrator-only
+navigation. Existing administrator records are read-only; customers are excluded.
+
 ## Staff programme workspace —13 December2026
 
 The [programme feature](STAFF-PROGRAMME.md) adds a city-scoped metadata read for

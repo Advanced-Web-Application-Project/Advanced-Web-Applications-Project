@@ -4,6 +4,7 @@ import { registerFilmRoutes } from "./src/features/films/filmsRoutes.js";
 import { registerSeatRoutes } from "./src/features/seats/seatsRoutes.js";
 import { registerPriceRoutes } from "./src/features/prices/pricesRoutes.js";
 import { registerScreeningRoutes } from "./src/features/screenings/screeningsRoutes.js";
+import { registerStaffAccountRoutes } from "./src/features/staff/staffAccountsRoutes.js";
 
 export default function registerApiRoutes(
   app,
@@ -11,6 +12,7 @@ export default function registerApiRoutes(
   { staffAuth, customerAuth, mediaDirectory },
 ) {
   registerCinemaRoutes(app, pool);
+  registerStaffAccountRoutes(app, pool, staffAuth);
   registerFilmRoutes(app, pool, staffAuth, mediaDirectory);
   registerScreeningRoutes(app, pool, staffAuth);
   registerSeatRoutes(app, pool);

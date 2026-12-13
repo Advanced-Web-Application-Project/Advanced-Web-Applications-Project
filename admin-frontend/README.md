@@ -1,5 +1,10 @@
 # RIO staff application
 
+Administrators can [manage cashier accounts](../docs/STAFF-ACCOUNTS.md) through
+**Staff accounts**: email search, city-scoped creation, password replacement and
+confirmed disable. Existing administrators are read-only. This feature requires
+the matching backend and audit schema 0026; operator bootstrap remains separate.
+
 The [current screening workspace](../docs/STAFF-PROGRAMME.md) follows screen ->
 date -> chronological poster/showtime rows, with Programme/Archive navigation,
 contextual creation and schedule-derived automatic archiving. It requires the
