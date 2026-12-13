@@ -28,6 +28,7 @@ function fakePool(rows = []) {
 
 test("configuration requires a PostgreSQL database and an explicit frontend origin", () => {
   assert.deepEqual(readEnvironment(environment), {
+    showcase: { accessToken: null },
     mediaDirectory: null,
     databaseUrl: environment.DATABASE_URL,
     frontendUrl: environment.FRONTEND_URL,

@@ -1,6 +1,6 @@
 # Deploying RIO on Rahti
 
-Current source contract: 11 December 2026. This is the release runbook for the
+Current source contract: 13 December 2026. This is the release runbook for the
 customer site, staff site and shared Express API. PostgreSQL remains the selected
 CSC database; do not replace it with the example Kubernetes PostgreSQL resources.
 Local checks and public HTTP observations do not establish a successful release.
@@ -62,7 +62,7 @@ commit and successful output digest, not only the tag or build timestamp.
    The known customer URL is https://frontend-route-awap-rio.2.rahtiapp.fi; this
    observation does not establish a staff URL or the correct database endpoint.
 2. Compare the intended source SHA with the deployed API/schema. The complete
-   current product runtime needs the ordered migration chain through 0027. Do not
+   current product runtime needs the ordered migration chain through 0028. Do not
    stop at 0012/0017/0023 references in historical feature evidence. Migration 0025,
    when present, is optional loopback-only rehearsal data, not a hosted programme.
    Preserve immutable checksums and the documented alternate film-history
@@ -71,6 +71,10 @@ commit and successful output digest, not only the tag or build timestamp.
    see [lifecycle release requirements](PROGRAMME-LIFECYCLE.md). Use matching
    backend/staff/customer builds only after separately reviewed schema adoption.
    Schema 0026 adds staff-account audit; see [cashier management](STAFF-ACCOUNTS.md).
+   Schema 0028 adds the five-film showcase, atomic selection audit and optional
+   trailer-reference cache; see [showcase release requirements](MOVIE-SHOWCASE.md).
+   Source merge does not apply it. The protected automatic-release schema/runtime
+   baseline requires a separate reviewed update; do not bypass its current gate.
    Number 0025 stays absent from the canonical product chain. A ledger containing
    optional local 0025 needs reviewed reconciliation, never an edited baseline.
 3. Shared migration/account bootstrap are explicit release gates: the supplied
@@ -110,10 +114,17 @@ variables from approved ConfigMaps/Secrets as appropriate:
 | Registration/reset/receipt mail | CUSTOMER_SMTP_HOST, CUSTOMER_SMTP_PORT, CUSTOMER_SMTP_SECURE, CUSTOMER_MAIL_FROM; CUSTOMER_SMTP_USER and CUSTOMER_SMTP_PASSWORD together when authentication is required. Backend requires TLS for production mail. Confirm sender/delivery separately. |
 | Sandbox payments                | STRIPE_PAYMENTS_ENABLED, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and the documented provider webhook. Existing integration is sandbox-only; do not substitute live-mode keys.                                                                          |
 | Posters                         | Bound persistent rio-media volume and valid retained references/files. Restart survival and backup/restore need actual hosted evidence.                                                                                                                 |
+| Showcase trailers               | Optional backend Secret `TMDB_API_READ_ACCESS_TOKEN`, schema 0028, backend HTTPS egress to TMDB and browser access to the supported YouTube SDK/embed/media hosts. Never put the token in Vite/build arguments. Without a token or playable reference, retained posters/showtimes remain available. |
 
 Keep credentials in Secrets, never VITE variables, Git, screenshots, command-line
 arguments or shared logs. Apply only the selected app objects. Do not use
 `oc apply -f k8s/`: the directory mixes app resources and unverified database examples.
+
+Showcase rollout additionally needs actual playback at the customer HTTPS origin,
+including muted autoplay, pause/unmute, narrow-screen controls, browser autoplay
+restrictions, allowed referrer and any CSP. Local native YouTube verification is
+not hosted acceptance. This source milestone changes no runtime Secret, shared
+schema, release baseline or deployment.
 
 ## Deploy the corrected customer frontend
 

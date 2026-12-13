@@ -16,6 +16,7 @@ export async function startServer({
       customer: config.customer,
       payments: config.payments,
       mediaDirectory: config.mediaDirectory,
+      showcase: config.showcase,
     });
     server = await new Promise((resolve, reject) => {
       const listener = app.listen(config.port, host);

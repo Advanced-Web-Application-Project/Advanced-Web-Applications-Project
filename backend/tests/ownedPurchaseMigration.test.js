@@ -130,11 +130,12 @@ test(
       "0024_owned_purchases.sql",
       "0026_staff_account_audit.sql",
       "0027_programme_lifecycle.sql",
+      "0028_movie_showcase.sql",
     ]);
     assert.deepEqual(await snapshot(true), before);
     assert.deepEqual(await migrateDatabase(target), {
       applied: [],
-      previouslyApplied: 26,
+      previouslyApplied: 27,
     });
     assert.deepEqual(await snapshot(true), before);
     assert.equal(

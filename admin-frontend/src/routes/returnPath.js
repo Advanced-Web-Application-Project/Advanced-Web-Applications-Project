@@ -50,7 +50,8 @@ function screeningPath(value) {
   return url.pathname + url.search;
 }
 export function safeReturnPath(value) {
-  if (value === "/prices" || value === "/dashboard") return value;
+  if (value === "/prices" || value === "/dashboard" || value === "/showcase")
+    return value;
   const screening = screeningPath(value);
   if (screening) return screening;
   const url = internalUrl(value);

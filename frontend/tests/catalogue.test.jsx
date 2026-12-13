@@ -110,6 +110,38 @@ function install(override) {
   vi.stubGlobal("scrollTo", vi.fn());
   return fetch;
 }
+test("the homepage shows all five curated films even when the catalogue search and schedule have no matches", async () => {
+  const api = install((url) =>
+    url.pathname === "/api/showcase"
+      ? response({
+          pending: false,
+          films: Array.from({ length: 5 }, (_, i) => ({
+            id: 33 + i,
+            title: i === 0 ? "Unscheduled film" : `Featured ${i + 1}`,
+            description: null,
+            runtimeMinutes: null,
+            artworkUrl: null,
+            trailers: [],
+          })),
+        })
+      : undefined,
+  );
+  const user = userEvent.setup();
+  start("/?cityId=1&q=unrelated-search");
+  await screen.findByRole("heading", { level: 1, name: "Unscheduled film" });
+  expect(
+    screen.getAllByRole("button", { name: /^Featured film \d:/ }),
+  ).toHaveLength(5);
+  await screen.findByRole("heading", { name: "No matching films" });
+  await user.click(screen.getByRole("link", { name: "View showtimes" }));
+  await screen.findByRole("heading", { name: "Choose a showtime" });
+  await screen.findByText(
+    "No upcoming showtimes for these dates. Try another city or date.",
+  );
+  expect(api.mock.calls.some(([, options]) => options?.method === "POST")).toBe(
+    false,
+  );
+});
 function start(path = "/", suppliedModel) {
   window.history.replaceState({}, "", path);
   const state = { status: "anonymous", session: null };
@@ -410,7 +442,7 @@ function checkoutApi({ dropFirst = false, releaseFails = false } = {}) {
           status: "hold",
           paymentStatus: "unpaid",
           ...(!owned ? { holdToken: key } : {}),
-          expiresAt: new Date(Date.now() + 300000).toISOString(),
+          expiresAt: new Date(Date.parse(createdAt) + 300000).toISOString(),
         },
         201,
       );

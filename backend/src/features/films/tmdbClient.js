@@ -157,6 +157,17 @@ export function createTmdbClient({
   }
 
   return {
+    fetchMovieVideos(tmdbId) {
+      return requestJson(`/movie/${tmdbId}/videos`, {
+        query: { language, include_video_language: "en,null" },
+        tmdbId,
+      });
+    },
+    searchMovies(query) {
+      return requestJson("/search/movie", {
+        query: { query, language, include_adult: "false" },
+      });
+    },
     fetchConfiguration() {
       return requestJson("/configuration");
     },

@@ -59,6 +59,9 @@ export function readEnvironment(environment = process.env) {
       "MEDIA_STORAGE_DIR must be an absolute path outside source/build directories",
     );
   return {
+    showcase: {
+      accessToken: environment.TMDB_API_READ_ACCESS_TOKEN?.trim() || null,
+    },
     mediaDirectory,
     databaseUrl,
     frontendUrl: readHttpOrigin(environment.FRONTEND_URL),

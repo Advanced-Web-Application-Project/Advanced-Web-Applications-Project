@@ -134,23 +134,24 @@ test(
               "0024_owned_purchases.sql",
               "0026_staff_account_audit.sql",
               "0027_programme_lifecycle.sql",
+              "0028_movie_showcase.sql",
             ],
             previouslyApplied: 0,
           });
           const schema = await inspectDatabase(url);
           assert.deepEqual(schema.missingTables, []);
-          assert.equal(schema.tables.length, 25);
+          assert.equal(schema.tables.length, 29);
           assert.equal(
             schema.constraints.filter((row) => row.type === "f").length,
-            32,
+            35,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "c").length,
-            55,
+            61,
           );
           assert.equal(
             schema.constraints.filter((row) => row.type === "p").length,
-            25,
+            29,
           );
           assert.deepEqual(
             schema.triggers.map((row) => [row.name, row.enabled]),
@@ -378,7 +379,7 @@ test(
           const records = await snapshot();
           assert.deepEqual(await migrate(url), {
             applied: [],
-            previouslyApplied: 26,
+            previouslyApplied: 27,
           });
           assert.deepEqual(await snapshot(), records);
           assert.equal(
@@ -405,7 +406,7 @@ test(
                 "SELECT count(*)::int AS count FROM rio_schema_migrations",
               )
             ).rows[0].count,
-            26,
+            27,
           );
           console.log(
             "Schema evidence: current migrations preserve linked IDs on rerun.",
@@ -421,9 +422,9 @@ test(
           const results = await Promise.all([migrate(url), migrate(url)]);
           assert.equal(
             results.reduce((count, result) => count + result.applied.length, 0),
-            26,
+            27,
           );
-          assert.equal((await inspectDatabase(url)).tables.length, 25);
+          assert.equal((await inspectDatabase(url)).tables.length, 29);
         });
       },
     );

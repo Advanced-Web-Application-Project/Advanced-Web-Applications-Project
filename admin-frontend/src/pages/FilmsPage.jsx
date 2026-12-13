@@ -27,6 +27,11 @@ export default function FilmsPage() {
       <p className="intro">
         Manage film titles, runtimes, descriptions, and posters.
       </p>
+      <p>
+        <Link className="button-link" to="/showcase">
+          Choose homepage films
+        </Link>
+      </p>
       <FilmList />
       <MovieCredits />
     </>

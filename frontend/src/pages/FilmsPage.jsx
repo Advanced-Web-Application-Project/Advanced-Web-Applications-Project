@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import MovieShowcase from "../features/showcase/MovieShowcase.jsx";
 import { Link, useSearchParams } from "react-router";
 import { getCities } from "../features/cinemas/services/cinemaService.js";
 import { getMovies } from "../features/movies/services/movieService.js";
@@ -40,11 +41,7 @@ export default function FilmsPage() {
   const query = params.toString();
   return (
     <>
-      <section className="catalogue-heading">
-        <p className="eyebrow">Your next big-screen story</p>
-        <h1 tabIndex={-1}>Find your next film.</h1>
-        <p>Discover what’s showing at RIO in Oulu and Tampere.</p>
-      </section>
+      <MovieShowcase query={query} />
       <BrowseFilters cities={cities} search />
       <section
         className="catalogue-results"

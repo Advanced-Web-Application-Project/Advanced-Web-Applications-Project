@@ -18,6 +18,7 @@ export async function createProgrammeLifecycleFixture({
   databaseUrl,
   staffOrigin = "http://127.0.0.1:5174",
   customerOrigin = "http://127.0.0.1:5173",
+  showcase,
 }) {
   const fixture = await createStaffMvpFixture({
     databaseUrl,
@@ -29,6 +30,7 @@ export async function createProgrammeLifecycleFixture({
         ...options,
         config: {
           ...options.config,
+          showcase,
           customer: {
             origin: customerOrigin,
             secret: programmeTestKey(),
