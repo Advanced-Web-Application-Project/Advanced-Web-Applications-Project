@@ -29,9 +29,7 @@ export default function StaffReservationPage() {
   )
     return (
       <>
-        <h1 id="page-title" tabIndex={-1}>
-          Invalid reservation address
-        </h1>
+        <h1 id="page-title">Invalid reservation address</h1>
         <Link to="/screenings">Back to screenings</Link>
       </>
     );
@@ -106,9 +104,7 @@ function ReservationWorkspace({ screeningId, step, search }) {
   return (
     <>
       <p className="eyebrow">Staff reservation</p>
-      <h1 id="page-title" tabIndex={-1}>
-        {title}
-      </h1>
+      <h1 id="page-title">{title}</h1>
       <Link className="button-link secondary" to={seats}>
         Back to Seats
       </Link>

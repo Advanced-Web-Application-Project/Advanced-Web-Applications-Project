@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Activity, useState } from "react";
 import { useReservation } from "../src/features/bookings/hooks/useReservation.js";
 import { afterEach, expect, test } from "vitest";
 import { render, screen, cleanup, act } from "@testing-library/react";
@@ -43,16 +43,18 @@ async function install(read, context = occupancyData()) {
   });
   models.push(model);
   await model.check();
-  const draw = () => (
-    <MemoryRouter>
-      <SessionContext.Provider value={model}>
-        <ReservationHarness
-          data={context}
-          origin="/screenings/1?dateFrom=2030-01-15"
-          onRefresh={() => {}}
-        />
-      </SessionContext.Provider>
-    </MemoryRouter>
+  const draw = (mode = "visible") => (
+    <Activity mode={mode}>
+      <MemoryRouter>
+        <SessionContext.Provider value={model}>
+          <ReservationHarness
+            data={context}
+            origin="/screenings/1?dateFrom=2030-01-15"
+            onRefresh={() => {}}
+          />
+        </SessionContext.Provider>
+      </MemoryRouter>
+    </Activity>
   );
   const view = render(draw());
   return { calls, model, view, draw };
@@ -236,4 +238,34 @@ test("an incomplete refreshed inventory withholds selection and confirmation", a
     screen.queryByRole("button", { name: "Review reservation", exact: true }),
   ).toBeNull();
   expect(api.calls.length).toBe(0);
+});
+
+test("same review phase never reclaims heading focus after Activity resumes", async () => {
+  const user = userEvent.setup(),
+    context = occupancyData();
+  const api = await install(
+    async (url, options) =>
+      response(reservationQuote(context, JSON.parse(options.body))),
+    context,
+  );
+  await user.click(screen.getByRole("button", { name: "Reserve places" }));
+  await user.click(
+    screen.getByRole("button", { name: "Row 1, seat 6, available" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Continue to details" }));
+  await user.type(
+    screen.getByLabelText("Customer email address"),
+    "guest@example.invalid",
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Review reservation", exact: true }),
+  );
+  const confirm = await screen.findByRole("button", {
+    name: "Confirm unpaid reservation",
+  });
+  confirm.focus();
+  api.view.rerender(api.draw("hidden"));
+  api.view.rerender(api.draw());
+  expect(document.activeElement.tagName).not.toMatch(/^H[12]$/);
+  expect(api.calls).toHaveLength(1);
 });

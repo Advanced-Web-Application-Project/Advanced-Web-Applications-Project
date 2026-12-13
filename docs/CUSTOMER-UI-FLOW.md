@@ -1,5 +1,13 @@
 # Customer and staff page flow
 
+## Current staff programme —13 December2026
+
+Staff [screening management](STAFF-PROGRAMME.md) now uses screen -> all scheduled
+dates -> chronological poster/showtime rows, with separate Programme/Archive,
+screen/day-aware creation, operational links and automatic time-based archiving.
+This supersedes the earlier staff filter form and same-film grouped day cards.
+The customer application and its checkout flow are unchanged by this redesign.
+
 ## Approved direction — 10 December 2026
 
 The user approved a durable page architecture for both sites, with visual
@@ -269,3 +277,14 @@ Seats/Bookings views. [Reservation page acceptance](STAFF-RESERVATION-PAGES.md)
 records actual local unpaid bookings, unknown-response recovery, reload, keyboard
 and narrow layouts. This completes the approved local staff page-flow slices;
 it does not certify external providers, whole product issues or hosted deployment.
+
+
+## Staff operational dashboard extension —13 December 2026
+
+The approved operational dashboard now opens at the staff root and `/dashboard`,
+with the existing Screenings hub still available. It displays server-scoped daily
+programme summaries and quick operational links, without financial analytics or
+staff-account administration. Healthy session refreshes no longer blank the page,
+reset long-list scroll or autofocus static headings. Hard privacy revalidation,
+identity replacement and explicit mutation recovery remain enforced. See
+[scope and acceptance](STAFF-DASHBOARD.md).

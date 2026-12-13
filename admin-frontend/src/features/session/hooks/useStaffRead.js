@@ -13,10 +13,11 @@ export function useStaffRead(path, validate, pauseSelector, paused = false) {
       .request(path, { signal: controller.signal })
       .then(validate)
       .then((data) => {
-        if (current) setResult({ key, data });
+        if (current) setResult({ key, path, data });
       })
       .catch((error) => {
-        if (current && error.name !== "AbortError") setResult({ key, error });
+        if (current && error.name !== "AbortError")
+          setResult({ key, path, error });
       });
     return () => {
       current = false;
@@ -34,11 +35,12 @@ export function useStaffRead(path, validate, pauseSelector, paused = false) {
     }, 30000);
     return () => clearInterval(timer);
   }, [refresh, pauseSelector, paused]);
-  const active = result?.key === key ? result : null;
+  const active = result?.path === path ? result : null;
   return {
     data: active?.data,
     error: active?.error,
     loading: !active,
+    refreshing: Boolean(active && active.key !== key),
     refresh,
   };
 }

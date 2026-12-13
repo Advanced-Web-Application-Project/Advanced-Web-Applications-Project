@@ -14,7 +14,7 @@ function BookingDetail({ screeningId, reference }) {
   const { data, error, loading, refresh } = useStaffRead(
     `/staff/screenings/${screeningId}/bookings/${reference}`,
     validate,
-    ".staff-bookings",
+    ".staff-bookings input, .staff-bookings textarea",
   );
   if (loading) return <p role="status">Loading booking…</p>;
   if (error)
@@ -83,22 +83,12 @@ export default function StaffBookings({ screeningId }) {
   const { data, error, loading, refresh } = useStaffRead(
     `/staff/screenings/${screeningId}/bookings${after ? `?after=${after}` : ""}`,
     validate,
-    ".staff-bookings",
+    ".staff-bookings input, .staff-bookings textarea",
   );
   return (
     <section className="panel staff-bookings" aria-label="Screening bookings">
       <div className="list-toolbar">
         <h2>Bookings</h2>
-        <button
-          className="secondary"
-          disabled={loading}
-          onClick={() => {
-            setReference(null);
-            refresh();
-          }}
-        >
-          Refresh bookings
-        </button>
       </div>
       <p className="hint">
         Read only. Includes retained history; expired bookings do not occupy

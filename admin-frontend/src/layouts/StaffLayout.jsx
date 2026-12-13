@@ -1,13 +1,12 @@
 import ReservationRecoveryNotice from "../features/bookings/components/ReservationRecoveryNotice.jsx";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { NavLink, Outlet } from "react-router";
 import { useSession } from "../features/session/hooks/useSession.js";
 import Icon from "../shared/components/Icon.jsx";
 
 export default function StaffLayout() {
   const { model, session } = useSession(),
-    { user } = session,
-    location = useLocation();
+    { user } = session;
   const isAdmin = user?.role === "administrator";
   const [city, setCity] = useState(null),
     [cityError, setCityError] = useState(false),
@@ -28,21 +27,19 @@ export default function StaffLayout() {
       });
     return () => controller.abort();
   }, [model, user, attempt]);
-  useEffect(() => {
-    document.getElementById("page-title")?.focus();
-  }, [location.pathname]);
   return (
     <div className="workspace staff-private">
       <aside className="sidebar">
         <NavLink
           className="wordmark"
-          to="/screenings"
+          to="/dashboard"
           aria-label="RIO staff home"
         >
           RIO <span>staff</span>
         </NavLink>
         <p className="nav-label">Workspace</p>
         <nav aria-label="Staff navigation">
+          <NavLink to="/dashboard">Dashboard</NavLink>
           <NavLink to="/screenings">
             <Icon name="calendar" />
             Screenings
@@ -84,7 +81,7 @@ export default function StaffLayout() {
             Sign out
           </button>
         </header>
-        <main id="main" className="workspace-main">
+        <main id="main" tabIndex={-1} className="workspace-main">
           <ReservationRecoveryNotice />
           <Outlet />
         </main>

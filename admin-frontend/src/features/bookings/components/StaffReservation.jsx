@@ -21,6 +21,7 @@ export default function StaffReservation({
   const { reservation, draft } = useReservation(),
     id = useId(),
     heading = useRef(null),
+    focusedPhase = useRef(null),
     emailField = useRef(null);
   const current = draft?.screeningId === data.screening.id ? draft : null;
   const lifecycle = useRef(null);
@@ -38,6 +39,9 @@ export default function StaffReservation({
     if (current) reservation.refreshContext(data);
   }, [data, reservation, current]);
   useEffect(() => {
+    const phase = current?.phase;
+    if (focusedPhase.current === phase) return;
+    focusedPhase.current = phase;
     if (
       current?.phase === "review" ||
       current?.phase === "complete" ||
@@ -88,7 +92,7 @@ export default function StaffReservation({
           selection is unavailable.
         </p>
         <div className="reservation-actions">
-          <button onClick={onRefresh}>Refresh availability</button>
+          <button onClick={onRefresh}>Try again</button>
           <button className="secondary" onClick={close}>
             Cancel selection
           </button>
@@ -152,9 +156,6 @@ export default function StaffReservation({
               Use arrow keys to move, Space or Enter to select. Row 1 is nearest
               the screen.
             </p>
-            <button className="secondary" onClick={onRefresh} disabled={busy}>
-              Refresh availability
-            </button>
           </div>
           <ul className="seat-legend" aria-label="Reservation place states">
             {Object.entries({
@@ -327,9 +328,14 @@ export default function StaffReservation({
         </div>
       )}
       {current.error && (
-        <p role="alert" className="error">
-          {current.error}
-        </p>
+        <div role="alert" className="error">
+          <p>{current.error}</p>
+          {!locked && !busy && (
+            <button className="secondary" onClick={onRefresh}>
+              Check latest availability
+            </button>
+          )}
+        </div>
       )}
       {current.phase === "creating" && (
         <p role="status">Confirming reservation… Keep this tab open.</p>

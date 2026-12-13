@@ -59,7 +59,7 @@ Reservation actions use a wrapping flex row with a 0.75rem gap and 1rem block
 margins, including selection, review, recovery and incomplete-inventory actions.
 Form/review sizes and spacing use rem/scalable typography, with customer narrow
 breakpoints and internal map scrolling. Long contact emails wrap. Incomplete
-inventory withholds selection and offers refresh/cancel; a known pending request
+inventory withholds selection and offers Try again/cancel; a known pending request
 can still be explicitly recovered against its immutable server record.
 
 ## State, freshness and recovery

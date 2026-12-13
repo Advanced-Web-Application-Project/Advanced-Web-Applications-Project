@@ -27,6 +27,11 @@ export function registerScreeningRoutes(app, pool, staffAuth) {
     scheduling,
   );
   app.get(
+    "/api/staff/screening-programme",
+    ...staffAuth.requireSession,
+    staffController.programme,
+  );
+  app.get(
     "/api/staff/screening-time-options",
     ...staffAuth.requireSession,
     staffController.timeOptions,

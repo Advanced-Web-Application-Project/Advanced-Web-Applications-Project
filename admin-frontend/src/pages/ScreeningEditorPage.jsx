@@ -19,7 +19,7 @@ export default function ScreeningEditorPage() {
   return (
     <>
       <p className="eyebrow">Administration</p>
-      <h1 id="page-title" tabIndex={-1}>
+      <h1 id="page-title">
         {!allowed
           ? "Access denied"
           : !valid

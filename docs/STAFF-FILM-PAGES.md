@@ -7,7 +7,7 @@ reuses the established [film administration](FILM-ADMINISTRATION.md) and
 
 | Route | Responsibility |
 | --- | --- |
-| `/films` | Searchable retained catalogue, refresh, New film and Edit links. |
+| `/films` | Searchable retained catalogue, quiet automatic updates, New film and Edit links. |
 | `/films/new` | Dedicated metadata creation form. |
 | `/films/:filmId/edit` | Dedicated metadata editor and explicit poster upload. |
 

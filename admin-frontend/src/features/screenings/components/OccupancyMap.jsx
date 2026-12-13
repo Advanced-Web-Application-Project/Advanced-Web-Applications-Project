@@ -113,8 +113,8 @@ export default function OccupancyMap({ places }) {
         </div>
       </div>
       <p className="hint">
-        Letters and labels identify each state. Auto refresh pauses while you
-        inspect the map. Viewing does not hold or release places.
+        Letters and labels identify each state. Availability updates
+        automatically. Viewing does not hold or release places.
       </p>
     </section>
   );

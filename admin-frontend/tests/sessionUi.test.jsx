@@ -16,6 +16,7 @@ import { identity, response, deferred } from "./fixtures/sessionData.js";
 
 let models = [];
 beforeEach(() => {
+  document.documentElement.scrollTop = 0;
   Object.defineProperty(document, "visibilityState", {
     configurable: true,
     value: "visible",
@@ -70,7 +71,10 @@ function install({
         bookings: [],
         next_after: null,
       });
-    if (url.startsWith("/api/staff/screenings"))
+    if (
+      url.startsWith("/api/staff/screenings") ||
+      url.startsWith("/api/staff/screening-programme")
+    )
       return response({
         as_of: new Date().toISOString(),
         screenings: [],
@@ -275,7 +279,7 @@ test.each([
       role === "administrator",
     );
     expect(
-      screen.getByRole("region", { name: "Staff screenings" }),
+      screen.getByRole("region", { name: "Screening management" }),
     ).toBeTruthy();
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
@@ -541,7 +545,7 @@ test("dedicated create page preserves draft and filters through Back, reopening 
         ]);
     },
   });
-  await user.selectOptions(await screen.findByLabelText("City"), "7");
+  await screen.findByLabelText("Screen", { exact: true });
   await user.selectOptions(
     screen.getByLabelText("Screen", { exact: true }),
     "11",
@@ -560,13 +564,17 @@ test("dedicated create page preserves draft and filters through Back, reopening 
   );
   await user.click(back);
   expect(screen.queryByRole("form", { name: "Create screening" })).toBeNull();
-  await user.click(await screen.findByRole("link", { name: "New screening" }));
+  await user.click(
+    await screen.findByRole("link", { name: "Add screening", exact: true }),
+  );
   expect(await screen.findByLabelText("Film", { exact: true })).toHaveProperty(
     "value",
     "3",
   );
   await user.click(screen.getByRole("button", { name: "Discard draft" }));
-  await user.click(await screen.findByRole("link", { name: "New screening" }));
+  await user.click(
+    await screen.findByRole("link", { name: "Add screening", exact: true }),
+  );
   expect(await screen.findByLabelText("Film", { exact: true })).toHaveProperty(
     "value",
     "",
@@ -585,15 +593,20 @@ test("invalid scheduling route does not fetch edit choices", async () => {
   expect(api.calls.some((c) => c.url.endsWith("/edit"))).toBe(false);
 });
 
-test("New screening retains URL filters while the list response is still pending", async () => {
+test("Add screening retains URL context while the programme response is still pending", async () => {
   const pending = deferred();
   install({
     initial: identity(),
     path: "/screenings?cityId=7&dateFrom=2030-01-15",
     extraRead: (url) =>
-      url.startsWith("/api/staff/screenings") ? pending.promise : undefined,
+      url.startsWith("/api/staff/screening-programme")
+        ? pending.promise
+        : undefined,
   });
-  const link = await screen.findByRole("link", { name: "New screening" });
+  const link = await screen.findByRole("link", {
+    name: "Add screening",
+    exact: true,
+  });
   expect(link.getAttribute("href")).toBe(
     "/screenings/new?cityId=7&dateFrom=2030-01-15",
   );
@@ -617,4 +630,118 @@ test("sign-in returns to a dedicated film creation page with its validated sched
       (c) => c.options.method === "POST" && c.url === "/api/films",
     ),
   ).toBe(false);
+});
+
+test("the minute session check preserves the visible film list and active input", async () => {
+  vi.useFakeTimers();
+  const pending = deferred();
+  let checks = 0;
+  const api = install({
+    initial: identity(),
+    path: "/films",
+    current: () => (++checks === 1 ? response(identity()) : pending.promise),
+    extraRead: (url) =>
+      url === "/api/staff/films"
+        ? response([
+            {
+              id: 1,
+              title: "Retained film",
+              runtime_minutes: 90,
+              description: "Fixture",
+              version: 1,
+            },
+          ])
+        : null,
+  });
+  await act(async () => {});
+  const search = screen.getByLabelText("Search films"),
+    list = screen.getByRole("list", { name: "Films list" });
+  search.focus();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(60000);
+  });
+  expect(checks).toBe(2);
+  expect(api.model.getSnapshot().status).toBe("authenticated");
+  expect(screen.getByRole("list", { name: "Films list" })).toBe(list);
+  expect(document.activeElement).toBe(search);
+  expect(screen.queryByText("Checking your session…")).toBe(null);
+  await act(async () => pending.resolve(response(identity())));
+  expect(screen.getByRole("list", { name: "Films list" })).toBe(list);
+  expect(document.activeElement).toBe(search);
+});
+
+test("hard revalidation keeps workspace height, same-session DOM and existing input focus", async () => {
+  install({
+    initial: identity(),
+    path: "/films",
+    extraRead: (url) => (url === "/api/staff/films" ? response([]) : null),
+  });
+  const input = await screen.findByLabelText("Search films");
+  const heading = screen.getByRole("heading", { name: "Films" });
+  expect(document.activeElement).not.toBe(heading);
+  const box = document.querySelector(".workspace").parentElement;
+  vi.spyOn(box, "getBoundingClientRect").mockReturnValue({ height: 2400 });
+  input.focus();
+  await act(async () => window.dispatchEvent(new Event("blur")));
+  expect(box.style.minHeight).toBe("2400px");
+  expect(screen.queryByRole("navigation")).toBe(null);
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(await screen.findByLabelText("Search films")).toBe(input);
+  expect(box.style.minHeight).toBe("");
+  expect(document.activeElement).toBe(input);
+});
+
+test("tab visibility recovery restores the saved viewport if the hidden document was clamped", async () => {
+  install({
+    initial: identity(),
+    path: "/films",
+    extraRead: (url) => (url === "/api/staff/films" ? response([]) : null),
+  });
+  const input = await screen.findByLabelText("Search films");
+  const box = document.querySelector(".workspace").parentElement;
+  vi.spyOn(box, "getBoundingClientRect").mockReturnValue({ height: 3000 });
+  Object.defineProperty(document, "scrollingElement", {
+    configurable: true,
+    value: document.documentElement,
+  });
+  input.focus();
+  document.documentElement.scrollTop = 1600;
+  await act(async () => window.dispatchEvent(new Event("blur")));
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: "hidden",
+  });
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  // Browsers may adjust their background viewport independently of React layout.
+  document.documentElement.scrollTop = 0;
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    value: "visible",
+  });
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(await screen.findByLabelText("Search films")).toBe(input);
+  expect(document.documentElement.scrollTop).toBe(1600);
+  document.documentElement.scrollTop = 0;
+});
+
+test("a changed session discards the previous viewport and focus target", async () => {
+  const api = install({
+    initial: identity(),
+    path: "/films",
+    extraRead: (url) => (url === "/api/staff/films" ? response([]) : null),
+  });
+  const input = await screen.findByLabelText("Search films");
+  Object.defineProperty(document, "scrollingElement", {
+    configurable: true,
+    value: document.documentElement,
+  });
+  input.focus();
+  document.documentElement.scrollTop = 1600;
+  await act(async () => window.dispatchEvent(new Event("blur")));
+  document.documentElement.scrollTop = 0;
+  api.setSession({ ...identity(), csrfToken: "b".repeat(43) });
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(await screen.findByLabelText("Search films")).not.toBe(input);
+  expect(document.documentElement.scrollTop).toBe(0);
 });

@@ -100,6 +100,11 @@ test(
     await c.query(
       "UPDATE screenings SET screening_time='2030-01-15 18:00:00'::timestamp + id * interval '1 minute'",
     );
+    const fixturePoster = "/api/media/posters/" + "a".repeat(64) + ".jpg";
+    await c.query(
+      "UPDATE films SET artwork_url=$1 WHERE id=(SELECT min(id) FROM films)",
+      [fixturePoster],
+    );
     const staffOrigin = "http://127.0.0.1:5174",
       accounts = {};
     for (const [label, role, city] of [
@@ -160,7 +165,55 @@ test(
     const all = await get(path, cookies.admin);
     assert.equal(all.status, 200);
     assert.equal(all.cache, "no-store");
+    const posterRows = all.body.data.screenings.filter(
+      (row) => row.film_artwork_url !== null,
+    );
+    assert.ok(posterRows.length > 0);
+    assert.ok(
+      posterRows.every((row) => row.film_artwork_url === fixturePoster),
+    );
+    assert.ok(
+      all.body.data.screenings.some((row) => row.film_artwork_url === null),
+    );
+    assert.ok(
+      all.body.data.screenings.every(
+        (row) => !("description" in row) && !("poster_source_url" in row),
+      ),
+    );
+
     assert.equal(all.body.data.screenings.length, 8);
+    assert.deepEqual(all.body.data.revenue, {
+      currency: "EUR",
+      total_cents: 0,
+      complete: true,
+    });
+    const programmePath = "/api/staff/screening-programme";
+    assert.equal((await get(programmePath)).status, 401);
+    const programme = await get(programmePath, cookies.admin);
+    assert.equal(programme.status, 200);
+    assert.equal(programme.cache, "no-store");
+    assert.equal(programme.body.data.screenings.length, 8);
+    for (const row of programme.body.data.screenings) {
+      assert.equal(row.status, "runtime_missing");
+      assert.equal(row.ends_at, null);
+    }
+    for (const label of ["oulu", "tampere"]) {
+      const scoped = await get(programmePath, cookies[label]);
+      assert.equal(scoped.body.data.screens.length, 2);
+      assert.equal(scoped.body.data.screenings.length, 4);
+      const city = scoped.body.data.cities[0].id;
+      assert.ok(
+        scoped.body.data.screenings.every((row) => row.city_id === city),
+      );
+      const foreign = programme.body.data.screens.find(
+        (screen) => screen.city_id !== city,
+      );
+      assert.equal(
+        (await get(programmePath + `?screenId=${foreign.id}`, cookies[label]))
+          .status,
+        403,
+      );
+    }
     for (const label of ["oulu", "tampere"]) {
       const result = await get(path, cookies[label]);
       assert.equal(result.status, 200);
@@ -406,6 +459,12 @@ test(
       const staff = (
         await get(path + `&screenId=${show.screen_id}`, cookies.admin)
       ).body.data.screenings.find((x) => x.id === show.id);
+      assert.deepEqual(
+        (await get(path + `&screenId=${show.screen_id}`, cookies.admin)).body
+          .data.revenue,
+        { currency: "EUR", total_cents: 1200, complete: true },
+        "only stored paid tickets count; holds, reservations, company invoices and CEO places do not",
+      );
       const detailResponse = await get(
         `/api/staff/screenings/${show.id}`,
         cookies.admin,
@@ -526,6 +585,127 @@ test(
     ).body.data;
     assert.equal(capped.truncated, true);
     assert.equal(capped.screenings.length, 500);
+    const lastScreening = (
+      await c.query(
+        "SELECT id FROM screenings WHERE screening_time::date='2030-01-16' ORDER BY screening_time DESC,id DESC LIMIT 1",
+      )
+    ).rows[0];
+    const paidBooking = (
+      await c.query(
+        "INSERT INTO bookings(screening_id,status,guest_email) VALUES($1,'paid','money-fixture@example.invalid') RETURNING id",
+        [lastScreening.id],
+      )
+    ).rows[0];
+    const paidSeat = (
+      await c.query(
+        "SELECT id FROM seats WHERE screen_id=$1 AND NOT is_wheelchair AND seat_label=2",
+        [sample.screen_id],
+      )
+    ).rows[0];
+    await c.query(
+      "INSERT INTO tickets(booking_id,seat_id,amount_charged) VALUES($1,$2,98765)",
+      [paidBooking.id, paidSeat.id],
+    );
+    const revenueBeyondCap = (
+      await get("/api/staff/screenings?dateFrom=2030-01-16", cookies.admin)
+    ).body.data;
+    assert.equal(
+      revenueBeyondCap.screenings.some((row) => row.id === lastScreening.id),
+      false,
+    );
+    assert.deepEqual(revenueBeyondCap.revenue, {
+      currency: "EUR",
+      total_cents: 98765,
+      complete: true,
+    });
+    const ownLabel = sample.city_name.toLowerCase(),
+      otherLabel = ownLabel === "oulu" ? "tampere" : "oulu";
+    assert.equal(
+      (
+        await get(
+          "/api/staff/screenings?dateFrom=2030-01-16",
+          cookies[ownLabel],
+        )
+      ).body.data.revenue.total_cents,
+      98765,
+    );
+    assert.equal(
+      (
+        await get(
+          "/api/staff/screenings?dateFrom=2030-01-16",
+          cookies[otherLabel],
+        )
+      ).body.data.revenue.total_cents,
+      0,
+    );
+    const ledgerBefore = (
+      await c.query(
+        "SELECT row_to_json(b) AS value FROM bookings b WHERE id=$1",
+        [paidBooking.id],
+      )
+    ).rows[0].value;
+    await get("/api/staff/screenings?dateFrom=2030-01-16", cookies.admin);
+    assert.deepEqual(
+      (
+        await c.query(
+          "SELECT row_to_json(b) AS value FROM bookings b WHERE id=$1",
+          [paidBooking.id],
+        )
+      ).rows[0].value,
+      ledgerBefore,
+    );
+    await c.query(
+      "INSERT INTO bookings(screening_id,status,guest_email) VALUES($1,'paid','missing-ticket@example.invalid')",
+      [lastScreening.id],
+    );
+    assert.deepEqual(
+      (await get("/api/staff/screenings?dateFrom=2030-01-16", cookies.admin))
+        .body.data.revenue,
+      { currency: "EUR", total_cents: null, complete: false },
+      "legacy paid booking without tickets is unavailable, not understated",
+    );
+    const wholeProgramme = (await get(programmePath, cookies.admin)).body.data;
+    assert.ok(
+      wholeProgramme.screenings.length > 500,
+      "programme date metadata has no hidden 31-day or 500-row cutoff",
+    );
+    assert.ok(
+      wholeProgramme.screenings.every(
+        (row) => !("availability" in row) && !("guest_email" in row),
+      ),
+      "programme metadata contains no occupancy or contact payload",
+    );
+    const archiveFilm = (
+      await c.query(
+        "INSERT INTO films(title,runtime_minutes) VALUES('Archive fixture',60) RETURNING id",
+      )
+    ).rows[0];
+    const past = (
+      await c.query(
+        "INSERT INTO screenings(film_id,screen_id,screening_time) VALUES($1,$2,'2000-01-01 23:30') RETURNING id",
+        [archiveFilm.id, sample.screen_id],
+      )
+    ).rows[0];
+    const beforeArchive = (
+      await c.query(
+        "SELECT row_to_json(s) AS value FROM screenings s WHERE id=$1",
+        [past.id],
+      )
+    ).rows[0].value;
+    const archived = (
+      await get(programmePath + `?screenId=${sample.screen_id}`, cookies.admin)
+    ).body.data.screenings.find((row) => row.id === past.id);
+    assert.equal(archived.status, "archived");
+    assert.deepEqual(
+      (
+        await c.query(
+          "SELECT row_to_json(s) AS value FROM screenings s WHERE id=$1",
+          [past.id],
+        )
+      ).rows[0].value,
+      beforeArchive,
+      "automatic archive never writes history",
+    );
     const historyShow = all.body.data.screenings[0];
     await c.query(
       "INSERT INTO bookings(screening_id,status,guest_email) SELECT $1,'expired','history@example.invalid' FROM generate_series(1,105)",

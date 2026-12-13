@@ -1,5 +1,18 @@
 # Staff screening list — #65 first milestone
 
+## Current programme workspace —13 December2026
+
+The [screen-first programme and automatic archive](STAFF-PROGRAMME.md) replace the
+staff filter-form presentation below. Its new protected metadata read includes
+all scheduled dates; the original bounded occupancy-list API remains available
+for dashboards and existing clients. Earlier list/UI evidence is historical.
+
+The bounded staff list additionally returns `revenue` with `currency: "EUR"`,
+`total_cents` and `complete`. It sums stored non-CEO paid tickets across all
+matching screenings before the display cap and applies the same staff city/screen/
+date scope. Missing legacy paid-ticket records yield `complete: false` and a null
+total. See [the dashboard metric definition](STAFF-DASHBOARD.md).
+
 ## Scope
 
 The staff landing page now lists screenings with permitted city, inclusive

@@ -30,6 +30,56 @@ const cities = [
 const normal = "2030-01-15T18:00",
   fold = "2030-10-27T03:30",
   gap = "2030-03-31T03:30";
+
+test("new screening starts in the chosen screen/day and returns to that programme after saving", async () => {
+  const api = install({
+    contextSearch:
+      "?cityId=7&screenId=11&dateFrom=2030-01-15&dateTo=2030-01-15",
+  });
+  await api.user.click(screen.getByRole("button", { name: "New screening" }));
+  expect(
+    await screen.findByLabelText("Screen", { exact: true }),
+  ).toHaveProperty("value", "11");
+  expect(screen.getByLabelText("Screen", { exact: true })).toHaveProperty(
+    "value",
+    "11",
+  );
+  expect(screen.getByLabelText("Start in Helsinki")).toHaveProperty(
+    "value",
+    normal,
+  );
+  await api.user.selectOptions(
+    screen.getByLabelText("Film", { exact: true }),
+    "3",
+  );
+  await api.user.click(
+    screen.getByRole("button", { name: "Create screening", exact: true }),
+  );
+  expect(
+    (
+      await screen.findByRole("link", { name: "Return to programme" })
+    ).getAttribute("href"),
+  ).toBe(
+    "/screenings?cityId=7&screenId=11&dateFrom=2030-01-15&dateTo=2030-01-15",
+  );
+  expect(
+    api.request.mock.calls.filter(([, options]) => options?.method === "POST"),
+  ).toHaveLength(1);
+});
+
+test("invalid creation context cannot preselect a foreign city/screen pair", async () => {
+  const api = install({
+    contextSearch: "?cityId=8&screenId=11&dateFrom=2030-01-15",
+  });
+  await api.user.click(screen.getByRole("button", { name: "New screening" }));
+  expect(
+    await screen.findByLabelText("Screen", { exact: true }),
+  ).toHaveProperty("value", "");
+  expect(screen.getByLabelText("Start in Helsinki")).toHaveProperty(
+    "value",
+    "",
+  );
+});
 const times = (localStart) => ({
   localStart,
   options:
@@ -79,6 +129,7 @@ function install({
   override = () => undefined,
   editing = false,
   history = false,
+  contextSearch = "",
 } = {}) {
   const session = identity(role),
     snapshot = { status: "authenticated", session };
@@ -122,7 +173,11 @@ function install({
   const view = () => (
     <SessionContext.Provider value={model}>
       <MemoryRouter>
-        <ScreeningForm onSaved={onCreated} screeningId={editing ? 41 : null} />
+        <ScreeningForm
+          onSaved={onCreated}
+          screeningId={editing ? 41 : null}
+          contextSearch={contextSearch}
+        />
       </MemoryRouter>
     </SessionContext.Provider>
   );
@@ -135,8 +190,7 @@ function install({
 }
 async function fill(user, localStart = normal) {
   await user.click(screen.getByRole("button", { name: "New screening" }));
-  await screen.findByLabelText("City");
-  await user.selectOptions(screen.getByLabelText("City"), "7");
+  await screen.findByLabelText("Screen", { exact: true });
   await user.selectOptions(
     screen.getByLabelText("Screen", { exact: true }),
     "11",
@@ -223,7 +277,7 @@ test("nonexistent spring time is blocked without submitting or clearing input", 
   ).toHaveLength(0);
   expect(screen.getByLabelText("Start in Helsinki").value).toBe(gap);
 });
-test("overlap errors preserve input and city changes reset the screen selection", async () => {
+test("overlap errors preserve input and another named screen can be selected", async () => {
   const { user } = install({
     override: (path) => {
       if (path === "/staff/screenings")
@@ -239,11 +293,11 @@ test("overlap errors preserve input and city changes reset the screen selection"
   );
   expect(screen.getByLabelText("Start in Helsinki").value).toBe(normal);
   expect(screen.getByLabelText("Film", { exact: true }).value).toBe("3");
-  await user.selectOptions(screen.getByLabelText("City"), "8");
-  expect(screen.getByLabelText("Screen", { exact: true }).value).toBe("");
-  expect(
-    screen.queryByRole("option", { name: "Screen 11 · 100 seats" }),
-  ).toBeNull();
+  await user.selectOptions(
+    screen.getByLabelText("Screen", { exact: true }),
+    "12",
+  );
+  expect(screen.getByLabelText("Screen", { exact: true }).value).toBe("12");
 });
 test("unconfirmed response never shows a fabricated success", async () => {
   const { user, onCreated } = install({
@@ -266,7 +320,7 @@ test("an old repeated-hour response cannot replace a newer ordinary time", async
       path.includes(encodeURIComponent(fold)) ? old.promise : undefined,
   });
   await user.click(screen.getByRole("button", { name: "New screening" }));
-  await screen.findByLabelText("City");
+  await screen.findByLabelText("Screen", { exact: true });
   fireEvent.change(screen.getByLabelText("Start in Helsinki"), {
     target: { value: fold },
   });
@@ -303,7 +357,7 @@ test("same-account session recheck remount preserves the unsaved screening draft
   await user.selectOptions(await screen.findByLabelText("Time zone"), "first");
   remount();
   await screen.findByRole("option", { name: "Film · 60 min" });
-  expect(screen.getByLabelText("City").value).toBe("7");
+  expect(screen.getByLabelText("Screen", { exact: true }).value).toBe("11");
   expect(screen.getByLabelText("Screen", { exact: true }).value).toBe("11");
   expect(screen.getByLabelText("Film", { exact: true }).value).toBe("3");
   expect(screen.getByLabelText("Start in Helsinki").value).toBe(fold);
@@ -320,7 +374,7 @@ async function openEdit(user) {
 test("editing preloads retained identities and sends explicit revision and autumn occurrence", async () => {
   const { user, request, onCreated } = install({ editing: true });
   await openEdit(user);
-  expect(screen.getByLabelText("City").value).toBe("7");
+  expect(screen.getByLabelText("Screen", { exact: true }).value).toBe("11");
   fireEvent.change(screen.getByLabelText("Start in Helsinki"), {
     target: { value: fold },
   });
@@ -338,7 +392,7 @@ test("editing preloads retained identities and sends explicit revision and autum
 test("customer history fixes city and screen while expired history allows film/time input", async () => {
   const { user } = install({ editing: true, history: true });
   await openEdit(user);
-  expect(screen.getByLabelText("City").disabled).toBe(true);
+  expect(screen.getByLabelText("Screen", { exact: true }).disabled).toBe(true);
   expect(screen.getByLabelText("Screen", { exact: true }).disabled).toBe(true);
   expect(screen.getByLabelText("Film", { exact: true }).disabled).toBe(false);
   expect(screen.getByLabelText("Start in Helsinki").disabled).toBe(false);
@@ -448,7 +502,7 @@ test("unconfirmed saves stay blocked across navigation-style remount until expli
   await user.click(screen.getByRole("button", { name: "Create screening" }));
   await screen.findByText(/The save result is unconfirmed/);
   remount();
-  await screen.findByLabelText("City");
+  await screen.findByLabelText("Screen", { exact: true });
   expect(
     screen.getByRole("button", { name: "Create screening" }).disabled,
   ).toBe(true);

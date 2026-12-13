@@ -39,16 +39,18 @@ function screeningPath(value) {
     if (
       ["cityId", "screenId"].includes(key)
         ? !validId(item)
-        : ["dateFrom", "dateTo"].includes(key)
-          ? !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(item)
-          : true
+        : key === "view"
+          ? item !== "archive"
+          : ["dateFrom", "dateTo"].includes(key)
+            ? !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(item)
+            : true
     )
       return null;
   }
   return url.pathname + url.search;
 }
 export function safeReturnPath(value) {
-  if (value === "/prices") return value;
+  if (value === "/prices" || value === "/dashboard") return value;
   const screening = screeningPath(value);
   if (screening) return screening;
   const url = internalUrl(value);

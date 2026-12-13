@@ -6,6 +6,7 @@ import {
 } from "../../utils/databaseId.js";
 import { requireStaffPermission } from "../staff/staffAccess.js";
 import { StaffAuthError } from "../staff/staffAuthError.js";
+import { screeningPhase } from "./screeningProgramme.js";
 
 export function helsinkiDate(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -60,6 +61,34 @@ export function parseStaffScreeningFilters(query, today = helsinkiDate()) {
 }
 export function createStaffScreeningsService(repository, cinemas, seats) {
   return {
+    async programme(query, actor) {
+      requireStaffPermission(actor, "screenings:read");
+      if (
+        Object.keys(query).some((key) => !["cityId", "screenId"].includes(key))
+      )
+        throw bad("Only cityId and screenId may filter a programme.");
+      const { cityId, screenId } = parseStaffScreeningFilters(query);
+      if (cityId !== undefined)
+        requireStaffPermission(actor, "screenings:read", { cityId });
+      if (screenId !== undefined) {
+        const screen = await cinemas.findScreen(screenId);
+        if (!screen)
+          throw new StaffAuthError(
+            404,
+            "SCREEN_NOT_FOUND",
+            "Screen was not found.",
+          );
+        requireStaffPermission(actor, "screenings:read", {
+          cityId: screen.city_id,
+        });
+        if (cityId !== undefined && cityId !== screen.city_id)
+          throw bad("Screen must belong to the selected city.");
+      }
+      return repository.programme(
+        { cityId: actor.role === "cashier" ? actor.cityId : cityId, screenId },
+        actor.role === "cashier" ? actor.cityId : null,
+      );
+    },
     async detail(rawId, actor) {
       requireStaffPermission(actor, "screenings:read");
       let id;
@@ -79,6 +108,19 @@ export function createStaffScreeningsService(repository, cinemas, seats) {
           "SCREENING_NOT_FOUND",
           "Screening was not found or is not available to your account.",
         );
+      const start = Date.parse(snapshot.screening_time);
+      const runtime = snapshot.runtime_minutes;
+      const timing = {
+        screening_time: new Date(start).toISOString(),
+        ends_at:
+          runtime > 0 && runtime <= 1000
+            ? new Date(start + runtime * 60000).toISOString()
+            : null,
+        occupied_until:
+          runtime > 0 && runtime <= 1000
+            ? new Date(start + (runtime + 30) * 60000).toISOString()
+            : null,
+      };
       return {
         screening: {
           id: snapshot.screening_id,
@@ -87,7 +129,9 @@ export function createStaffScreeningsService(repository, cinemas, seats) {
           city_name: snapshot.city_name,
           film_id: snapshot.film_id,
           film_title: snapshot.film_title,
-          screening_time: new Date(snapshot.screening_time).toISOString(),
+          ...timing,
+          status: screeningPhase(timing, snapshot.as_of),
+          screen_name: `${snapshot.city_name.toLocaleUpperCase("fi-FI")} ${snapshot.screen_ordinal}`,
         },
         availability: summarizeAvailability(snapshot),
         places: snapshot.seats.map((place) => ({

@@ -174,8 +174,8 @@ test("wrong identities, state names, duplicate positions and mismatched counts a
     expect(() => validateScreeningDetail(d, 1)).toThrow();
   }
 });
-test("refresh reads changed server states and never sends a write", async () => {
-  const user = userEvent.setup();
+test("automatic updates read changed server states and never send a write", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   let count = 0;
   const api = await install(() => {
     const data = occupancyData();
@@ -187,19 +187,23 @@ test("refresh reads changed server states and never sends a write", async () => 
     return response(data);
   });
   await screen.findByRole("gridcell", { name: "Row 1, seat 2, active hold" });
-  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
+  await act(async () => vi.advanceTimersByTimeAsync(30000));
   await screen.findByRole("gridcell", { name: "Row 1, seat 2, available" });
   expect(api.calls.every((call) => call.options.method === "GET")).toBe(true);
 });
-test("periodic refresh pauses while a map cell is being inspected", async () => {
+test("periodic updates preserve the inspected map cell and its focus", async () => {
   vi.useFakeTimers();
   let api;
   await act(async () => {
     api = await install();
   });
-  screen.getAllByRole("gridcell")[0].focus();
+  const cell = screen.getAllByRole("gridcell")[0];
+  cell.focus();
   await act(async () => vi.advanceTimersByTimeAsync(30000));
-  expect(api.calls.length).toBe(1);
+  expect(api.calls.length).toBe(2);
+  expect(screen.getAllByRole("gridcell")[0]).toBe(cell);
+  expect(document.activeElement).toBe(cell);
 });
 
 test("screening refresh preserves focus while booking controls are inspected", async () => {
@@ -208,10 +212,10 @@ test("screening refresh preserves focus while booking controls are inspected", a
   await act(async () => {
     api = await install(undefined, "/screenings/1/bookings");
   });
-  const control = screen.getByRole("button", { name: "Refresh bookings" });
+  const control = screen.getByRole("link", { name: "Bookings", exact: true });
   control.focus();
   await act(async () => vi.advanceTimersByTimeAsync(30000));
-  expect(api.calls.length).toBe(2);
+  expect(api.calls.length).toBe(4);
   expect(document.activeElement).toBe(control);
 });
 

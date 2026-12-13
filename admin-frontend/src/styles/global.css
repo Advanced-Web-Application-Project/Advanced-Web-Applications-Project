@@ -353,59 +353,6 @@ label {
 .list-toolbar p {
   margin: 0;
 }
-.screening-filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  padding: 1.5rem;
-}
-/* Customer selection fields with matched native date-control dimensions. */
-.screening-filters select,
-.screening-filters input[type="date"] {
-  -webkit-appearance: none;
-  appearance: none;
-  color-scheme: dark;
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: 3rem;
-  min-height: 3rem;
-  /* Native controls center their text; vertical padding squeezes its line box. */
-  padding-block: 0;
-  line-height: normal;
-  font-size: var(--font-body);
-}
-.screening-filters input[type="date"] {
-  display: inline-flex;
-  align-items: center;
-  padding-inline: 0.875rem;
-  border: 1px solid #7b6142;
-  border-radius: 4px;
-  background: #1c1819;
-}
-.screening-filters input[type="date"]::-webkit-date-and-time-value {
-  display: inline-flex;
-  align-items: center;
-  height: 100%;
-  min-height: 0;
-  text-align: left;
-}
-.screening-filters input[type="date"]::-webkit-datetime-edit {
-  display: inline-flex;
-  align-items: center;
-  padding: 0;
-}
-.screening-filters input[type="date"]::-webkit-calendar-picker-indicator {
-  opacity: 0.85;
-  cursor: pointer;
-}
-.screening-filters label {
-  margin-top: 0;
-}
-.screening-filters > .hint {
-  margin: 0;
-  align-self: center;
-}
 .screening-cards {
   list-style: none;
   padding: 0;
@@ -414,12 +361,12 @@ label {
 }
 .screening-card {
   padding: 1.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: clamp(5rem, 12vw, 8rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
 }
-.screening-card h2 {
+.screening-card h3 {
   margin: 0 0 0.6rem;
   overflow-wrap: anywhere;
 }
@@ -438,23 +385,6 @@ label {
 .screening-card dd {
   margin: 0.3rem 0 0;
   font-size: 1.1rem;
-}
-.screening-card > .error {
-  flex-basis: 100%;
-}
-@media (max-width: 720px) {
-  .screening-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .screening-card {
-    display: block;
-  }
-  .screening-card dl {
-    margin-top: 1rem;
-  }
-  .screening-filters .hint {
-    font-size: 0.8rem;
-  }
 }
 
 .occupancy-link {
@@ -887,4 +817,289 @@ label {
 .screening-view-nav [aria-current="page"] {
   border-color: var(--gold);
   background: #32191e;
+}
+
+.session-check-notice {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 20;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface, #181616);
+  color: var(--text, #fff);
+}
+
+.dashboard-toolbar,
+.dashboard-section-heading,
+.dashboard-screening {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.dashboard-actions .button-link {
+  min-height: 44px;
+}
+.dashboard-section-heading {
+  margin-top: 2rem;
+  align-items: center;
+}
+.dashboard-section-heading h2 {
+  margin-bottom: 0.4rem;
+}
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 2rem;
+}
+.dashboard-stats dt {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.dashboard-stats dd {
+  margin: 0.4rem 0 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  color: var(--gold);
+  font-weight: 800;
+}
+.dashboard-stats .dashboard-revenue {
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+.dashboard-stats .dashboard-revenue-note {
+  font-size: var(--font-small);
+  color: var(--muted);
+  font-weight: 400;
+}
+.dashboard-programme {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.dashboard-screening h3 {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+.dashboard-screening > div {
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .dashboard-stats {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-toolbar > .secondary {
+    width: 100%;
+  }
+}
+
+/* Screen -> date -> chronological programme, using RIO's existing controls. */
+.programme-toolbar,
+.programme-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-block: 1.5rem;
+}
+.programme-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+}
+.programme-tabs a {
+  padding: 0.7rem 1.15rem;
+  text-decoration: none;
+  border-radius: 0.35rem;
+}
+.programme-tabs a[aria-current="page"] {
+  background: var(--gold);
+  color: #171310;
+  font-weight: 700;
+}
+.screen-picker {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.screen-picker > li {
+  min-width: 0;
+}
+.screen-choice {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.5rem;
+  text-decoration: none;
+}
+.screen-choice h3 {
+  margin: 0.25rem 0 0.75rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+.screen-choice p {
+  margin-block: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.screen-choice-count {
+  font-weight: 700;
+}
+.screen-choice-action {
+  margin-top: auto;
+  padding-top: 1.25rem;
+  font-weight: 700;
+}
+.screen-choice:hover,
+.programme-day-choice:hover {
+  border-color: var(--gold);
+  background: #211b19;
+}
+.programme-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 1.5rem;
+}
+.programme-heading h2 {
+  margin: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+.day-picker {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.programme-day-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  height: 100%;
+  text-decoration: none;
+}
+.programme-day-choice time {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.programme-timeline {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.programme-slot {
+  display: grid;
+  grid-template-columns: 9rem 5.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+.programme-slot-time {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.programme-slot-time > time {
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  font-weight: 700;
+}
+.programme-state {
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 2rem;
+}
+.programme-state-showing,
+.programme-state-turnaround {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.programme-state-runtime_missing {
+  color: #ffd1d6;
+  border-color: #b94a58;
+}
+.programme-slot .programme-slot-poster {
+  width: 100%;
+  max-width: 5.5rem;
+}
+.programme-slot-content {
+  min-width: 0;
+}
+.programme-slot-content h3 {
+  margin: 0.1rem 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+.programme-slot-content .form-actions {
+  margin-top: 1rem;
+}
+.programme-empty {
+  padding: 1.5rem;
+  margin-block: 1rem;
+}
+.programme-add {
+  margin-top: 0.5rem;
+}
+.screening-film-preview {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  padding: 1rem;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.screening-film-preview .film-poster {
+  width: 100%;
+  max-width: 5rem;
+}
+.screening-film-preview h3 {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .screen-picker {
+    grid-template-columns: 1fr;
+  }
+  .programme-toolbar {
+    align-items: stretch;
+  }
+  .programme-toolbar > .form-actions {
+    width: 100%;
+  }
+  .programme-toolbar > .form-actions > * {
+    flex: 1;
+    text-align: center;
+  }
+  .programme-slot {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: 0.8rem;
+    padding: 1rem;
+  }
+  .programme-slot-time {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .programme-slot-content .form-actions > * {
+    flex: 1;
+    text-align: center;
+  }
 }

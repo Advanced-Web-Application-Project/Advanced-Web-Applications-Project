@@ -1,0 +1,131 @@
+{
+  "checks": [
+    {
+      "name": "Administrator sees \u20ac30.01 stored paid ticket revenue for today; unpaid and future-screening tickets excluded",
+      "passed": true
+    },
+    {
+      "name": "Desktop revenue card has no document overflow",
+      "passed": true,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "name": "390px revenue card has no document overflow",
+      "passed": true,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "name": "Revenue updates from actual database values on a quiet poll without focus loss or Refresh button",
+      "passed": true
+    },
+    {
+      "name": "Oulu cashier sees only its own \u20ac12.00",
+      "passed": true
+    },
+    {
+      "name": "Tampere cashier sees only its own \u20ac24.00",
+      "passed": true
+    },
+    {
+      "name": "Verified absence of paid tickets displays \u20ac0.00 without counting unpaid reservations",
+      "passed": true
+    },
+    {
+      "name": "Missing legacy paid ticket records display Unavailable, never a misleading zero",
+      "passed": true
+    },
+    {
+      "name": "Revenue reads preserve booking/ticket records and cause no browser errors",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "method": "Production React -> real Express -> disposable PostgreSQL",
+  "boundaries": [
+    "Paid statuses seeded synthetically, not real provider transactions",
+    "No screenshots/video",
+    "No retained/shared database or deployment changes"
+  ],
+  "date": "2026-12-13",
+  "base": "22a71ad9311b2ee93743488db2493653535be6bd",
+  "automated": {
+    "staffUnitTransport": 64,
+    "staffComponents": 140,
+    "focusedBackend": 27,
+    "backendSkipped": 0,
+    "lint": "passed",
+    "formatCheck": "passed",
+    "productionBuild": "passed"
+  },
+  "metric": "Stored cents from non-CEO paid booking tickets for the displayed Helsinki screening day and staff scope; full result before the 500-row cap",
+  "commands": {
+    "staff": [
+      "npm test",
+      "npm run lint",
+      "npm run format:check",
+      "npm run build"
+    ],
+    "backend": [
+      "node --test tests/screeningProgramme.test.js tests/staffScreenings.test.js tests/screeningScheduling.test.js tests/screeningScheduling.postgres.test.js"
+    ],
+    "backendFixture": "Both test URL variables target disposable local PostgreSQL"
+  },
+  "sourceSha256": {
+    "admin-frontend/src/features/bookings/components/StaffBookings.jsx": "38580d97441f73cb27b1a79cdda4d33a75afd3f927ea3892388294ebcc636c3c",
+    "admin-frontend/src/features/bookings/components/StaffReservation.jsx": "da7a9b3de351448a143fc68bd5db59df26d066c3de5bebd84be3321e3496cfeb",
+    "admin-frontend/src/features/bookings/services/staffReservation.js": "dbdca0d2ca8a3c1534b3d443ad0617fca7a5e0e6a54b2faaf132203ac9b48167",
+    "admin-frontend/src/features/dashboard/components/StaffDashboard.jsx": "0a467cdf8a77e1d306439dcaeb9190b54f3e72fd9f71ba23912415d8092d7b8f",
+    "admin-frontend/src/features/dashboard/services/dashboard.js": "86fc7d4dc459851b02800ad2a4d7d5abc5b051f111e3df6856663458995ea11e",
+    "admin-frontend/src/features/films/components/FilmList.jsx": "4f246cbdd64d10ddbf82e688259d245bb440dfe32b5e427817b1f96456bad34d",
+    "admin-frontend/src/features/prices/components/AdminPricesView.jsx": "562612d38a468586996ffa80ed50003966943ddad43d3bc0b2105d5d332a0456",
+    "admin-frontend/src/features/screenings/components/OccupancyMap.jsx": "a3d29fd5f38874750cc41f1f237730b22abea8c6b9504f014ea58f0baf7ed344",
+    "admin-frontend/src/features/screenings/components/ScreeningCard.jsx": "4d756bfa46838011e2e6895e74c6ea0749b1d4d1b16994da1e9b7dbb7a34435e",
+    "admin-frontend/src/features/screenings/components/ScreeningForm.jsx": "b6f551bf594038cf154aa50c6dc8ced7d077a718352d8d5e5966fa3c55db4c5d",
+    "admin-frontend/src/features/screenings/components/StaffScreeningDetail.jsx": "47682e234afd80a42c2e7a5ffea423bea02859a93e44a296a3ac538697fb34a9",
+    "admin-frontend/src/features/screenings/components/StaffScreeningList.jsx": "bc5f3a12defbc164cbb0e794e5ce375d938c5442badae025d18f11e1beafb68d",
+    "admin-frontend/src/features/screenings/services/screeningList.js": "18cc56b8ff69ae091080ef59c516857cde41c43efb181f470a209ef65a2b6a60",
+    "admin-frontend/src/features/screenings/services/screeningProgramme.js": "51dede0d36507351527497d003772bc02e3b8fef5d275c28354242cbfba1933a",
+    "admin-frontend/src/features/session/components/SessionProvider.jsx": "1d4c7242c43e7712ae286fcea52d85e29e946d35c24996609f18c7b3b6027a9b",
+    "admin-frontend/src/features/session/components/SignInForm.jsx": "982597970104268be7719eb0902367a7caa941778247a09e570d2202eff32f67",
+    "admin-frontend/src/features/session/hooks/useStaffRead.js": "2612b34ab0cabbd5a87ca09889b8a137b89daf54c9d9532e93b344587b15b5c0",
+    "admin-frontend/src/features/session/services/sessionModel.js": "ee4e416c6bd555b2a1b1ece12679c7a9a3f5b22501adb4deffa128786355c958",
+    "admin-frontend/src/layouts/StaffLayout.jsx": "52f5733725b497563d6b2a35f1a0c5ea420a95ba140a125e5fa5c38b3fd5cb16",
+    "admin-frontend/src/pages/DashboardPage.jsx": "e91c21483074d4a7a7feab25c8cb4a15c33319a96a34e2c60a7111aa36905d66",
+    "admin-frontend/src/pages/FilmEditorPage.jsx": "00ce06c3a36dfe950f77ca748c043ae7fa7cebe8bf0b1461d58bfb74d3c48483",
+    "admin-frontend/src/pages/FilmsPage.jsx": "53a64f1d580264cb6b2010df59056133ba0df9c437d476bc82e78f78487b88b5",
+    "admin-frontend/src/pages/NotFoundPage.jsx": "c39b953a3cd20265dbfba5c9585eee38625cede563e1ab8c44bd42aec293e7e8",
+    "admin-frontend/src/pages/PricesPage.jsx": "2af24282b24807a599f656e66d67e68a7e984ec430b06ef1d1b22c8cabd8cbb3",
+    "admin-frontend/src/pages/ScreeningDetailPage.jsx": "7067ed6587eb6cf64540e6b38a8930101bea3233908212af233a1609360dfde8",
+    "admin-frontend/src/pages/ScreeningEditorPage.jsx": "9e990fa573f6bd664d30ddcea0ad203c175dabde72ace65ae143e26bf11d266d",
+    "admin-frontend/src/pages/ScreeningsPage.jsx": "29f9ad3bd7afa3bdafaca3c8a9ad179aee21a458447d7fdb992b388ff1554cfe",
+    "admin-frontend/src/pages/StaffReservationPage.jsx": "9f65fba9213d98dc5cfcdf5df60e486944c5aadacc0a173d1d97c8b237bb7cf3",
+    "admin-frontend/src/routes/StaffRoutes.jsx": "63c19ea35d52c8e7cf3ec208889b9a6007719d3bc42cfb398283f502965c1e89",
+    "admin-frontend/src/routes/returnPath.js": "23c1b9004c110536134bc447740bfe7fcf6aa33f74075634791468f1dbaa106e",
+    "admin-frontend/src/shared/components/StatusPanel.jsx": "002a29cf1317a08eba2c3b4e34532c8d5ed818c16680648df550897d81a2fb52",
+    "admin-frontend/src/styles/global.css": "a513856f75a4faacae8bdd188d47f5e04a09c52a16f7c1cb85d65242959eb522",
+    "admin-frontend/tests/dashboardUi.test.jsx": "4e3931184d868a9b87c7bd98699fc71830aebfd879d5015390d1c41a094b0e13",
+    "admin-frontend/tests/filmPages.test.jsx": "2124e734010b5c73083d11bb783c5caab62c2a791c6e98d333d5fbf2ab6a4bb1",
+    "admin-frontend/tests/reservationUi.test.jsx": "4b243f6e6eb8970b25ed024b8e12a18628cb2741bc48b41ac5699178ce012326",
+    "admin-frontend/tests/screeningCreation.test.jsx": "f39b19e49be768abc3c0755ef8bbe9732a85c89d4b5fe2e4d2061dfef3188c4d",
+    "admin-frontend/tests/screeningDetail.test.jsx": "afd9b26522ba404baca774e8f898d74d24126c03e2dfc04563c1662ef59a4b66",
+    "admin-frontend/tests/screeningList.test.jsx": "673979899d7277c3fcc6ee8de7fed0d2bba9f146d240da6424e29ffb5033cb10",
+    "admin-frontend/tests/screeningProgramme.test.js": "80012faa3211c532a1bab0dab8d55f5b3f701f634d05a0b8026e3d85fc71aacd",
+    "admin-frontend/tests/session.test.js": "f1ce47ba380ab49d26a4908f7de2226b1042f0193b54e17d4bc2897f18035f45",
+    "admin-frontend/tests/sessionUi.test.jsx": "80eababb250964d870f06807cef7b1933a39cc35fb1f1e82195b66d50a6e0650",
+    "backend/src/features/screenings/screeningProgramme.js": "f7e763936896f5f188f0dc10c04497b0c671d487b6244394dd0a8d1f3fd8a8b4",
+    "backend/src/features/screenings/screeningsRoutes.js": "14025bfd99a13911285b6da43b994d653aee03f6625855e0663cf9911877d593",
+    "backend/src/features/screenings/staffScreeningsController.js": "0c5e07b99d5d50681d8ab4a7d1b3c6283779baec7a3f3b41329142a4b4b2f0c5",
+    "backend/src/features/screenings/staffScreeningsRepository.js": "eed2ea2880a8ca2abf3373c3494cb19b9d2dc483ae21e5524ddf6e83ca18247d",
+    "backend/src/features/screenings/staffScreeningsService.js": "86a4acda2065cd6ffd79bf6859bed540789eb2430cd005681dfae5b7efd64fa4",
+    "backend/src/features/seats/seatsRepository.js": "7f32c147743c590a9ad7cb4e73c3bfff93f4329a02f77b1fe8a165721a2f6f12",
+    "backend/tests/screeningProgramme.test.js": "47d6ebd2e44f1e60b1b82176c0e241e7055b31da1d09ccbc2dc52e6247b39307",
+    "backend/tests/staffScreenings.test.js": "e96704bd3806f99666cb3fea40d8d27dc5eec1d6039040492074028b2e53c107"
+  },
+  "limitations": [
+    "Not sale-day receipts, profit, bank settlement or net-of-tax revenue",
+    "Paid states are synthetic fixtures, not external provider transactions",
+    "Missing or invalid historical paid ticket data is Unavailable"
+  ]
+}

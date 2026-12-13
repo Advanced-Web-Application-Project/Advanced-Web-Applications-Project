@@ -14,11 +14,9 @@ export default function SignInForm() {
   const working = useRef(false);
   const emailField = useRef(null),
     passwordField = useRef(null),
-    mounted = useRef(true),
-    heading = useRef(null);
+    mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    heading.current?.focus();
     return () => {
       mounted.current = false;
     };
@@ -93,9 +91,7 @@ export default function SignInForm() {
         <p className="eyebrow">
           <Icon name="lock" /> Staff workspace
         </p>
-        <h1 id="sign-in-title" ref={heading} tabIndex={-1}>
-          Sign in to RIO
-        </h1>
+        <h1 id="sign-in-title">Sign in to RIO</h1>
         <p className="intro">Use your staff account to continue.</p>
         {notice && (
           <p className="notice" role="status">

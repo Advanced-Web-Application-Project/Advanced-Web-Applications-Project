@@ -50,7 +50,7 @@ export function validateReservationQuote(q, context, body) {
     q.totalCents !== q.tickets.reduce((n, t) => n + t.amountCharged, 0)
   )
     throw new ApiError(
-      "The reservation quote could not be verified. Refresh availability and review again.",
+      "The reservation quote could not be verified. Check latest availability and review again.",
       0,
       "INVALID_QUOTE_RESPONSE",
     );
@@ -111,7 +111,7 @@ export function reservationError(error) {
   if (error.code === "QUOTE_CHANGED")
     return "Prices or screening details changed. Review a new quote before confirming.";
   if (["INVALID_SELECTION", "ALLOCATION_CONFLICT"].includes(error.code))
-    return "Availability changed or this selection creates an isolated seat. Refresh availability and adjust your places.";
+    return "Availability changed or this selection creates an isolated seat. Check latest availability and adjust your places.";
   if (error.code === "RESERVATION_NOT_ACTIVE")
     return "This request refers to a reservation that is no longer active. It has not been recreated or extended. Check bookings before continuing.";
   if (error.status === 404)

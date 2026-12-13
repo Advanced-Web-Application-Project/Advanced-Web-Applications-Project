@@ -1,0 +1,165 @@
+{
+  "verifiedOn": "2026-12-13",
+  "sourceBase": "22a71ad9311b2ee93743488db2493653535be6bd",
+  "scope": "Staff quiet session checks, stable scroll/focus and operational dashboard",
+  "automated": {
+    "unitTransport": 60,
+    "components": 125,
+    "failed": 0,
+    "skipped": 0,
+    "lint": true,
+    "formatCheck": true,
+    "build": true,
+    "environment": "Byte-identical staff source/tests, Node22.14.0, unchanged-lock clean offline dependency installation"
+  },
+  "browser": {
+    "checks": [
+      {
+        "name": "Anonymous dashboard never fetches the protected programme",
+        "passed": true
+      },
+      {
+        "name": "Administrator dashboard shows four real server-scoped screenings and management links",
+        "passed": true
+      },
+      {
+        "name": "Desktop dashboard has no document overflow",
+        "passed": true,
+        "client": 1280,
+        "scroll": 1280
+      },
+      {
+        "name": "390px dashboard has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Keyboard dashboard link opens actual screening details with retained date/screen context",
+        "passed": true
+      },
+      {
+        "name": "Real minute session check preserves film-list DOM, scroll and reads",
+        "passed": true,
+        "scrollBefore": 1600,
+        "scrollAfter": 1600
+      },
+      {
+        "name": "Hard suspension hides protected content without collapsing the page",
+        "passed": true,
+        "scrollBefore": 4089,
+        "scrollHidden": 4089
+      },
+      {
+        "name": "Same-session focus recovery preserves film-list DOM, scroll and original control",
+        "passed": true
+      },
+      {
+        "name": "Full visibility lifecycle restores1600px after an injected hidden-viewport reset without focusing the offscreen navigation link",
+        "passed": true
+      },
+      {
+        "name": "Reservation session recovery retains contact, requests fresh review and never refocuses a static heading or repeats a quote",
+        "passed": true
+      },
+      {
+        "name": "Passive page entry never focuses a static heading",
+        "passed": true
+      },
+      {
+        "name": "A real gateway read failure withholds counts and keyboard retry recovers",
+        "passed": true
+      },
+      {
+        "name": "Oulu cashier overview includes only two own-city screenings and no administrator actions",
+        "passed": true
+      },
+      {
+        "name": "390px cashier dashboard has no document overflow",
+        "passed": true,
+        "client": 390,
+        "scroll": 390
+      },
+      {
+        "name": "Actual server session expiry clears the quiet dashboard without replaying writes",
+        "passed": true
+      },
+      {
+        "name": "Dashboard, quote and refresh workflows preserve booking/ticket rows and perform no allocation or management writes",
+        "passed": true
+      },
+      {
+        "name": "No browser page errors",
+        "passed": true
+      }
+    ],
+    "errors": [],
+    "screenshotsOrVideo": false,
+    "source": "Production staff build -> real Express -> disposable PostgreSQL18",
+    "boundaries": [
+      "Local only",
+      "No provider payments or mail",
+      "Synthetic fixture paid rows only",
+      "No retained or shared data changes"
+    ]
+  },
+  "harnessNotes": [
+    "Direct reservation selection requires explicit Reserve places before map entry.",
+    "Initial reads were allowed to settle; a hard recheck deliberately refreshes availability and requires explicit quote review. No automatic quote/allocation retry was introduced.",
+    "The initial height-only fix failed the new viewport-clamping regression; explicit restoration now passes.",
+    "Full tab visibility events and a hidden viewport reset were injected in the isolated browser because automated Chromium did not expose native tab backgrounding."
+  ],
+  "limitations": [
+    "No backend/schema/dependency/release configuration changes",
+    "Operational programme counts only; no financial analytics",
+    "No new deployed/provider/email verification",
+    "No screenshots or recordings",
+    "Private ignored context and protected sibling worktree preserved",
+    "User\u2019s own browser confirmation remains unreported; native Chromium focus/tab cycles and controlled full visibility/clamping are separately recorded."
+  ],
+  "nativeTabs": {
+    "checks": [
+      {
+        "name": "Real Chromium tab switch retains offscreen navigation",
+        "passed": true,
+        "before": 1600,
+        "hidden": 1600,
+        "after": 1600
+      },
+      {
+        "name": "Real Chromium tab switch retains offscreen search input",
+        "passed": true,
+        "before": 3200,
+        "hidden": 3200,
+        "after": 3200
+      }
+    ],
+    "events": [
+      {
+        "event": "blur",
+        "visibility": "visible",
+        "scroll": 1600
+      },
+      {
+        "event": "focus",
+        "visibility": "visible",
+        "scroll": 1600
+      },
+      {
+        "event": "blur",
+        "visibility": "visible",
+        "scroll": 3200
+      },
+      {
+        "event": "focus",
+        "visibility": "visible",
+        "scroll": 3200
+      }
+    ],
+    "focusEmulation": false,
+    "mode": "Native Chromium tab activation; visibility remained visible in this automation environment",
+    "screenshotsOrVideo": false
+  },
+  "snapshotNote": "Historical acceptance snapshot before final staff navigation/Refresh cleanup; see staff-ui-cleanup.json for current source verification.",
+  "supersededBy": "staff-ui-cleanup.json"
+}
