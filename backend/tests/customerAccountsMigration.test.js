@@ -122,6 +122,7 @@ test(
         "0026_staff_account_audit.sql",
         "0027_programme_lifecycle.sql",
         "0028_movie_showcase.sql",
+        "0029_tmdb_import_runs.sql",
       ],
     });
     const after = await snapshot();
@@ -181,7 +182,7 @@ test(
       1357,
     );
     assert.deepEqual(await migrateDatabase(target), {
-      previouslyApplied: 27,
+      previouslyApplied: 28,
       applied: [],
     });
   },

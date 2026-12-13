@@ -201,11 +201,12 @@ export function createTmdbClient({
         query: { query, language, include_adult: "false" },
       });
     },
-    fetchConfiguration() {
-      return requestJson("/configuration");
+    fetchConfiguration(options = {}) {
+      return requestJson("/configuration", options);
     },
-    fetchMovieDetails(tmdbId) {
+    fetchMovieDetails(tmdbId, options = {}) {
       return requestJson(`/movie/${tmdbId}`, {
+        ...options,
         query: { language },
         tmdbId,
       });

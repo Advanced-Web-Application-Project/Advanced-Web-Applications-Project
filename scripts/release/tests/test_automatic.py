@@ -55,7 +55,7 @@ class Github:
 class Cluster:
     def __init__(self):
         self.deployments = {name: deployment(name) for name in release.APPS}
-        self.policy = {"version": 1, "guardedTreeSha256": "baseline", "schemaRevision": "0028", "origins": release.ORIGINS,
+        self.policy = {"version": 1, "guardedTreeSha256": "baseline", "schemaRevision": "0029", "origins": release.ORIGINS,
                        "paymentsEnabled": True, "deploymentSpecs": {n: release.spec_hash(d) for n, d in self.deployments.items()}}
         self.calls = []
         self.lose_response = None
@@ -182,16 +182,16 @@ class ReleaseChecks(unittest.TestCase):
                     self.plan()
                 self.assertEqual(self.cluster.calls, [])
 
-    def test_current_showcase_schema_can_prepare_an_approved_release(self):
+    def test_current_import_schema_can_prepare_an_approved_release(self):
         # A newly added migration must not outgrow the explicitly reviewed gate.
         migrations = DIRECTORY.parents[1] / "database/migrations"
         self.cluster.policy["schemaRevision"] = max(migrations.glob("*.sql")).name.split("_")[0]
         plan, _ = self.plan()
-        self.assertEqual(plan["baseline"]["schemaRevision"], "0028")
+        self.assertEqual(plan["baseline"]["schemaRevision"], "0029")
         self.assertEqual(self.cluster.calls, [])
 
     def test_missing_old_and_unknown_schema_revisions_stop_before_builds_or_patches(self):
-        for revision in [None, "", "0024", "0027", "0029", 28]:
+        for revision in [None, "", "0024", "0027", "0028", "0030", 29]:
             with self.subTest(revision=revision):
                 self.cluster = Cluster()
                 self.cluster.policy["schemaRevision"] = revision
@@ -230,9 +230,9 @@ class ReleaseChecks(unittest.TestCase):
             policy = json.loads((output / "baseline.json").read_text())
             resources = json.loads((output / "PROPOSED-resources.json").read_text())
             config = next(item for item in resources["items"] if item["kind"] == "ConfigMap")
-            self.assertEqual(policy["schemaRevision"], "0028")
+            self.assertEqual(policy["schemaRevision"], "0029")
             self.assertEqual(json.loads(config["data"]["policy.json"]), policy)
-            self.assertIn("actual 0028 migration ledger/checksums", messages.getvalue())
+            self.assertIn("actual 0029 migration ledger/checksums", messages.getvalue())
             # The generated requirement is still a proposal, not a live schema check.
             self.assertEqual(self.cluster.calls, [])
 

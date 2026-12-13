@@ -1,5 +1,15 @@
 # RIO — Repository Architecture
 
+## Resumable local TMDB imports — 14 December 2026
+
+[Local import runs](TMDB-IMPORT-RUNS.md) add manifest validation, a guarded CLI, a
+coordination service and a run repository alongside the film importer. Migration
+0029 retains immutable worklists and per-item outcomes. The run repository adapts
+the existing film repository with locked review and same-transaction checkpoint
+hooks; it does not duplicate film upsert rules. The session coordinator and batch
+transactions share one connection. Provider discovery remains read-only. Staff
+controls, whole-window orchestration and nightly scheduling remain separate.
+
 ## Read-only TMDB release discovery — 13 December 2026
 
 [Release discovery](TMDB-RELEASE-DISCOVERY.md) lives alongside the existing importer
@@ -9,8 +19,8 @@ bounded pagination and verification of worldwide theatrical release records;
 discovery operations support cancellation and HTTP-attempt accounting. Common
 provider-only configuration is in `config/tmdbConfig.js`; import configuration
 still adds the isolated database guards. The preview has no database, poster
-storage, application route or background worker dependency. Import orchestration,
-staff controls and nightly coordination remain separate milestones.
+storage, application route or background worker dependency. Bounded local import
+orchestration now consumes complete previews as described above; staff controls and nightly coordination remain separate milestones.
 
 ## Curated movie showcase — 13 December 2026
 

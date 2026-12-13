@@ -138,8 +138,11 @@ export function createFilmImportRepository(pool, { database } = {}) {
         client.release();
       }
     },
-    async upsertBatchInTransaction(films, { preparePosters } = {}) {
-      const client = await pool.connect();
+    async upsertBatchInTransaction(
+      films,
+      { preparePosters, beforeWrite, afterWrite, client: suppliedClient } = {},
+    ) {
+      const client = suppliedClient ?? (await pool.connect());
       try {
         if (!database)
           throw new Error(
@@ -151,11 +154,14 @@ export function createFilmImportRepository(pool, { database } = {}) {
         await client.query("SET LOCAL lock_timeout = '5s'");
         await client.query("SET LOCAL statement_timeout = '30s'");
         await lockPosterPublication(client);
-        await preparePosters?.();
         await client.query("SELECT public.lock_schedule()");
 
-        const results = [];
-        for (const film of films) {
+        const reviewed = beforeWrite
+          ? await beforeWrite(client, films)
+          : { films, results: [] };
+        await preparePosters?.(reviewed.films);
+        const results = [...reviewed.results];
+        for (const film of reviewed.films) {
           const { rows } = await client.query(UPSERT_TMDB_FILM_SQL, [
             film.title,
             film.description,
@@ -177,6 +183,7 @@ export function createFilmImportRepository(pool, { database } = {}) {
           });
         }
 
+        await afterWrite?.(client, results);
         await client.query("COMMIT");
         return results;
       } catch (err) {
@@ -187,7 +194,7 @@ export function createFilmImportRepository(pool, { database } = {}) {
         }
         throw err;
       } finally {
-        client.release();
+        if (!suppliedClient) client.release();
       }
     },
   };

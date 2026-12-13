@@ -28,6 +28,8 @@ export const APPLICATION_TABLES = [
   "staff_sessions",
   "tickets",
   "ticket_confirmations",
+  "tmdb_import_runs",
+  "tmdb_import_items",
   "users",
 ];
 

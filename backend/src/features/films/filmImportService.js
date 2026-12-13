@@ -50,19 +50,26 @@ export async function importTmdbFilms({
   filmImportRepository,
   posterStorage = null,
   downloadPoster = downloadTmdbPoster,
+  reviewMovie,
+  requestOptions,
+  transactionOptions = {},
 }) {
   const requestedIds = parseAndValidateTmdbIds(rawIds);
 
   // 1. Fetch TMDB image configuration once per batch.
-  const configPayload = await tmdbClient.fetchConfiguration();
+  const configPayload = await tmdbClient.fetchConfiguration(requestOptions);
   const imageConfig = extractImageConfig(configPayload);
 
   // 2. Fetch and validate ALL requested movies before opening a DB transaction.
   const mappedFilms = [];
   for (const tmdbId of requestedIds) {
-    const moviePayload = await tmdbClient.fetchMovieDetails(tmdbId);
+    const moviePayload = await tmdbClient.fetchMovieDetails(
+      tmdbId,
+      requestOptions,
+    );
     const film = mapTmdbMovieToFilm(moviePayload, tmdbId, imageConfig);
-    if (posterStorage && film.posterUrl) {
+    film.importSkipReason = await reviewMovie?.(moviePayload, tmdbId);
+    if (!film.importSkipReason && posterStorage && film.posterUrl) {
       film.posterSourceUrl = film.posterUrl;
       film.posterBytes = await downloadPoster(film.posterSourceUrl);
     }
@@ -71,13 +78,15 @@ export async function importTmdbFilms({
 
   // 3. Deterministic lock order prevents deadlocks across concurrent overlapping batches.
   const orderedForWrite = [...mappedFilms].sort((a, b) => a.tmdbId - b.tmdbId);
+  requestOptions?.signal?.throwIfAborted();
 
   // 4. Persist the entire batch inside one atomic transaction.
   const persisted = await filmImportRepository.upsertBatchInTransaction(
     orderedForWrite,
     {
-      preparePosters: async () => {
-        for (const film of orderedForWrite) {
+      ...transactionOptions,
+      preparePosters: async (accepted = orderedForWrite) => {
+        for (const film of accepted) {
           if (!film.posterBytes) continue;
           film.posterMediaKey = await posterStorage.storeProviderOriginal(
             film.posterBytes,

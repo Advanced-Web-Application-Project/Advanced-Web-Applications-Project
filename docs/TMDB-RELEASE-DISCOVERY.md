@@ -128,3 +128,10 @@ References: [TMDB discovery](https://developer.themoviedb.org/reference/discover
 [release dates/types](https://developer.themoviedb.org/reference/movie-release-dates),
 [regions](https://developer.themoviedb.org/docs/region-support) and
 [rate limits](https://developer.themoviedb.org/docs/rate-limiting).
+
+
+## Importing a complete preview
+
+The [local resumable import runner](TMDB-IMPORT-RUNS.md) accepts complete preview
+JSON and keeps durable batch checkpoints. Partial scans remain invalid input;
+whole-window orchestration, staff controls and nightly scheduling remain separate.
