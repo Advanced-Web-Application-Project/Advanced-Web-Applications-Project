@@ -4,6 +4,12 @@ The backend command imports explicit TMDB movie IDs into local PostgreSQL. It do
 not create screenings or change the customer UI. Both existing film GET routes
 read retained local rows; browsing needs no TMDB credentials or live connection.
 
+For worldwide theatrical candidates, use the separate
+[read-only release preview](TMDB-RELEASE-DISCOVERY.md). It defaults to the past
+30 dates including today plus the next 30, using Helsinki dates, and explicitly
+reports incomplete scans. It does not import, download posters or schedule jobs.
+Staff import controls and nightly sync remain later milestones.
+
 ## Setup and commands
 
 Run commands from `backend/` using Node.js 22 and an isolated local PostgreSQL

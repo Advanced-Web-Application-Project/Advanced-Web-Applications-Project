@@ -201,6 +201,10 @@ on refresh/focus/every 30 seconds. A successful check does not reserve places.
 
 See [TMDB import setup, retained field meanings and verification](docs/TMDB-IMPORT.md)
 for the backend-only explicit movie-ID command.
+The [worldwide theatrical release preview](docs/TMDB-RELEASE-DISCOVERY.md) adds
+`npm run films:discover` from `backend/`, using the past 30 dates plus the next 30
+in Helsinki time. It is read-only and reports partial results explicitly; it
+does not import films, download artwork or enable nightly scheduling.
 
 ## Rahti deployment
 
