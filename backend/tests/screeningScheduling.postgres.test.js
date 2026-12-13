@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { Pool } from "pg";
 import { migrateDatabase } from "../scripts/database/migrate.js";
 import { seedBrowsing } from "../scripts/database/seed-browsing.js";
 import { seedInventory } from "../scripts/database/seed-inventory.js";
@@ -32,22 +31,31 @@ test(
     await admin.query(`CREATE DATABASE ${name}`);
     const target = { databaseUrl: url.href, mode };
     let runtime;
-    const pool = new Pool({ connectionString: url.href });
+    // Own the fixture connection through its socket close. Pool.query retires
+    // clients after expected SQL errors before their sockets finish closing.
+    const fixture = createClient(url.href);
     t.after(async () => {
-      await runtime?.shutdown();
-      await pool.end();
-      await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
-      await admin.end();
+      try {
+        try {
+          await runtime?.shutdown();
+        } finally {
+          await fixture.end();
+        }
+        await admin.query(`DROP DATABASE ${name}`);
+      } finally {
+        await admin.end();
+      }
     });
+    await fixture.connect();
     await migrateDatabase(target);
     await seedBrowsing({ ...target, includeDemoScreenings: false });
     await seedInventory(target);
     await seedDemoPrices(target);
-    await pool.query(
+    await fixture.query(
       "UPDATE films SET runtime_minutes=CASE WHEN id=(SELECT min(id) FROM films) THEN 60 ELSE 20 END",
     );
-    const films = (await pool.query("SELECT * FROM films ORDER BY id")).rows,
-      screens = (await pool.query("SELECT * FROM screens ORDER BY id")).rows;
+    const films = (await fixture.query("SELECT * FROM films ORDER BY id")).rows,
+      screens = (await fixture.query("SELECT * FROM screens ORDER BY id")).rows;
     const accounts = {};
     for (const [label, role, city] of [
       ["admin", "administrator"],
@@ -184,7 +192,7 @@ test(
           403,
         );
         assert.equal(
-          (await pool.query("SELECT count(*)::int AS n FROM screenings"))
+          (await fixture.query("SELECT count(*)::int AS n FROM screenings"))
             .rows[0].n,
           0,
         );
@@ -214,7 +222,7 @@ test(
           assert.equal(availability.seated.available, screen.capacity - 1);
           assert.equal(availability.wheelchair.available, 10);
           const ceo = (
-            await pool.query(
+            await fixture.query(
               "SELECT b.id,t.amount_charged,s.seat_label FROM bookings b JOIN tickets t ON t.booking_id=b.id JOIN seats s ON s.id=t.seat_id WHERE b.screening_id=$1 AND b.booking_type='ceo'",
               [row.id],
             )
@@ -260,7 +268,7 @@ test(
         ]);
         assert.deepEqual(requests.map((r) => r.status).sort(), [201, 409]);
         const ids = (
-          await pool.query(
+          await fixture.query(
             "SELECT id FROM screenings WHERE screen_id=$1 AND screening_time='2030-02-10 12:00'",
             [screens[0].id],
           )
@@ -268,7 +276,7 @@ test(
         assert.equal(ids.length, 1);
         assert.equal(
           (
-            await pool.query(
+            await fixture.query(
               "SELECT count(*)::int AS n FROM bookings WHERE screening_id=$1 AND booking_type='ceo'",
               [ids[0].id],
             )
@@ -281,7 +289,7 @@ test(
       "runtime edit and creation serialize; compatible changes may both commit",
       async () => {
         const film = (
-          await pool.query(
+          await fixture.query(
             "INSERT INTO films(title,runtime_minutes) VALUES('Runtime race',90) RETURNING *",
           )
         ).rows[0];
@@ -303,9 +311,10 @@ test(
           assert.equal(made.body.code, "STALE_SCREENING_FILM");
         assert.equal(
           (
-            await pool.query("SELECT runtime_minutes FROM films WHERE id=$1", [
-              film.id,
-            ])
+            await fixture.query(
+              "SELECT runtime_minutes FROM films WHERE id=$1",
+              [film.id],
+            )
           ).rows[0].runtime_minutes,
           100,
         );
@@ -349,7 +358,7 @@ test(
           ids.push(id);
           assert.equal(made.body.data.screening_time, instant);
           const seat = (
-            await pool.query(
+            await fixture.query(
               "SELECT id FROM seats WHERE screen_id=$1 AND display_label='2'",
               [screens[0].id],
             )
@@ -384,7 +393,7 @@ test(
             JSON.stringify(reservation.body),
           );
           const stored = (
-            await pool.query(
+            await fixture.query(
               "SELECT staff_expires_at FROM bookings WHERE screening_id=$1 AND staff_actor_user_id IS NOT NULL",
               [id],
             )
@@ -399,7 +408,7 @@ test(
               screeningId: id,
               seatId: [
                 (
-                  await pool.query(
+                  await fixture.query(
                     "SELECT id FROM seats WHERE screen_id=$1 AND display_label='3'",
                     [screens[0].id],
                   )
@@ -425,7 +434,7 @@ test(
     );
     async function fresh(title) {
       return (
-        await pool.query(
+        await fixture.query(
           "INSERT INTO films(title,runtime_minutes) VALUES($1,60) RETURNING *",
           [title],
         )
@@ -491,7 +500,7 @@ test(
           made = await create(body(screens[0], "2032-01-16T12:00", film)),
           id = made.body.data.id;
         const before = (
-          await pool.query(
+          await fixture.query(
             "SELECT b.id AS booking,t.id AS ticket,t.seat_id FROM bookings b JOIN tickets t ON t.booking_id=b.id WHERE b.screening_id=$1 AND booking_type='ceo'",
             [id],
           )
@@ -509,7 +518,7 @@ test(
           saved.body.data.created_by_user_id,
         );
         const after = (
-          await pool.query(
+          await fixture.query(
             "SELECT b.id AS booking,t.id AS ticket,t.seat_id,s.screen_id,s.is_ceo_reserved,t.amount_charged FROM bookings b JOIN tickets t ON t.booking_id=b.id JOIN seats s ON s.id=t.seat_id WHERE b.screening_id=$1 AND booking_type='ceo'",
             [id],
           )
@@ -522,7 +531,7 @@ test(
         assert.equal(Number(after.amount_charged), 0);
         assert.equal(
           (
-            await pool.query(
+            await fixture.query(
               "SELECT count(*)::int AS n FROM screening_change_events WHERE screening_id=$1",
               [id],
             )
@@ -553,7 +562,7 @@ test(
           const local = `2032-01-${day++}T12:00`,
             made = await create(body(screens[0], local, film)),
             id = made.body.data.id;
-          await pool.query(
+          await fixture.query(
             "INSERT INTO bookings(screening_id,guest_email,status,expiry_time) VALUES($1,'fixture@example.invalid',$2,(clock_timestamp()+interval '1 hour') AT TIME ZONE 'Europe/Helsinki')",
             [id, status],
           );
@@ -571,17 +580,17 @@ test(
         const made = await create(body(screens[0], "2032-01-22T12:00", film)),
           id = made.body.data.id;
         const booking = (
-          await pool.query(
+          await fixture.query(
             "INSERT INTO bookings(screening_id,guest_email,status,expiry_time) VALUES($1,'expired@example.invalid','hold',(clock_timestamp()-interval '1 hour') AT TIME ZONE 'Europe/Helsinki') RETURNING id",
             [id],
           )
         ).rows[0];
-        await pool.query(
+        await fixture.query(
           "INSERT INTO tickets(booking_id,seat_id,amount_charged,ticket_category) SELECT $1,id,1200,'adult' FROM seats WHERE screen_id=$2 AND display_label='2'",
           [booking.id, screens[0].id],
         );
         const before = (
-          await pool.query(
+          await fixture.query(
             "SELECT to_jsonb(b) AS b,(SELECT jsonb_agg(t) FROM tickets t WHERE t.booking_id=b.id) AS tickets FROM bookings b WHERE id=$1",
             [booking.id],
           )
@@ -598,7 +607,7 @@ test(
         assert.equal(saved.status, 200, JSON.stringify(saved.body));
         assert.deepEqual(
           (
-            await pool.query(
+            await fixture.query(
               "SELECT to_jsonb(b) AS b,(SELECT jsonb_agg(t) FROM tickets t WHERE t.booking_id=b.id) AS tickets FROM bookings b WHERE id=$1",
               [booking.id],
             )
@@ -658,7 +667,7 @@ test(
         const safe = await change(film, 70);
         assert.equal(safe.status, 200, JSON.stringify(safe.body));
         const current = (
-            await pool.query("SELECT * FROM films WHERE id=$1", [film.id])
+            await fixture.query("SELECT * FROM films WHERE id=$1", [film.id])
           ).rows[0],
           other = await fresh("Runtime rival");
         const race = await Promise.all([
@@ -670,12 +679,12 @@ test(
           1,
         );
         assert.ok(race.some((r) => r.status === 409));
-        await pool.query(
+        await fixture.query(
           "INSERT INTO bookings(screening_id,guest_email,status) VALUES($1,'paid@example.invalid','paid')",
           [id],
         );
         const latest = (
-          await pool.query("SELECT * FROM films WHERE id=$1", [film.id])
+          await fixture.query("SELECT * FROM films WHERE id=$1", [film.id])
         ).rows[0];
         assert.equal(
           (await change(latest, 50)).body.code,
@@ -690,7 +699,7 @@ test(
           made = await create(body(screens[0], "2032-04-01T12:00", film)),
           id = made.body.data.id;
         const seat = (
-          await pool.query(
+          await fixture.query(
             "SELECT id FROM seats WHERE screen_id=$1 AND display_label='2'",
             [screens[0].id],
           )
@@ -780,7 +789,7 @@ test(
       async () => {
         const film = await fresh("Legacy seconds");
         const id = (
-          await pool.query(
+          await fixture.query(
             "INSERT INTO screenings(film_id,screen_id,screening_time) VALUES($1,$2,'2032-05-01 12:00:45.123') RETURNING id",
             [film.id, screens[0].id],
           )
@@ -790,8 +799,11 @@ test(
         assert.equal(result.body.data.requires_time_review, true);
         assert.match(result.body.data.screening_time, /09:00:45.123Z$/);
         assert.equal(
-          (await pool.query("SELECT version FROM screenings WHERE id=$1", [id]))
-            .rows[0].version,
+          (
+            await fixture.query("SELECT version FROM screenings WHERE id=$1", [
+              id,
+            ])
+          ).rows[0].version,
           1,
         );
         assert.equal(
@@ -807,12 +819,12 @@ test(
         const film = await fresh("Running film"),
           next = await fresh("After running film");
         const running = (
-          await pool.query(
+          await fixture.query(
             "INSERT INTO screenings(film_id,screen_id,screening_time) VALUES($1,$2,(clock_timestamp()-interval '1 hour') AT TIME ZONE 'Europe/Helsinki') RETURNING id",
             [film.id, screens[0].id],
           )
         ).rows[0];
-        await pool.query(
+        await fixture.query(
           "INSERT INTO screenings(film_id,screen_id,screening_time) VALUES($1,$2,(clock_timestamp()+interval '1 hour') AT TIME ZONE 'Europe/Helsinki')",
           [next.id, screens[0].id],
         );
@@ -830,7 +842,7 @@ test(
           (await change(100)).body.code,
           "SCREENING_RUNTIME_CONFLICT",
         );
-        await pool.query(
+        await fixture.query(
           "INSERT INTO bookings(screening_id,guest_email,status) VALUES($1,'running@example.invalid','paid')",
           [running.id],
         );
@@ -840,9 +852,10 @@ test(
         );
         assert.equal(
           (
-            await pool.query("SELECT runtime_minutes FROM films WHERE id=$1", [
-              film.id,
-            ])
+            await fixture.query(
+              "SELECT runtime_minutes FROM films WHERE id=$1",
+              [film.id],
+            )
           ).rows[0].runtime_minutes,
           60,
         );
@@ -852,7 +865,7 @@ test(
       "missing runtime, incomplete inventory and actor revocation leave no allocations",
       async () => {
         const film = (
-          await pool.query(
+          await fixture.query(
             "INSERT INTO films(title) VALUES('Missing runtime') RETURNING *",
           )
         ).rows[0];
@@ -862,29 +875,30 @@ test(
         );
         const screen = screens.at(-1),
           seat = (
-            await pool.query(
+            await fixture.query(
               "SELECT id FROM seats WHERE screen_id=$1 AND is_wheelchair LIMIT 1",
               [screen.id],
             )
           ).rows[0];
-        await pool.query("DELETE FROM seats WHERE id=$1", [seat.id]);
+        await fixture.query("DELETE FROM seats WHERE id=$1", [seat.id]);
         assert.equal(
           (await create(body(screen, "2030-03-15T12:00"))).body.code,
           "SCREENING_INVENTORY_INCOMPLETE",
         );
         const before = (
-          await pool.query("SELECT count(*)::int AS n FROM screenings")
+          await fixture.query("SELECT count(*)::int AS n FROM screenings")
         ).rows[0].n;
-        await pool.query("UPDATE users SET is_enabled=false WHERE email=$1", [
-          accounts.admin.email,
-        ]);
+        await fixture.query(
+          "UPDATE users SET is_enabled=false WHERE email=$1",
+          [accounts.admin.email],
+        );
         assert.ok(
           [401, 403].includes(
             (await create(body(screens[0], "2030-04-15T12:00"))).status,
           ),
         );
         assert.equal(
-          (await pool.query("SELECT count(*)::int AS n FROM screenings"))
+          (await fixture.query("SELECT count(*)::int AS n FROM screenings"))
             .rows[0].n,
           before,
         );
@@ -896,7 +910,7 @@ test(
         const screen = screens.find((item) => item.capacity === 200);
         const {
           rows: [legacy],
-        } = await pool.query(
+        } = await fixture.query(
           `INSERT INTO screenings(film_id,screen_id,screening_time)
          VALUES($1,$2,'2031-10-26 03:30') RETURNING id,
          screening_time AT TIME ZONE 'Europe/Helsinki' AS original,
@@ -915,7 +929,7 @@ test(
         ])
           assert.equal(legacy[key], null);
         await assert.rejects(
-          pool.query(
+          fixture.query(
             "UPDATE screenings SET start_instant='2031-10-26T05:30:00Z' WHERE id=$1",
             [legacy.id],
           ),
@@ -923,7 +937,7 @@ test(
         );
         assert.equal(
           (
-            await pool.query(
+            await fixture.query(
               "SELECT start_instant FROM screenings WHERE id=$1",
               [legacy.id],
             )
