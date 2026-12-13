@@ -23,6 +23,9 @@ INTERNAL = "image-registry.openshift-image-registry.svc:5000/awap-rio/"
 APPS = {"backend": "backend", "frontend": "frontend", "admin-frontend": "adminfrontend"}
 CHECKS = {"Frontend (frontend)", "Frontend (admin-frontend)", "Backend (PostgreSQL 18)", "Release contracts"}
 ORIGINS = {"frontend": "https://frontend-route-awap-rio.2.rahtiapp.fi", "admin-frontend": "https://admin-frontend-route-awap-rio.2.rahtiapp.fi"}
+# Explicit source requirement, not proof of the live ledger. New migrations need
+# a separately reviewed change here; never infer approval from a file or baseline.
+REQUIRED_SCHEMA_REVISION = "0028"
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 # Operator approval is required when the schema/runtime/release machinery changes.
@@ -222,8 +225,8 @@ def check_baseline(cluster, root):
         raise Stop("Migration/runtime/release contract changed; operator approval required")
     if not isinstance(policy.get("paymentsEnabled"), bool):
         raise Stop("Missing approved runtime capabilities")
-    if policy.get("schemaRevision") != "0024":
-        raise Stop("Database baseline needs an approved operator upgrade")
+    if policy.get("schemaRevision") != REQUIRED_SCHEMA_REVISION:
+        raise Stop(f"Database baseline needs an approved operator upgrade to {REQUIRED_SCHEMA_REVISION}")
     if set(policy.get("deploymentSpecs", {})) != set(APPS):
         raise Stop("Missing approved deployment baseline")
     for name in APPS:

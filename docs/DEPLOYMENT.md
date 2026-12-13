@@ -75,6 +75,10 @@ commit and successful output digest, not only the tag or build timestamp.
    trailer-reference cache; see [showcase release requirements](MOVIE-SHOWCASE.md).
    Source merge does not apply it. The protected automatic-release schema/runtime
    baseline requires a separate reviewed update; do not bypass its current gate.
+   Release preparation and verification explicitly require revision 0028; follow
+   [the existing-baseline upgrade procedure](AUTOMATIC-RELEASE.md#upgrade-an-existing-release-baseline-for-the-showcase)
+   after independently verifying the actual schema/runtime. Generating a policy
+   with `schemaRevision=0028` does not apply a migration or prove those checks.
    Number 0025 stays absent from the canonical product chain. A ledger containing
    optional local 0025 needs reviewed reconciliation, never an edited baseline.
 3. Shared migration/account bootstrap are explicit release gates: the supplied
