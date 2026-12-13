@@ -1,5 +1,10 @@
 # RIO staff application
 
+[Programme lifecycle](../docs/PROGRAMME-LIFECYCLE.md) adds administrator screening
+removal/unpaid cancellation and film archiving, retained history and explicit
+financial blockers. The complete matching schema through0027 and backend are
+required; paid cancellation/refunds and deployed verification stay separate.
+
 Administrators can [manage cashier accounts](../docs/STAFF-ACCOUNTS.md) through
 **Staff accounts**: email search, city-scoped creation, password replacement and
 confirmed disable. Existing administrators are read-only. This feature requires

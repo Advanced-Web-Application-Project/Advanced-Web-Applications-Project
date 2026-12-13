@@ -12,6 +12,7 @@ import { formatScreeningTime } from "../services/screeningList.js";
 import { validateScreeningDetail } from "../services/occupancyLayout.js";
 import { useStaffRead } from "../../session/hooks/useStaffRead.js";
 import OccupancyMap from "./OccupancyMap.jsx";
+import ProgrammeLifecycle from "../../programme/ProgrammeLifecycle.jsx";
 export default function StaffScreeningDetail({ view = "seats" }) {
   const { screeningId } = useParams(),
     location = useLocation();
@@ -79,6 +80,20 @@ export default function StaffScreeningDetail({ view = "seats" }) {
               time
             </p>
           </section>
+          {session.user.role === "administrator" && (
+            <ProgrammeLifecycle
+              key={screeningId}
+              entity="screening"
+              id={Number(screeningId)}
+              onChanged={refresh}
+            />
+          )}
+          {["removed", "cancelled"].includes(data.screening.status) && (
+            <p className="notice">
+              This screening was {data.screening.status}. Its record is
+              retained; new bookings are unavailable.
+            </p>
+          )}
           <nav className="screening-view-nav" aria-label="Screening views">
             <Link
               className="button-link secondary"
@@ -100,6 +115,7 @@ export default function StaffScreeningDetail({ view = "seats" }) {
             </Link>
           </nav>
           {view === "seats" &&
+            !["removed", "cancelled"].includes(data.screening.status) &&
             !pending &&
             Date.parse(data.screening.screening_time) >
               Date.parse(data.availability.as_of) &&
@@ -120,7 +136,8 @@ export default function StaffScreeningDetail({ view = "seats" }) {
             />
           ) : (
             <>
-              {data.availability.inventory_complete &&
+              {!["removed", "cancelled"].includes(data.screening.status) &&
+              data.availability.inventory_complete &&
               (pending ||
                 draft?.screeningId === Number(screeningId) ||
                 Date.parse(data.screening.screening_time) -

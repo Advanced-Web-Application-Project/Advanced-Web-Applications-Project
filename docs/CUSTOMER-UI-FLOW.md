@@ -1,5 +1,11 @@
 # Customer and staff page flow
 
+[Programme lifecycle](PROGRAMME-LIFECYCLE.md) makes removed/cancelled screenings
+unavailable to browsing, direct seat reads and all new allocations. Cancelled
+unpaid bookings retain owned receipts and show Screening cancelled without Pay.
+Open checkout quietly checks its owned state. Film archive hides public/new
+screening choices while retaining booking receipts.
+
 ## Current staff programme —13 December2026
 
 Staff [screening management](STAFF-PROGRAMME.md) now uses screen -> all scheduled

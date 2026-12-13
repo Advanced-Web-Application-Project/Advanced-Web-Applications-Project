@@ -1,7 +1,7 @@
 export function createScreeningsRepository(pool) {
   return {
     async findScreenings({ filmId, cityId, screenId, dateFrom, dateTo }) {
-      const conditions = [];
+      const conditions = ["screenings.lifecycle_status='active'"];
       const parameters = [];
       for (const [column, value] of [
         ["screenings.film_id", filmId],

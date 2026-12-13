@@ -1,5 +1,11 @@
 # Staff screening programme
 
+[Programme lifecycle](PROGRAMME-LIFECYCLE.md) adds explicit administrator removal
+of unused future screenings and cancellation of eligible unpaid ones. Archive
+includes distinct Removed/Cancelled history alongside finished screenings. These
+persisted states free the schedule slot; automatic finished classification below
+remains read-only. Paid/invoiced/unresolved-payment cancellation is excluded.
+
 ## Page flow
 
 Screenings follows screen -> scheduled date -> chronological poster/showtime rows.
@@ -69,7 +75,7 @@ responses do not gain these staff fields.
 
 ## Scope and evidence
 
-Film discovery/import, publish/approval, cancellation/refunds, recurring scheduling
+Film discovery/import, publish/approval, paid cancellation/refunds, recurring scheduling
 and physical screen administration are separate work. Future film discovery may
 check nightly and begin with a recent-month release import; territory, exact window
 and provider/update rules remain undefined. No importer or automation was scheduled.

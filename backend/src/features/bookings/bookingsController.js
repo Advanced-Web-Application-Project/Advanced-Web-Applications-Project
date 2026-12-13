@@ -110,6 +110,9 @@ export function createBookingsController(service, staffService) {
     ),
     list: handle((req) => service.listBookings(req.query, req.staffActor)),
     quote: handle((req) => service.quote(req.body)),
+    guestReceipt: handle((req) =>
+      service.readGuestHold(req.params.id, req.get("Authorization")),
+    ),
     create: handle(
       (req) => service.createHold(req.body, req.get("Idempotency-Key")),
       201,

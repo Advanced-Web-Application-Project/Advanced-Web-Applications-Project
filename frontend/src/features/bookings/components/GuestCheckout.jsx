@@ -1,3 +1,4 @@
+import CheckoutAvailability from "./CheckoutAvailability.jsx";
 import ReservationPaymentButton from "../../payments/components/ReservationPaymentButton.jsx";
 import GuestPayment from "../../payments/components/GuestPayment.jsx";
 import { useEffect, useId, useRef, useState } from "react";
@@ -185,56 +186,61 @@ export default function GuestCheckout({
           </p>
         )}
         {held && (
-          <div className="hold-status">
-            {remaining > 0 ? (
-              <>
-                <p role="status">
-                  Places held for checkout. Your booking is unpaid.
+          <CheckoutAvailability
+            hold={state.hold}
+            session={checkout.purchase ? checkout.session : null}
+          >
+            <div className="hold-status">
+              {remaining > 0 ? (
+                <>
+                  <p role="status">
+                    Places held for checkout. Your booking is unpaid.
+                  </p>
+                  <p>
+                    Time remaining:{" "}
+                    <span role="timer" aria-live="off">
+                      {Math.floor(remaining / 60)}:
+                      {String(remaining % 60).padStart(2, "0")}
+                    </span>
+                  </p>
+                </>
+              ) : (
+                <p role="alert">
+                  Your hold time has ended. Return to seats and check
+                  availability again.
                 </p>
-                <p>
-                  Time remaining:{" "}
-                  <span role="timer" aria-live="off">
-                    {Math.floor(remaining / 60)}:
-                    {String(remaining % 60).padStart(2, "0")}
-                  </span>
-                </p>
-              </>
-            ) : (
-              <p role="alert">
-                Your hold time has ended. Return to seats and check availability
-                again.
+              )}
+              <p>
+                Total: <strong>{money(state.hold.totalCents)}</strong>
               </p>
-            )}
-            <p>
-              Total: <strong>{money(state.hold.totalCents)}</strong>
-            </p>
-            <p>
-              Held until{" "}
-              <time dateTime={state.hold.expiresAt}>
-                {new Intl.DateTimeFormat("en-GB", {
-                  timeZone: "Europe/Helsinki",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  timeZoneName: "short",
-                }).format(new Date(state.hold.expiresAt))}
-              </time>
-              .
-            </p>
-            {checkout.purchase ? (
-              <ReservationPaymentButton
-                bookingId={state.hold.bookingId}
-                expired={remaining <= 0}
-                onBusyChange={setPaymentBusy}
-                purchase
-              />
-            ) : (
-              <GuestPayment
-                hold={state.hold}
-                expired={remaining <= 0}
-                onBusyChange={setPaymentBusy}
-              />
-            )}
-          </div>
+              <p>
+                Held until{" "}
+                <time dateTime={state.hold.expiresAt}>
+                  {new Intl.DateTimeFormat("en-GB", {
+                    timeZone: "Europe/Helsinki",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZoneName: "short",
+                  }).format(new Date(state.hold.expiresAt))}
+                </time>
+                .
+              </p>
+              {checkout.purchase ? (
+                <ReservationPaymentButton
+                  bookingId={state.hold.bookingId}
+                  expired={remaining <= 0}
+                  onBusyChange={setPaymentBusy}
+                  purchase
+                />
+              ) : (
+                <GuestPayment
+                  hold={state.hold}
+                  expired={remaining <= 0}
+                  onBusyChange={setPaymentBusy}
+                />
+              )}
+            </div>
+          </CheckoutAvailability>
         )}
         <div className="seat-selection-actions">
           {!held && (

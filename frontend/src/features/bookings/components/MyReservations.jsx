@@ -181,13 +181,15 @@ function ReservationList({ session, model, available }) {
                   <div>
                     <dt>Status</dt>
                     <dd>
-                      {status === "expired"
-                        ? "Expired"
-                        : status === "paid"
-                          ? "Paid"
-                          : status === "hold"
-                            ? "Checkout hold — unpaid"
-                            : "Reserved — unpaid"}
+                      {status === "cancelled"
+                        ? "Screening cancelled"
+                        : status === "expired"
+                          ? "Expired"
+                          : status === "paid"
+                            ? "Paid"
+                            : status === "hold"
+                              ? "Checkout hold — unpaid"
+                              : "Reserved — unpaid"}
                     </dd>
                   </div>
                   <div>

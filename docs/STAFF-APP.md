@@ -1,5 +1,10 @@
 # Staff application and sessions — #58/#97
 
+[Programme lifecycle](PROGRAMME-LIFECYCLE.md) adds explicit screening removal,
+eligible unpaid cancellation and film archiving on existing detail pages.
+Confirmations use server eligibility and revision checks with explicit recovery
+after uncertain responses. Archive retains Removed/Cancelled/finished screenings.
+
 ## Administrator cashier management —13 December2026
 
 [Staff accounts](STAFF-ACCOUNTS.md) adds an administrator-only directory, New

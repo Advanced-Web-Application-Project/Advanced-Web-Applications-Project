@@ -120,6 +120,20 @@ export function parseTicketSelection(body) {
 export function parseBookingRequest(body) {
   const selection = parseTicketSelection(body);
   if (
+    [
+      "lifecycle_status",
+      "lifecycleStatus",
+      "screeningStatus",
+      "archived_at",
+      "archivedAt",
+    ].some((key) => Object.hasOwn(body, key))
+  )
+    throw new BookingError(
+      400,
+      "INVALID_BOOKING_REQUEST",
+      "Screening lifecycle is managed by staff, not checkout.",
+    );
+  if (
     typeof body.clientEmail !== "string" ||
     body.clientEmail.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.clientEmail.trim())
@@ -211,6 +225,12 @@ async function checkedSelection(
       throw new BookingError(404, "SCREENING_NOT_FOUND", "Screening not found");
     if (!permitted.eligible) throw immediatePaymentRequired();
   }
+  if (screening.lifecycle_status && screening.lifecycle_status !== "active")
+    throw new BookingError(
+      409,
+      "SCREENING_INACTIVE",
+      "This screening is no longer available. Choose another screening.",
+    );
   if (!screening.is_future)
     throw new BookingError(
       409,
@@ -337,6 +357,9 @@ function reservationResponse(booking, kind = "staff", asOf) {
   const { tickets, ...quote } = booking[`${kind}_quote_snapshot`];
   return {
     ...quote,
+    ...(booking.screening_status && booking.screening_status !== "active"
+      ? { screeningStatus: booking.screening_status }
+      : {}),
     bookingId: booking.id,
     status:
       booking.status === "reserved" &&
@@ -464,6 +487,9 @@ function purchaseResponse(booking, asOf) {
   return {
     ...quote,
     kind: "purchase",
+    ...(booking.screening_status && booking.screening_status !== "active"
+      ? { screeningStatus: booking.screening_status }
+      : {}),
     bookingId: booking.id,
     status,
     paymentStatus: booking.status === "paid" ? "paid" : "unpaid",
@@ -1132,6 +1158,24 @@ export function createBookingsService(repository) {
     },
     withGuestPaymentBooking: (id, authorization, action) =>
       withPaymentBooking(id, "guest", authorization, action),
+    readGuestHold: (id, authorization) =>
+      withPaymentBooking(id, "guest", authorization, async (context) => ({
+        bookingId: context.booking.id,
+        status: context.active
+          ? "hold"
+          : context.booking.status === "paid"
+            ? "paid"
+            : "expired",
+        screeningStatus: context.booking.screening_status ?? "active",
+        expiresAt: context.expiresAt,
+        totalCents: context.totalCents,
+        visit: {
+          filmTitle: context.snapshot.film_title,
+          cityName: context.snapshot.city_name,
+          startsAt: context.snapshot.starts_at,
+        },
+        tickets: context.snapshot.tickets,
+      })),
     withCustomerPaymentBooking: (id, actor, action) =>
       withPaymentBooking(id, "customer", actor, action),
     async releaseHold(id, authorization) {
@@ -1176,6 +1220,9 @@ export function createBookingsService(repository) {
           );
         if (booking.status === "hold") await transaction.expireHold(booking.id);
         return {
+          ...(booking.screening_status && booking.screening_status !== "active"
+            ? { screeningStatus: booking.screening_status }
+            : {}),
           bookingId: booking.id,
           status: "expired",
           historyRetained: true,

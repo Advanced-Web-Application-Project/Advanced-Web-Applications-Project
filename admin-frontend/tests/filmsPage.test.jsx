@@ -43,6 +43,16 @@ function renderWithSession(session, model) {
   const store = createTestStore({
     session,
     request: async (path, options = {}) => {
+      if (path.endsWith("/lifecycle"))
+        return {
+          id: Number(path.split("/")[3]),
+          version: 1,
+          title: "Film",
+          entity: "film",
+          state: "active",
+          action: "archive",
+          blockers: [],
+        };
       const match = /^\/staff\/films\/(\d+)$/.exec(path);
       if (match && !options.method) {
         const films = await model.request("/staff/films", options);

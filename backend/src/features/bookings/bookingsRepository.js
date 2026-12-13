@@ -128,7 +128,7 @@ export function createBookingsRepository(pool) {
                 AND (customer_quote_snapshot IS NOT NULL OR purchase_quote_snapshot IS NOT NULL)
                 AND ($2::integer IS NULL OR id<$2) AND ($3::integer IS NULL OR id=$3)
               ORDER BY id DESC LIMIT 21
-            ) SELECT b.*,p.id AS payment_id,p.state AS payment_state,p.provider_closed,p.provider_state
+            ) SELECT b.*,(SELECT lifecycle_status FROM screenings WHERE id=b.screening_id) AS screening_status,p.id AS payment_id,p.state AS payment_state,p.provider_closed,p.provider_state
               FROM selected b LEFT JOIN LATERAL (
                 SELECT id,state,provider_closed,provider_state FROM booking_payments
                 WHERE booking_id=b.id AND kind='customer' ORDER BY created_at DESC,id DESC LIMIT 1
@@ -144,7 +144,7 @@ export function createBookingsRepository(pool) {
             ).rows[0].as_of;
             const rows = (
               await client.query(
-                `SELECT * FROM bookings
+                `SELECT b.*,(SELECT lifecycle_status FROM screenings WHERE id=b.screening_id) AS screening_status FROM bookings b
               WHERE user_id=$1 AND customer_quote_snapshot IS NOT NULL
                 AND ($2::integer IS NULL OR id<$2)
               ORDER BY id DESC LIMIT 21`,
@@ -157,7 +157,7 @@ export function createBookingsRepository(pool) {
             return (
               (
                 await client.query(
-                  `SELECT *, clock_timestamp() AS as_of FROM bookings
+                  `SELECT *, (SELECT lifecycle_status FROM screenings WHERE id=screening_id) AS screening_status, clock_timestamp() AS as_of FROM bookings
               WHERE id=$1 AND user_id=$2 AND customer_quote_snapshot IS NOT NULL`,
                   [id, owner],
                 )
@@ -168,7 +168,7 @@ export function createBookingsRepository(pool) {
             return (
               (
                 await client.query(
-                  `SELECT *,clock_timestamp() AS as_of FROM bookings
+                  `SELECT *, (SELECT lifecycle_status FROM screenings WHERE id=screening_id) AS screening_status,clock_timestamp() AS as_of FROM bookings
                WHERE id=$1 AND user_id=$2 AND purchase_quote_snapshot IS NOT NULL`,
                   [id, owner],
                 )
@@ -313,7 +313,7 @@ export function createBookingsRepository(pool) {
           async paymentSnapshot(id) {
             return (
               await client.query(
-                `SELECT f.title AS film_title,c.name AS city_name,
+                `SELECT sc.lifecycle_status AS screening_status,f.title AS film_title,c.name AS city_name,
               s.capacity,public.screening_start(sc) AS starts_at,
               (SELECT jsonb_agg(jsonb_build_object('seatId',t.seat_id,'category',t.ticket_category,
                 'amountCharged',t.amount_charged,'label',seat.display_label,'wheelchair',seat.is_wheelchair)
@@ -347,7 +347,7 @@ export function createBookingsRepository(pool) {
             return (
               (
                 await client.query(
-                  `SELECT sc.id,sc.screen_id,sc.film_id,public.screening_start(sc) AS screening_time,public.screening_start(sc)>statement_timestamp() AS is_future
+                  `SELECT sc.id,sc.lifecycle_status,sc.screen_id,sc.film_id,public.screening_start(sc) AS screening_time,public.screening_start(sc)>statement_timestamp() AS is_future
               FROM screenings sc WHERE sc.id=$1 AND sc.screen_id=$2 FOR NO KEY UPDATE`,
                   [id, reference.screen_id],
                 )
@@ -373,7 +373,7 @@ export function createBookingsRepository(pool) {
             return (
               (
                 await client.query(
-                  `SELECT *, COALESCE(purchase_expires_at,hold_expires_at,expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at
+                  `SELECT *, (SELECT lifecycle_status FROM screenings WHERE id=screening_id) AS screening_status, COALESCE(purchase_expires_at,hold_expires_at,expiry_time AT TIME ZONE 'Europe/Helsinki') AS expires_at
                    FROM bookings WHERE id=$1 FOR NO KEY UPDATE`,
                   [id],
                 )

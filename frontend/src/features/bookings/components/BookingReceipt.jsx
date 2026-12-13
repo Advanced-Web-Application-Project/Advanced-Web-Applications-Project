@@ -15,7 +15,8 @@ export default function BookingReceipt({ receipt, onBack, onPaid }) {
     return () => clearInterval(timer);
   }, []);
   const status = reservationStatus(receipt, clock - receivedAt),
-    expired = status === "expired";
+    cancelled = status === "cancelled",
+    expired = status === "expired" || cancelled;
   return (
     <div className="hold-status">
       <h3>Booking #{receipt.bookingId}</h3>
@@ -46,7 +47,13 @@ export default function BookingReceipt({ receipt, onBack, onPaid }) {
         (Helsinki).
       </p>
       <p>Contact: {receipt.contactEmail}</p>
-      {receipt.payment ? (
+      {cancelled && (
+        <p role="status">
+          Screening cancelled — your places were released. This receipt is
+          retained for your records.
+        </p>
+      )}
+      {receipt.payment && !cancelled ? (
         <CustomerPaymentReceipt
           id={receipt.payment.id}
           onBack={onBack}
@@ -56,13 +63,15 @@ export default function BookingReceipt({ receipt, onBack, onPaid }) {
       ) : (
         <>
           <p role="status">
-            {expired
-              ? "Expired — your places are no longer held."
-              : status === "paid"
-                ? "Paid booking"
-                : status === "hold"
-                  ? "Checkout hold — unpaid. No payment has been taken."
-                  : "Reserved — unpaid. No payment has been taken."}
+            {cancelled
+              ? "No payment is due for this cancelled screening."
+              : expired
+                ? "Expired — your places are no longer held."
+                : status === "paid"
+                  ? "Paid booking"
+                  : status === "hold"
+                    ? "Checkout hold — unpaid. No payment has been taken."
+                    : "Reserved — unpaid. No payment has been taken."}
           </p>
           {!expired && receipt.canPay && (
             <ReservationPaymentButton

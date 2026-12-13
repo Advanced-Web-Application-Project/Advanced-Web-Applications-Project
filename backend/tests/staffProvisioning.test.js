@@ -388,7 +388,7 @@ test(
           );
           assert.deepEqual(await migrateDatabase(target), {
             applied: [],
-            previouslyApplied: 25,
+            previouslyApplied: 26,
           });
           await assert.rejects(
             manage(url, provision("legacy@example.invalid")),

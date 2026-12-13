@@ -88,5 +88,6 @@ export function registerBookingRoutes(app, pool, staffAuth, customerAuth) {
   app.get("/api/bookings", ...staffAuth.requireSession, controller.list);
   app.post("/api/bookings/quote", controller.quote);
   app.post("/api/bookings", controller.create);
+  app.get("/api/bookings/:id", controller.guestReceipt);
   app.delete("/api/bookings/:id", controller.release);
 }

@@ -204,7 +204,7 @@ function ProgrammeWorkspace({ params }) {
           </div>
           {!day ? (
             <>
-              <h3>{archive ? "Past programmes" : "Scheduled dates"}</h3>
+              <h3>{archive ? "Screening history" : "Scheduled dates"}</h3>
               {!dates.length ? (
                 <div className="panel programme-empty">
                   <h3>

@@ -79,6 +79,8 @@ export function programmeDates(rows) {
 }
 
 export const programmeStatuses = {
+  removed: "Removed",
+  cancelled: "Cancelled",
   scheduled: "Scheduled",
   showing: "In progress",
   turnaround: "Turnaround",
@@ -126,7 +128,7 @@ export function validateProgramme(data) {
             screen.id === row.screen_id && screen.city_id === row.city_id,
         ) ||
         !Object.hasOwn(programmeStatuses, row.status) ||
-        (row.status !== "runtime_missing" &&
+        (!["runtime_missing", "removed", "cancelled"].includes(row.status) &&
           (!Number.isFinite(Date.parse(row.ends_at)) ||
             !Number.isFinite(Date.parse(row.occupied_until)) ||
             Date.parse(row.ends_at) <= Date.parse(row.screening_time) ||
@@ -139,7 +141,10 @@ export function validateProgramme(data) {
 }
 export function programmeRows(rows, archive) {
   return rows
-    .filter((row) => (row.status === "archived") === archive)
+    .filter(
+      (row) =>
+        ["archived", "removed", "cancelled"].includes(row.status) === archive,
+    )
     .toSorted(
       (a, b) =>
         Date.parse(a.screening_time) - Date.parse(b.screening_time) ||

@@ -11,15 +11,15 @@ export function createFilmsController(service) {
             .json({ success: false, error: "Film not found" });
         res.status(200).json({ success: true, data });
       } catch (error) {
-        if (error instanceof DatabaseIdError){
+        if (error instanceof DatabaseIdError) {
           return res.status(400).json({ success: false, error: error.message });
         }
-        if(error?.status){
+        if (error?.status) {
           return res.status(error.status).json({
-            success:false,
+            success: false,
             error: error.message,
-            ...(error.code ? {code: error.code}: {})
-          })
+            ...(error.code ? { code: error.code } : {}),
+          });
         }
         console.error("Film read failed", error);
         res.status(500).json({ success: false, error: failure });
@@ -27,45 +27,46 @@ export function createFilmsController(service) {
     };
   }
 
-  function write(action, okStatus, failure){
-    return async (req, res)=>{
-      try{
+  function write(action, okStatus, failure) {
+    return async (req, res) => {
+      try {
         const actor = req.staffActor ?? null;
         const data = await action(req, actor);
         res.status(okStatus).json({ success: true, data });
-      }catch(error){
-        if (error instanceof DatabaseIdError){
-          return res.status(400).json({success:false, error:error.message});
+      } catch (error) {
+        if (error instanceof DatabaseIdError) {
+          return res.status(400).json({ success: false, error: error.message });
         }
-        if(error.status){
-          return res.status(error.status).json({success:false, error: error.message,
-            ...(error.code ? {code: error.code} :{}),
-
-          })
+        if (error.status) {
+          return res.status(error.status).json({
+            success: false,
+            error: error.message,
+            ...(error.code ? { code: error.code } : {}),
+          });
         }
         console.error("Film write failed", error);
-        res.status(500).json({success: false, error: failure});
+        res.status(500).json({ success: false, error: failure });
       }
-    }
+    };
   }
 
   return {
     listFilms: handle(
-      () => service.listFilms({includeAudit: false}),
+      () => service.listFilms({ includeAudit: false }),
       "There was a inside error while fetching films",
     ),
     getFilm: handle(
-      (req) => service.getFilm(req.params.id, {includeAudit: false}),
+      (req) => service.getFilm(req.params.id, { includeAudit: false }),
       " There was an inside error while fetching film",
     ),
     listStaffFilms: handle(
-      (req)=>
+      (req) =>
         service.listStaffFilms
-      ? service.listStaffFilms(req.staffActor ?? null)
-      :service.listFilms({includeAudit: true}),
-      "There was an internal error while fetching staff films"
+          ? service.listStaffFilms(req.staffActor ?? null, req.query)
+          : service.listFilms({ includeAudit: true }),
+      "There was an internal error while fetching staff films",
     ),
-getStaffFilm: handle(
+    getStaffFilm: handle(
       (req) =>
         service.getStaffFilm
           ? service.getStaffFilm(req.params.id, req.staffActor ?? null)

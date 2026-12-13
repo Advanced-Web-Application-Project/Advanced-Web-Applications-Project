@@ -120,6 +120,7 @@ test(
         "0023_staff_screening_editing.sql",
         "0024_owned_purchases.sql",
         "0026_staff_account_audit.sql",
+        "0027_programme_lifecycle.sql",
       ],
     });
     const after = await snapshot();
@@ -127,7 +128,11 @@ test(
       assert.equal(user.customer_email_verified_at, null);
       delete user.customer_email_verified_at;
     }
-    for (const film of after.films) delete film.staff_managed_text;
+    for (const film of after.films) {
+      assert.equal(film.archived_at, null);
+      delete film.archived_at;
+      delete film.staff_managed_text;
+    }
     for (const booking of after.bookings)
       for (const key of Object.keys(booking))
         if (
@@ -159,6 +164,8 @@ test(
         delete screening[field];
       }
     for (const screening of after.screenings) {
+      assert.equal(screening.lifecycle_status, "active");
+      delete screening.lifecycle_status;
       assert.equal(screening.version, 1);
       delete screening.version;
     }
@@ -173,7 +180,7 @@ test(
       1357,
     );
     assert.deepEqual(await migrateDatabase(target), {
-      previouslyApplied: 25,
+      previouslyApplied: 26,
       applied: [],
     });
   },

@@ -61,6 +61,8 @@ export function readReservation(
 export function readReceipt(data, reference, items, quote, options = {}) {
   readReservation(data, items, quote, options);
   if (
+    (data.screeningStatus !== undefined &&
+      data.screeningStatus !== "cancelled") ||
     typeof data.contactEmail !== "string" ||
     !Number.isInteger(data.bookingId) ||
     data.bookingId <= 0 ||

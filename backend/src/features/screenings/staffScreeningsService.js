@@ -130,7 +130,11 @@ export function createStaffScreeningsService(repository, cinemas, seats) {
           film_id: snapshot.film_id,
           film_title: snapshot.film_title,
           ...timing,
-          status: screeningPhase(timing, snapshot.as_of),
+          status: screeningPhase(
+            { ...timing, lifecycle_status: snapshot.lifecycle_status },
+            snapshot.as_of,
+          ),
+          lifecycle_status: snapshot.lifecycle_status,
           screen_name: `${snapshot.city_name.toLocaleUpperCase("fi-FI")} ${snapshot.screen_ordinal}`,
         },
         availability: summarizeAvailability(snapshot),

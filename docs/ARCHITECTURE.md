@@ -1,5 +1,12 @@
 # RIO — Repository Architecture
 
+[Programme lifecycle](PROGRAMME-LIFECYCLE.md) lives in backend `features/programme/`
+with route/service/transaction repository boundaries. Additive0027 retains IDs and
+history with lifecycle guards/audit. Film, scheduling, allocation, seats and owner
+receipts consume the states; no alternate payment/allocation engine is added.
+Staff `features/programme/` composes explicit confirmations into existing detail
+pages. Customer checkout/receipts show owner-authorized cancellation state.
+
 ## Staff account management —13 December2026
 
 [Cashier management](STAFF-ACCOUNTS.md) lives in backend `features/staff/` with
