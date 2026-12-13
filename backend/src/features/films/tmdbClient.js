@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from "node:timers/promises";
+
 export class TmdbUpstreamError extends Error {
   constructor(message, { code, status = null, tmdbId = null } = {}) {
     super(message);
@@ -8,8 +10,8 @@ export class TmdbUpstreamError extends Error {
   }
 }
 
-function defaultSleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function defaultSleep(ms, signal) {
+  return sleep(ms, undefined, { signal });
 }
 
 function parseRetryAfterMs(headerValue, maxDelayMs) {
@@ -42,7 +44,10 @@ export function createTmdbClient({
     Math.min(Math.max(0, Number(maxRetries) || 0), 2),
   );
 
-  async function requestJson(path, { query = {}, tmdbId = null } = {}) {
+  async function requestJson(
+    path,
+    { query = {}, tmdbId = null, signal, beforeRequest } = {},
+  ) {
     const url = new URL(`${normalizedBaseUrl}${path}`);
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined && value !== null) {
@@ -52,6 +57,8 @@ export function createTmdbClient({
 
     let attempt = 0;
     while (true) {
+      signal?.throwIfAborted();
+      await beforeRequest?.();
       let response;
       try {
         response = await fetchImpl(url.toString(), {
@@ -61,9 +68,12 @@ export function createTmdbClient({
             Authorization: `Bearer ${accessToken}`,
           },
           redirect: "error",
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: signal
+            ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
+            : AbortSignal.timeout(timeoutMs),
         });
       } catch (err) {
+        if (signal?.aborted) throw signal.reason;
         if (err?.name === "TimeoutError" || err?.name === "AbortError") {
           throw new TmdbUpstreamError(
             `TMDB request timed out after ${timeoutMs}ms (${path}).`,
@@ -100,7 +110,7 @@ export function createTmdbClient({
           );
           await response.body?.cancel();
           attempt += 1;
-          await sleepImpl(delayMs);
+          await sleepImpl(delayMs, signal);
           continue;
         }
         throw new TmdbUpstreamError(
@@ -113,7 +123,7 @@ export function createTmdbClient({
         if (attempt < safeMaxRetries) {
           await response.body?.cancel();
           attempt += 1;
-          await sleepImpl(Math.min(300, maxRetryDelayMs));
+          await sleepImpl(Math.min(300, maxRetryDelayMs), signal);
           continue;
         }
         throw new TmdbUpstreamError(
@@ -133,6 +143,7 @@ export function createTmdbClient({
       try {
         payload = await response.json();
       } catch (err) {
+        if (signal?.aborted) throw signal.reason;
         if (err?.name === "TimeoutError" || err?.name === "AbortError") {
           throw new TmdbUpstreamError(
             `TMDB response timed out after ${timeoutMs}ms (${path}).`,
@@ -152,11 +163,33 @@ export function createTmdbClient({
         );
       }
 
+      signal?.throwIfAborted();
       return payload;
     }
   }
 
   return {
+    discoverMovies({ from, through, page }, options = {}) {
+      return requestJson("/discover/movie", {
+        ...options,
+        query: {
+          language,
+          include_adult: "false",
+          include_video: "false",
+          with_release_type: "2|3",
+          "release_date.gte": from,
+          "release_date.lte": through,
+          sort_by: "primary_release_date.asc",
+          page,
+        },
+      });
+    },
+    fetchMovieReleaseDates(tmdbId, options = {}) {
+      return requestJson(`/movie/${tmdbId}/release_dates`, {
+        ...options,
+        tmdbId,
+      });
+    },
     fetchMovieVideos(tmdbId) {
       return requestJson(`/movie/${tmdbId}/videos`, {
         query: { language, include_video_language: "en,null" },

@@ -1,5 +1,17 @@
 # RIO — Repository Architecture
 
+## Read-only TMDB release discovery — 13 December 2026
+
+[Release discovery](TMDB-RELEASE-DISCOVERY.md) lives alongside the existing importer
+in backend `features/films/`. `tmdbReleaseDiscovery.js` owns date validation,
+bounded pagination and verification of worldwide theatrical release records;
+`discoverTmdbCli.js` exposes a JSON preview. Both reuse `tmdbClient.js`, whose new
+discovery operations support cancellation and HTTP-attempt accounting. Common
+provider-only configuration is in `config/tmdbConfig.js`; import configuration
+still adds the isolated database guards. The preview has no database, poster
+storage, application route or background worker dependency. Import orchestration,
+staff controls and nightly coordination remain separate milestones.
+
 ## Curated movie showcase — 13 December 2026
 
 [The showcase feature](MOVIE-SHOWCASE.md) lives in backend `features/showcase/`:
