@@ -6,7 +6,10 @@ import os
 from pathlib import Path
 import subprocess
 
-from automatic import APPS, NAMESPACE, ORIGINS, RAHTI, REPOSITORY, checked_image, guarded_hash, spec_hash
+from automatic import (
+    APPS, NAMESPACE, ORIGINS, RAHTI, REPOSITORY, REQUIRED_SCHEMA_REVISION,
+    checked_image, guarded_hash, spec_hash,
+)
 
 
 def objects(policy):
@@ -57,7 +60,7 @@ def main():
     deployments = {name: json.loads(read("oc", "get", "deployment", name, "-n", NAMESPACE, "-o", "json")) for name in APPS}
     for name, deployment in deployments.items():
         checked_image(deployment, name)
-    policy = {"version": 1, "schemaRevision": "0024", "guardedTreeSha256": guarded_hash(root),
+    policy = {"version": 1, "schemaRevision": REQUIRED_SCHEMA_REVISION, "guardedTreeSha256": guarded_hash(root),
               "approvedSource": main["sha"], "origins": ORIGINS, "paymentsEnabled": True,
               "deploymentSpecs": {name: spec_hash(value) for name, value in deployments.items()}}
     os.umask(0o077)
@@ -69,7 +72,7 @@ def main():
         "prevent_self_review": False, "reviewers": [], "can_admins_bypass": False,
     }, indent=2) + "\n")
     print("Prepared RBAC, baseline and environment review; nothing applied and no token created.")
-    print("An operator must separately verify the actual 0024 migration ledger/checksums and runtime baseline.")
+    print(f"An operator must separately verify the actual {REQUIRED_SCHEMA_REVISION} migration ledger/checksums and runtime baseline.")
 
 
 if __name__ == "__main__":
