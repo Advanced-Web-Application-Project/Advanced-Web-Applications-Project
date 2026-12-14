@@ -392,6 +392,23 @@ label {
 }
 .screening-detail-summary {
   padding: 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+.screening-detail-poster {
+  width: clamp(4rem, 12vw, 8rem);
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 0.4rem;
+  flex-shrink: 0;
+}
+.screening-detail-copy {
+  min-width: 0;
+}
+.programme-action-compact {
+  margin-block: 1.25rem;
 }
 .screening-detail-summary h2 {
   margin-top: 0;
@@ -445,6 +462,7 @@ label {
 @media (max-width: 720px) {
   .screening-detail-summary {
     padding: 1.25rem;
+    gap: 1rem;
   }
   .list-toolbar .button-link {
     font-size: var(--font-small);
@@ -1216,7 +1234,12 @@ label {
   accent-color: #e8bc64;
 }
 .showcase-selection {
-  padding-left: 1.5rem;
+  list-style: none;
+  padding: 0;
+  margin-block: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
 }
 .showcase-editor .form-actions {
   display: flex;
@@ -1304,4 +1327,88 @@ label {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+.showcase-selected {
+  margin-bottom: 2rem;
+}
+.showcase-selected h2 {
+  margin-top: 0;
+}
+.showcase-selected-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid #7b6142;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #100f10;
+}
+.showcase-selected-artwork {
+  position: relative;
+}
+.showcase-selected-artwork img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.showcase-selected-artwork .showcase-slot {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: #e8bc64;
+  color: #100f10;
+  font-weight: 700;
+}
+.showcase-selected-title {
+  flex: 1;
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.showcase-selection button {
+  margin: 0 0.75rem 0.75rem;
+  padding: 0.4rem 0.7rem;
+  font-size: var(--font-small);
+}
+.dashboard-screening .dashboard-poster {
+  width: 5rem;
+  height: 7.5rem;
+  object-fit: cover;
+  border-radius: 0.4rem;
+  flex-shrink: 0;
+}
+.dashboard-screening .dashboard-screening-copy {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 42rem) {
+  .dashboard-screening {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .dashboard-screening .dashboard-poster {
+    width: 4rem;
+    height: 6rem;
+  }
+  .dashboard-screening > .dashboard-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 60rem) {
+  .showcase-selection {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  }
+}
+
+.reservation-screening {
+  margin-bottom: 1.5rem;
 }

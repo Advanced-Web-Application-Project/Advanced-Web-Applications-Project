@@ -6,6 +6,7 @@ import {
   createDecipheriv,
   timingSafeEqual,
 } from "node:crypto";
+import { bookingConfirmationText } from "./bookingConfirmationText.js";
 import { createMailTransport } from "../../shared/mail/mailTransport.js";
 import { PaymentError, paymentIdValid } from "../payments/paymentsService.js";
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -145,7 +146,7 @@ export function createTicketConfirmations({ pool, origin, config }) {
         try {
           const payment = (
             await pool.query(
-              "SELECT kind,snapshot FROM booking_payments WHERE id=$1 AND state='paid'",
+              "SELECT kind,snapshot,amount_cents FROM booking_payments WHERE id=$1 AND state='paid'",
               [row.payment_id],
             )
           ).rows[0];
@@ -163,7 +164,12 @@ export function createTicketConfirmations({ pool, origin, config }) {
             subject: "Your RIO booking confirmation",
             encoding: "base64",
             signal: AbortSignal.timeout(20000),
-            text: `Your payment is confirmed. Booking reference: ${payment.snapshot.bookingId}.\n\nOpen your private receipt to view your screening, places and stored total, or print/save it:\n${link.href}\n\n${payment.kind === "guest" ? "Keep this link private. It expires 24 hours after the screening. It grants receipt access, not admission validation." : "Sign in to the RIO account that owns this booking."}`,
+            text: bookingConfirmationText({
+              snapshot: payment.snapshot,
+              amountCents: payment.amount_cents,
+              link: link.href,
+              guest: payment.kind === "guest",
+            }),
             disableFileAccess: true,
             disableUrlAccess: true,
           });

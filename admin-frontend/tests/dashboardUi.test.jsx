@@ -1,5 +1,11 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import App from "../src/App.jsx";
@@ -229,4 +235,21 @@ test("malformed programme dates fail as a recoverable read rather than crashing 
   await screen.findByRole("alert");
   expect(screen.queryByText("Screenings today")).toBe(null);
   expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+});
+
+test("upcoming dashboard posters use retained artwork and recover a missing image", async () => {
+  const data = snapshot();
+  data.screenings[1].film_artwork_url = `/api/media/posters/${"a".repeat(64)}.webp`;
+  install({ read: () => response(data) });
+  const poster = await screen.findByRole("img", {
+    name: "Programme film 2 poster",
+  });
+  expect(poster.getAttribute("src")).toBe(data.screenings[1].film_artwork_url);
+  expect(
+    screen
+      .getByRole("img", { name: "Programme film 3 poster" })
+      .getAttribute("src"),
+  ).toContain("poster-placeholder.svg");
+  fireEvent.error(poster);
+  expect(poster.getAttribute("src")).toContain("poster-placeholder.svg");
 });

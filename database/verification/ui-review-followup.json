@@ -1,0 +1,197 @@
+{
+  "date": "2026-12-14",
+  "base": "a39d75a8d67abd302749d616392d8e153653648e",
+  "scope": [
+    "Selected showcase poster cards and removal viewport/focus preservation",
+    "Staff account search action spacing",
+    "Screening detail poster and adjacent Edit/lifecycle controls",
+    "Scrollable customer film strip with hidden native scrollbar",
+    "Preserved cancelled purchase history during abandoned-checkout filtering"
+  ],
+  "automated": {
+    "staffUnit": 64,
+    "staffComponents": 187,
+    "staffLint": "passed",
+    "staffFormat": "passed",
+    "staffBuild": "passed",
+    "backend": 46,
+    "backendFailures": 0,
+    "backendSkipped": 0,
+    "customerLint": "passed",
+    "customerFormat": "passed",
+    "customerBuild": "passed",
+    "customerComponentAndUnit": "Previous checkout checkpoint 177 component/33 unit passed; only customer CSS changed in this follow-up"
+  },
+  "commands": {
+    "staff": [
+      "npm run test:unit",
+      "npm run test:components",
+      "npm run lint",
+      "npm run format:check",
+      "npm run build"
+    ],
+    "backend": [
+      "TEST_DATABASE_URL=<isolated-loopback-source> TEST_SELECTION_DATABASE_URL=<isolated-loopback-source> node --test tests/staffScreenings.test.js tests/seatSelection.test.js tests/programmeLifecycle.test.js tests/customerPurchases.test.js tests/payments.test.js tests/bookingConfirmationText.test.js"
+    ],
+    "customer": [
+      "npm run lint",
+      "npm run format:check",
+      "npm run build"
+    ]
+  },
+  "method": "Hash-matched independent production builds; Playwright Chromium with actual Express/auth/CSRF/PostgreSQL and managed synthetic artwork. Generated fixture databases/media cleaned after use. Backend payment provider simulated and SMTP local capture.",
+  "matchedSourceConfigFixtureFiles": 254,
+  "browserChecks": [
+    {
+      "group": "Selected posters",
+      "name": "five retained posters, position badges and remove controls are in the selected section",
+      "passed": true
+    },
+    {
+      "group": "Removal scroll",
+      "name": "desktop removal keeps the current viewport and next selected button focused",
+      "passed": true
+    },
+    {
+      "group": "Removal scroll",
+      "name": "mobile removal through the final poster preserves viewport without heading jumps",
+      "passed": true
+    },
+    {
+      "group": "Account search spacing",
+      "name": "search action has the normal form gap at desktop and mobile widths",
+      "passed": true
+    },
+    {
+      "group": "Screening details",
+      "name": "detail poster loads and Edit/Remove share a compact action row with an explicit confirmation",
+      "passed": true
+    },
+    {
+      "group": "Customer film strip",
+      "name": "film strip scrolls with wheel and keyboard while both native scrollbar styles are hidden",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "regression": "Lifecycle tests caught staff-cancelled purchase receipts being omitted by abandoned-checkout filtering. The list now explicitly preserves those receipts; complete affected backend checks pass.",
+  "boundaries": [
+    "No migration, retained/shared database, dependency, runtime configuration or deployment change",
+    "No external payment, inbox delivery, trailer playback or Safari verification in this follow-up",
+    "No recording; no browser Remove/Cancel confirmation submitted"
+  ],
+  "sourceSha256": {
+    "admin-frontend/src/features/bookings/components/StaffReservation.jsx": "a4a25a97eaf292c5bbc258ebe953922a4cb0d3332372534083c567f8eb6dcf65",
+    "admin-frontend/src/features/dashboard/components/StaffDashboard.jsx": "02a83fbbb192e4829f48dc81f43236385f21ac131b7e7079ef3134af93b53ea4",
+    "admin-frontend/src/features/programme/ProgrammeLifecycle.jsx": "ae0fa6802c06581022928710ed70f48074dafc723b285e2da917aaba5c3b93fe",
+    "admin-frontend/src/features/screenings/components/StaffScreeningDetail.jsx": "1d0acd16861422dc5d0f64b82b6d26bf8555df079f8644be41476bdb111bf913",
+    "admin-frontend/src/features/showcase/ShowcaseWorkspace.jsx": "ebeff8794f2c38112c4b33b3e86fdb2fb82a08991bc89ee8ed643c73668b4975",
+    "admin-frontend/src/features/staffAccounts/StaffAccountsList.jsx": "6d206434987589f5da0041dbe0aa4e7c340c4fb1c95ddbfe6cfa096fca913de4",
+    "admin-frontend/src/pages/StaffReservationPage.jsx": "d2914db695a9a9edb5b07b0eea9ae77f55ed746b34a25fc11604781cee6de267",
+    "admin-frontend/src/styles/global.css": "5a9c896bd4b7183ad838272ce0b9e72270402f44c2277b4adb637828b9230421",
+    "admin-frontend/tests/dashboardUi.test.jsx": "88f39ae8a5bdf5a07f3e2a51a163498297c3e7cb969b39ef98e99afd76fed02a",
+    "admin-frontend/tests/reservationPages.test.jsx": "fed63b252eb3b28fe6b3628a15f3174fbba93fffbd1f24623f8cdf9d37124a88",
+    "admin-frontend/tests/screeningDetail.test.jsx": "3242a12c969af73164302b9210bdb7ee95d626c359cfd565746bf79955cd9819",
+    "admin-frontend/tests/showcase.test.jsx": "adaf2c41526eafdecffbe9e1626b1cf64b1a377996e21664e899178a464c9d14",
+    "backend/src/features/bookings/bookingsRepository.js": "35758be29fbcd8609d1c1e0dbafdbf7dacc745dc73268df5e1e5bd3633c9546c",
+    "backend/src/features/screenings/staffScreeningsService.js": "27d73213b374252aee458bb9c448dac896d544e1f213f1bdad6c41bda41a8e13",
+    "backend/src/features/seats/seatsRepository.js": "63a17b41ad0322978a36be79979096175688dc6e871b85ecf7a05694c3c82138",
+    "backend/src/features/tickets/bookingConfirmationText.js": "b1e4c7dbd8072b9870ea62cbe97cf513606e17903316df38d477881fde28d410",
+    "backend/src/features/tickets/ticketConfirmations.js": "c2750f56f382a953b5c1efde0c7a851538ffb8e7ac8969513c5d709de99ab9dc",
+    "backend/tests/bookingConfirmationText.test.js": "eb297ab6bd7be84880a89c3d169d00001c8e003658a892ed5cba8e44d099c8a9",
+    "backend/tests/customerPurchases.test.js": "7220f8f5d8315de865e47049996aaa9029e77100993a9cb43788ec9cd2fac63b",
+    "backend/tests/payments.test.js": "287de38a5541e1c9351d41a76699344ad39691744d02e7ebde9c37070dcec67e",
+    "backend/tests/staffScreenings.test.js": "653aba28505a0e7dc3a8baee5d24c9508c57ffc0fced6ddd32ef1562ed6ff148",
+    "frontend/src/features/account/components/AccountNavigation.jsx": "f0cf766561d77a72e8d375c9257688aee63703e59ec6f60afb9e9406ab4b2cd3",
+    "frontend/src/features/bookings/components/BookingReceipt.jsx": "ff2de1bad0483745557c3ce9d9738c38c06de5c17a8c7c1083472ae065a9fabd",
+    "frontend/src/features/bookings/components/CustomerReservation.jsx": "948e0714a38d3fc75e9e82c20ac7b36fa10d7b84f0c5d6866ec579153c19d433",
+    "frontend/src/features/bookings/components/GuestCheckout.jsx": "2ea6f6ba5c4d01dd5955118bbd835b7477cca34ef79e847e96efdc0265e56abf",
+    "frontend/src/features/bookings/components/MyReservations.jsx": "a587ba06594f3ae153de57209d597c63bbb0e96fbc93cbc7db731548765bef02",
+    "frontend/src/features/bookings/services/reservationPresentation.js": "e3b5cf172fb77e2f00d10af1d80cedb6b918817a06ff8a65cc385dc25d4cb131",
+    "frontend/src/features/payments/components/PaymentReceipt.jsx": "5faf41df20e2db3d0a37d0b03272818a5cea88f68c4cc866873cd825365afa34",
+    "frontend/src/features/seats/components/SeatSelection.jsx": "12fa0dc9e9b846a07a6547ec5e654387fc83624b38fc3978d26c3714c28262c1",
+    "frontend/src/features/seats/hooks/useSeatSelection.js": "3f4ad47115b4177da58cf3d9520abc38c2cddb5fe11aeeafa52c66990617dacb",
+    "frontend/src/features/showcase/PlaybackControls.jsx": "dda7219d5c7d330f76ef9a51bd29d205f2170f25ba09f04cefe5261962cab44c",
+    "frontend/src/features/showcase/TrailerPlayer.jsx": "52ad0fa6f02bc220d073873bf52cf8d07e1f4343d35e190a354cc248eb68c8be",
+    "frontend/src/features/tickets/components/PrivateTicket.jsx": "a74c4c2d218e89640d31699093f926f508315d1830970e1390929a608a1d4b96",
+    "frontend/src/layouts/CustomerLayout.jsx": "ea95c75a7ae0b87c5ff4ee803b77727e223c59e6f704a77a61d996ca8632197b",
+    "frontend/src/pages/BookingPage.jsx": "7a01cae422d3a1fcf52de1b7a4a77c4893ac9f8fe052a370d88b923ca3474e1c",
+    "frontend/src/styles/global.css": "36e6aa3cf5885915b7b8246393bc213e97dd6e0235854423f3712710aa0493a7",
+    "frontend/tests/CustomerPayments.test.jsx": "6f6ffcab7af1a2800e7a8240fc85dc8abb269949454b8d9d4373fac3c2fd4b4a",
+    "frontend/tests/PaymentReceipt.test.jsx": "6d266e4c8d327aaae5d2c207237730a0e5039953b27c926708e8a76d2bd7848b",
+    "frontend/tests/TicketConfirmation.test.jsx": "c61094f2ee6c571411bdd5111df38523c0ab3e043bf538cb767b35105fb8e004",
+    "frontend/tests/catalogue.test.jsx": "2bc3f750adaf22358e10972db1d09e1e6e9d58929b50ba5553b0e55026c79406",
+    "frontend/tests/guestCheckout.test.jsx": "ed46ddb6bcf8172860b4657980ab82574e898f9b523e72186cc852c1f0cffe6a",
+    "frontend/tests/myReservations.test.jsx": "6954d8894afbb2a4ff85378cc751d9922f0f1b0414254f9c019b41b1228f1cbf",
+    "frontend/tests/ownedPurchaseCheckout.test.jsx": "ba575f01c0a1a1a347114e7274af96b033ccc506db5179f18fd502460ac51ad6",
+    "frontend/tests/seatSelection.test.jsx": "11ae0c7e0cef9b20cb75619e5209488ad307b53967d0a48d73a1ed6d615ba13c",
+    "frontend/tests/selectionSummary.test.jsx": "6af0419db602b1599bfbb44c5f8bd4fe2d17fe7a38de7e3ed7ee9f35909b8b1d",
+    "frontend/tests/showcase.test.jsx": "27c4d5c8a24ff86a2223028998b559e07e9bba6922eff1fca2493f7c945ee125",
+    "backend/tests/ownedPurchaseMigration.test.js": "d7bb1153a1017dad7ce719e209fbb7da383013fb59a58be76f3ec4354809ef80"
+  },
+  "reservationFollowup": {
+    "date": "2026-12-14",
+    "scope": [
+      "Reservation screening poster persists across selection, contact, review and confirmation",
+      "Back toolbar, screening summary and recovery panel spacing",
+      "Wrapping recovery action gap and confirmation bookings-action margin"
+    ],
+    "automated": {
+      "staffUnit": 64,
+      "staffComponents": 187,
+      "lint": "passed",
+      "formatCheck": "passed",
+      "build": "passed",
+      "failures": 0,
+      "skipped": 0
+    },
+    "browserChecks": [
+      {
+        "group": "Reservation recovery",
+        "name": "recovery buttons, Back link and panels have gaps at desktop and mobile widths without creating a reservation",
+        "passed": true
+      },
+      {
+        "group": "Reservation poster",
+        "name": "cashier keeps the same managed poster through seat choice, contact and review",
+        "passed": true
+      },
+      {
+        "group": "Reservation confirmation",
+        "name": "confirmation retains the poster and a spaced bookings action; only one real local reservation is created",
+        "passed": true
+      }
+    ],
+    "pageErrors": [],
+    "method": "Real built staff app, cashier session/CSRF, Express/PostgreSQL and managed synthetic artwork. One unpaid reservation created only inside the generated disposable fixture; no provider payment or mail.",
+    "fixtureResult": "Oulu cashier made exactly one real unpaid reservation in a generated database after explicit confirmation; booking return worked and cleanup completed",
+    "limits": [
+      "No retained/shared data, payment, mail, schema or deployment changes",
+      "Backend unchanged since 46 passing affected checks; not rerun for presentation-only reservation changes"
+    ]
+  },
+  "backendCiRegression": {
+    "date": "2026-12-14",
+    "checkoutBase": "cb3efad64d08602b16c36354b823edc098526d98",
+    "file": "backend/tests/ownedPurchaseMigration.test.js",
+    "cause": "The legacy assertion dereferenced .find(...).status for an abandoned expired purchase intentionally hidden from the default list.",
+    "change": "Assert absence from the list; keep direct owned-receipt expiry, exact deadline, idempotency, disabled payment/release and late refund assertions unchanged. No runtime or migration changes for this fix.",
+    "reproduction": "All six original winter/summer/DST date cases reproduced the reported failure.",
+    "focused": {
+      "tests": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "fullBackend": {
+      "command": "npm run test:postgres",
+      "tests": 432,
+      "passed": 432,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 146.14
+    },
+    "method": "Full serial backend runner using generated disposable local PostgreSQL databases; provider SDKs simulated and email captured locally as defined by existing tests. No retained/shared data changes.",
+    "ci": "Local verification only. The test fix has not been committed/pushed by the agent; remote CI status is not inferred."
+  }
+}

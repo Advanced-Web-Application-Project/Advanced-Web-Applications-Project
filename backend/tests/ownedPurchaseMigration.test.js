@@ -239,10 +239,11 @@ test(
         assert.equal(unified.canPay, false);
         assert.equal(unified.canRelease, false);
         assert.equal(
-          (await bookings.listCustomerBookings({}, actor)).bookings.find(
-            (b) => b.bookingId === hold.bookingId,
-          ).status,
-          "expired",
+          (await bookings.listCustomerBookings({}, actor)).bookings.some(
+            (booking) => booking.bookingId === hold.bookingId,
+          ),
+          false,
+          "The default list hides an abandoned checkout; its owned receipt remains accessible above",
         );
         await assert.rejects(
           bookings.createCustomerPurchase(request, k, actor),

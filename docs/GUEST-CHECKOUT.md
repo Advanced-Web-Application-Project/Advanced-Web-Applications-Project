@@ -32,11 +32,13 @@ quote and a retryable owned five-minute hold. Stripe handoff remains separate.
 
 ## Customer flow
 
-1. Choose a screening and places; Check selection, then Continue to guest checkout.
+1. Choose a screening and places, then **Continue to checkout**. The same action
+   validates the current selection and opens checkout; invalid/unavailable places
+   stay at the seat map with feedback. There is no separate checked-selection page.
 2. Review movie/city/screen/showtime, choose each place's adult/child category and
    enter an email. Categories automatically request current server prices; email
    is not sent when quoting. Loading, pricing failure and retry have distinct states.
-3. Start five-minute checkout explicitly creates the hold. Quoting/typing alone
+3. **Check out** explicitly creates the existing five-minute hold. Quoting/typing alone
    allocates nothing. The button prevents duplicate submission.
 4. The hold shows original total, unpaid state, stored deadline and a countdown
    capped at five minutes. Inputs freeze so a retry cannot silently change the

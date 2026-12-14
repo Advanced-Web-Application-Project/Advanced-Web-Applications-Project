@@ -133,9 +133,7 @@ test("signed-in checkout allocates owned purchase without client contact and kee
   await screen.findByText("Account checkout");
   await user.selectOptions(screen.getByRole("combobox"), "child");
   await screen.findAllByText("€6.00");
-  await user.click(
-    screen.getByRole("button", { name: "Start five-minute checkout" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Check out" }));
   await screen.findByText("Your checkout hold");
   const writes = calls.filter((c) => c.path === "/api/customer/purchases");
   expect(writes).toHaveLength(1);
@@ -176,9 +174,7 @@ test("uncertain owned attempt survives logout and account switching; original ac
       },
     });
   await screen.findAllByText("€12.00");
-  await user.click(
-    screen.getByRole("button", { name: "Start five-minute checkout" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Check out" }));
   await screen.findByRole("button", { name: "Retry checkout" });
   act(() => model.change({ status: "anonymous", session: null }));
   expect(screen.queryByText(/owner@example.invalid/)).toBeNull();
@@ -215,9 +211,7 @@ test("guest hold stays guest-owned after sign-in and releases through bearer API
     screen.getByRole("textbox", { name: "Email address" }),
     "guest@example.invalid",
   );
-  await user.click(
-    screen.getByRole("button", { name: "Start five-minute checkout" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Check out" }));
   await screen.findByText("Your checkout hold");
   act(() => model.change({ status: "authenticated", session }));
   await user.click(

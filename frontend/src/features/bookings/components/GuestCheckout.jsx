@@ -253,7 +253,7 @@ export default function GuestCheckout({
                 ? "Starting checkout…"
                 : state.attempt
                   ? "Retry checkout"
-                  : "Start five-minute checkout"}
+                  : "Check out"}
             </button>
           )}
           <button

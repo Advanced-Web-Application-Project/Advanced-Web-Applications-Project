@@ -79,6 +79,35 @@ returns to the unresolved checkout. Reload/new tab loses the in-memory draft and
 never reconstructs/replays a request. Owned bookings are recovered through current
 owner list/detail reads; matching a similar booking does not prove a request failed.
 
+## Abandoned checkout history — 14 December 2026
+
+The default owner list hides expired five-minute purchase holds without a paid or
+refund outcome. Filtering happens before the 20-row page boundary, so abandoned
+attempts cannot fill an otherwise useful page. The client also hides a loaded hold
+when its server-based deadline elapses. Pay-later reservations, paid purchases and
+refund history and staff-cancelled screening receipts remain visible. This is presentation filtering: retained rows and
+owner-authorized direct reference lookup remain unchanged.
+
+Paid/cancelled bookings omit obsolete payment deadlines. Healthy payment/private
+receipts have no manual Check again action; errors retain explicit retry. The
+nested payment receipt owns one Back to bookings action, and cancelled receipts
+retain their parent return action. No duplicate reopen link is shown inside the
+opened My bookings receipt.
+
+Root payment-return links are allowed through an unresolved same-tab draft's
+navigation guard. They still require the existing guest cookie or current owner
+session, and only the server-confirmed payment state labels a receipt paid. A
+redirect itself never establishes payment. Guest and owner full-return workflows
+were checked locally with a simulated Stripe provider; live Stripe is separate.
+
+The migration/expiry integration test follows this list policy at all six tested
+winter/summer/DST instants. It separately verifies direct owned receipts project
+expired at the exact five-minute boundary and cannot renew, pay or release the
+hold; late settlement enters the existing refund path. The earlier list lookup
+assumed the hidden row remained visible and has been corrected to assert absence.
+The full local backend suite passes 432 tests with zero failures/skips; see
+[UI review follow-up evidence](../database/verification/ui-review-followup.json).
+
 ## UI, receipts and compatibility
 
 /bookings is the new header destination. /reservations remains a compatible route

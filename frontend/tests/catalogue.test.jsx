@@ -225,15 +225,16 @@ test.each([
       capacity + 10,
     );
     await user.click(seat);
-    await user.click(screen.getByRole("button", { name: "Check selection" }));
-    await screen.findByRole("region", { name: "Your selection summary" });
+    await user.click(
+      screen.getByRole("button", { name: "Continue to checkout" }),
+    );
+    await screen.findByRole("heading", { name: "Guest checkout" });
     const validation = fetch.mock.calls.find(
       ([path]) => path === "/api/seats/validate",
     );
     expect(JSON.parse(validation[1].body).screenId).toBe(screenId);
-    await user.click(
-      screen.getAllByRole("button", { name: "Change screening" }).at(-1),
-    );
+    await user.click(screen.getByRole("button", { name: "Back to seats" }));
+    await user.click(screen.getByRole("button", { name: "Change screening" }));
     await screen.findByRole("heading", { level: 1, name: "Northern Lights" });
     expect(window.location.search).toContain("cityId=1");
   },
@@ -499,9 +500,6 @@ async function openCheckout(user, model) {
     await screen.findByRole("button", { name: /^Row 1, seat 2,/ }),
   );
   await user.click(
-    screen.getByRole("button", { name: "Check selection", exact: true }),
-  );
-  await user.click(
     await screen.findByRole("button", {
       name: "Continue to checkout",
       exact: true,
@@ -562,9 +560,7 @@ test("held checkout survives account navigation and browser back without another
     screen.getByLabelText("Email address"),
     "hold@example.invalid",
   );
-  await user.click(
-    screen.getByRole("button", { name: "Start five-minute checkout" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Check out" }));
   await screen.findByRole("heading", { name: "Your checkout hold" });
   await signInFromCheckout(user);
   expect(
@@ -591,9 +587,7 @@ test("uncertain hold retries exact request after an account detour; failed relea
     screen.getByLabelText("Email address"),
     "retry@example.invalid",
   );
-  await user.click(
-    screen.getByRole("button", { name: "Start five-minute checkout" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Check out" }));
   await screen.findByRole("button", { name: "Retry checkout" });
   await signInFromCheckout(user);
   await user.click(screen.getByRole("button", { name: "Retry checkout" }));
@@ -743,9 +737,7 @@ test("owned hold remains mounted while reading My bookings and resumes without a
     user = userEvent.setup();
   await account.change(8);
   await openCheckout(user, account.model);
-  await user.click(
-    screen.getByRole("button", { name: "Start five-minute checkout" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Check out" }));
   await screen.findByRole("heading", { name: "Your checkout hold" });
   expect(api.creates).toHaveLength(1);
   expect(api.creates[0].body.clientEmail).toBeUndefined();
@@ -755,4 +747,51 @@ test("owned hold remains mounted while reading My bookings and resumes without a
   await user.click(screen.getByRole("link", { name: "Resume checkout" }));
   await screen.findByRole("heading", { name: "Your checkout hold" });
   expect(api.creates).toHaveLength(1);
+});
+
+test("payment return can open a server-confirmed receipt while an existing draft is locked", async () => {
+  const api = checkoutApi(),
+    account = routeAccount(),
+    user = userEvent.setup();
+  await openCheckout(user, account.model);
+  await user.type(
+    screen.getByLabelText("Email address"),
+    "hold@example.invalid",
+  );
+  await user.click(screen.getByRole("button", { name: "Check out" }));
+  await screen.findByRole("heading", { name: "Your checkout hold" });
+  const prior = globalThis.fetch,
+    paymentId = "72b766db-cbc1-4bc4-94ae-304d3c497ecb";
+  vi.stubGlobal("fetch", (path, options) =>
+    String(path).includes("/api/payments/guest/" + paymentId)
+      ? Promise.resolve(
+          response({
+            id: paymentId,
+            bookingId: 71,
+            state: "paid",
+            amountCents: 1200,
+            currency: "EUR",
+            confirmation: "unavailable",
+            tickets: [{ seatId: 2, label: "2", category: "adult" }],
+            visit: {
+              filmTitle: "Northern Lights",
+              cityName: "Oulu",
+              capacity: 100,
+              startsAt: shows[0].screening_time,
+            },
+          }),
+        )
+      : prior(path, options),
+  );
+  await act(async () => {
+    window.history.pushState({}, "", "/?payment=" + paymentId);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await screen.findByRole("heading", {
+    name: "Payment confirmed",
+    exact: true,
+  });
+  expect(window.location.search).toContain(paymentId);
+  expect(api.creates).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
 });

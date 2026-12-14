@@ -37,6 +37,24 @@ over URL defaults. Film selection previews poster/runtime and, for unambiguous
 times, end/ready times. No navigation or selection saves automatically. Successful
 create/edit offers Return to programme for the actual saved screen/day.
 
+## Detail posters and actions — 14 December 2026
+
+Screening details reuse FilmPoster with the nullable `film_artwork_url` from the
+protected staff detail response. Missing/failed artwork uses the standard RIO
+placeholder. The existing occupancy snapshot supplies the retained film URL;
+public seat/availability responses remain unchanged. The staff reservation summary
+uses the same poster presentation through its selection/review/confirmation steps;
+see [reservation UI](STAFF-RESERVATION-UI.md).
+
+Future administrator Edit and available Remove/Cancel actions share a compact
+control row. The former standalone Manage screening panel is removed from this
+view. The same lifecycle component still owns blockers, version review, reason,
+explicit confirmation and uncertain-outcome recovery. Cashier scope, edit gates,
+paid/invoiced blockers and protected CEO allocation rules are unchanged.
+
+Desktop/mobile checks and real PostgreSQL lifecycle/public-seat coverage are in
+[UI review follow-up evidence](../database/verification/ui-review-followup.json).
+
 ## Automatic archive
 
 The backend uses one database timestamp per programme read:

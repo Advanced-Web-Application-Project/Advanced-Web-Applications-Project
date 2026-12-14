@@ -21,16 +21,18 @@ function AccountSearch({ q, setParams }) {
         maxLength={200}
         onChange={(event) => setSearch(event.target.value)}
       />
-      <button type="submit">Search accounts</button>
-      {q && (
-        <Link
-          className="button-link secondary"
-          to="/staff-accounts"
-          onClick={() => setSearch("")}
-        >
-          Clear search
-        </Link>
-      )}
+      <div className="form-actions">
+        <button type="submit">Search accounts</button>
+        {q && (
+          <Link
+            className="button-link secondary"
+            to="/staff-accounts"
+            onClick={() => setSearch("")}
+          >
+            Clear search
+          </Link>
+        )}
+      </div>
     </form>
   );
 }

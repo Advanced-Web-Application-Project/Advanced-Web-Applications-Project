@@ -200,7 +200,7 @@ test("refresh announces and removes a newly unavailable selected place and inval
   await screen.findByText("Selection checked. These places are not reserved.", {
     selector: ".selection-valid",
   });
-  await user.click(screen.getByRole("button", { name: "Refresh seats" }));
+  await act(async () => window.dispatchEvent(new Event("focus")));
   await waitFor(() =>
     expect(seat(2).getAttribute("aria-disabled")).toBe("true"),
   );
@@ -248,7 +248,7 @@ test("stale validation cannot approve edited choices or a different screening, e
   ).toBe(null);
   await user.click(check());
   expect(
-    screen.getByRole("button", { name: "Checking selection…" }).disabled,
+    screen.getByRole("button", { name: "Checking availability…" }).disabled,
   ).toBe(true);
   view.rerender(
     <SeatSelection
@@ -305,7 +305,7 @@ test("old inventory cannot replace a new screening; pending, empty and failed re
   );
   await userEvent
     .setup()
-    .click(screen.getByRole("button", { name: "Refresh seats" }));
+    .click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByRole("button", { name: /Row 1, seat 2,/ });
 });
 

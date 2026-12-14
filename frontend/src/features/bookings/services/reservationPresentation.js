@@ -12,3 +12,13 @@ export function reservationStatus(receipt, elapsed = 0) {
     ? "expired"
     : receipt.status;
 }
+
+export function isAbandonedCheckout(receipt, elapsed = 0) {
+  return (
+    receipt.kind === "purchase" &&
+    reservationStatus(receipt, elapsed) === "expired" &&
+    !["paid", "refund_pending", "refunded", "refund_failed"].includes(
+      receipt.payment?.state,
+    )
+  );
+}

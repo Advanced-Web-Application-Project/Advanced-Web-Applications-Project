@@ -1,0 +1,118 @@
+{
+  "date": "2026-12-14",
+  "base": "a39d75a8d67abd302749d616392d8e153653648e",
+  "scope": "Dashboard retained posters, top selected-film editor, stable showcase background and RIO playback controls",
+  "automated": {
+    "customerUnit": 33,
+    "customerComponents": 174,
+    "staffUnit": 64,
+    "staffComponents": 185,
+    "failures": 0,
+    "skipped": 0,
+    "bothApps": [
+      "lint passed",
+      "format:check passed",
+      "build passed"
+    ]
+  },
+  "commands": {
+    "eachFrontend": [
+      "npm run test:unit",
+      "npm run test:components",
+      "npm run lint",
+      "npm run format:check",
+      "npm run build"
+    ]
+  },
+  "execution": {
+    "unit": "Checkout",
+    "componentLintFormatBuild": "Hash-matched disposable source copy; fresh npm ci --offline --ignore-scripts from unchanged locks after checkout tooling stalled",
+    "matchedSourceConfigFixtureFiles": 254,
+    "browser": "Playwright Chromium, production React builds, actual Express/auth and generated disposable PostgreSQL; managed synthetic artwork",
+    "controlledProviderPath": "TMDB trailer references and primary YouTube SDK events simulated",
+    "actualProviderPath": "Separate browser context with real YouTube SDK/embed and public trailer; provider time progression, muted state, paused state and unmuted state checked"
+  },
+  "browserChecks": [
+    {
+      "name": "real administrator dashboard displays a decoded managed poster",
+      "passed": true
+    },
+    {
+      "name": "staff selected titles and save live above available films and save exactly five",
+      "passed": true
+    },
+    {
+      "name": "selected film removal/reselection supports keyboard and preserves stored order",
+      "passed": true
+    },
+    {
+      "name": "staff narrow selected section has no horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "full video surface toggles playback without a playing icon or native pointer hover",
+      "passed": true
+    },
+    {
+      "name": "mute is yellow, upper-right, hover/focus revealed and does not pause playback",
+      "passed": true
+    },
+    {
+      "name": "poster geometry stays fixed across all five different caption lengths",
+      "passed": true
+    },
+    {
+      "name": "mobile controls remain inside the player and playback text is visually hidden",
+      "passed": true
+    },
+    {
+      "name": "missing trailer uses retained artwork without a broken control",
+      "passed": true
+    },
+    {
+      "name": "touch devices retain a visible upper-right mute control without hover",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "actualYouTube": {
+    "passed": true,
+    "realYouTube": true,
+    "mutedProgress": true,
+    "pause": true,
+    "unmute": true
+  },
+  "boundaries": [
+    "No backend API, schema, runtime configuration, dependency or release-contract changes",
+    "No retained/shared database changes from acceptance workflows",
+    "No hosted rollout or hosted provider verification",
+    "No video download/rehosting, Safari or recording",
+    "YouTube startup/pause branding and overlays can remain; pointer blocking does not guarantee full UI removal",
+    "No new real TMDB lookup or payment-provider verification"
+  ],
+  "sourceSha256": {
+    "admin-frontend/src/features/dashboard/components/StaffDashboard.jsx": "02a83fbbb192e4829f48dc81f43236385f21ac131b7e7079ef3134af93b53ea4",
+    "admin-frontend/src/features/showcase/ShowcaseWorkspace.jsx": "239471fb9483688ae7b1e3b872cc76b1093cd19d6532f52bfb19190f455af3af",
+    "admin-frontend/src/styles/global.css": "17c0bdc5aaa4e59ae33b3776ee125839a91a3430857186784781cbbca92b6fe6",
+    "admin-frontend/tests/dashboardUi.test.jsx": "88f39ae8a5bdf5a07f3e2a51a163498297c3e7cb969b39ef98e99afd76fed02a",
+    "admin-frontend/tests/showcase.test.jsx": "e78fbfcf2b199e7682ff4e929e924db64e176440bb5050d40a849fe57ac2f87c",
+    "frontend/src/features/showcase/PlaybackControls.jsx": "dda7219d5c7d330f76ef9a51bd29d205f2170f25ba09f04cefe5261962cab44c",
+    "frontend/src/features/showcase/TrailerPlayer.jsx": "52ad0fa6f02bc220d073873bf52cf8d07e1f4343d35e190a354cc248eb68c8be",
+    "frontend/src/styles/global.css": "be15da4a132e63dfa939680ced0c92d05938de6e2bef3e12064cee342d89a43c",
+    "frontend/tests/showcase.test.jsx": "27c4d5c8a24ff86a2223028998b559e07e9bba6922eff1fca2493f7c945ee125"
+  },
+  "controlledStateCoverage": [
+    "loading/readiness timeout",
+    "muted autoplay",
+    "pause/resume intent",
+    "visibility/offscreen pause",
+    "reduced motion",
+    "autoplay blocked",
+    "buffering/stall recovery",
+    "finished and explicit muted replay",
+    "SDK failure/retry",
+    "bounded alternate embed recovery",
+    "missing/malformed trailers",
+    "film switch/unmount disposal"
+  ]
+}

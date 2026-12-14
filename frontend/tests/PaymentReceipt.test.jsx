@@ -74,7 +74,7 @@ test("failed private receipt read offers retry without inventing success", async
   render(<PaymentReceipt id={id} onBack={back} />);
   await screen.findByRole("alert");
   expect(screen.queryByText("Payment confirmed")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByRole("heading", { name: "Payment confirmed" });
   fireEvent.click(screen.getByRole("button", { name: "Return to screenings" }));
   expect(back).toHaveBeenCalledOnce();

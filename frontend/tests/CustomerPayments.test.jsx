@@ -128,8 +128,8 @@ test("server-confirmed account payment refreshes reservations once", async () =>
   );
   await screen.findByRole("heading", { name: "Payment confirmed" });
   await waitFor(() => expect(paid).toHaveBeenCalledOnce());
-  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
-  await waitFor(() => expect(readReservationPayment).toHaveBeenCalledTimes(2));
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+  expect(readReservationPayment).toHaveBeenCalledOnce();
   expect(paid).toHaveBeenCalledOnce();
 });
 test("expired provider checkout retains an active reservation and offers a new attempt", async () => {

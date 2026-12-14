@@ -1,5 +1,26 @@
 # Staff-assisted reservation UI — #66
 
+## Poster and action spacing — 14 December 2026
+
+The screening summary keeps its retained poster throughout place selection,
+contact/categories, review and confirmation. It reuses the standard FilmPoster
+and screening-detail layout; missing or failed artwork uses the RIO placeholder.
+The Back to Seats toolbar and screening summary have normal section spacing.
+
+Opening a review/confirmation URL without the same-tab draft still shows recovery
+instead of fabricating a receipt or repeating a write. View screening bookings and
+Choose places sit in a wrapping action row with a visible gap. After confirmation,
+View screening bookings is separated from the receipt by the normal action margin.
+
+[UI review follow-up evidence](../database/verification/ui-review-followup.json)
+records all 64 unit and 187 component checks, lint/format/build and three real
+Playwright workflows at desktop/390px widths. An Oulu cashier selected a valid
+place, reviewed it, explicitly created one unpaid reservation, retained the same
+managed poster and returned to screening bookings. Data and generated artwork
+were confined to a disposable database/media fixture. No payment or external mail
+was performed. The fixture's first seat choice violated the existing isolated-gap
+rule; a valid adjacent choice was used without changing that rule.
+
 ## Current scope
 
 Screening detail now offers **Reserve places** to authenticated staff. This UI

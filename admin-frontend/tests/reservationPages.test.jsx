@@ -29,6 +29,7 @@ async function install({
 } = {}) {
   const context = occupancyData(),
     calls = [];
+  context.screening.film_artwork_url = `/api/media/posters/${"a".repeat(64)}.jpg`;
   let quote;
   const model = createSessionModel({
     fetchImpl: async (url, o = {}) => {
@@ -102,6 +103,9 @@ async function selectAndDetails(user) {
 test("route stages isolate map/contact/review, require explicit confirm and preserve server result", async () => {
   const { user, calls } = await install();
   await selectAndDetails(user);
+  expect(
+    screen.getByRole("img", { name: "Film 1 poster" }).getAttribute("src"),
+  ).toBe(`/api/media/posters/${"a".repeat(64)}.jpg`);
   expect(screen.queryByRole("group", { name: "Auditorium places" })).toBeNull();
   await user.type(
     screen.getByLabelText("Customer email address"),
@@ -111,6 +115,7 @@ test("route stages isolate map/contact/review, require explicit confirm and pres
     screen.getByRole("button", { name: "Review reservation", exact: true }),
   );
   await screen.findByRole("button", { name: "Confirm unpaid reservation" });
+  expect(screen.getByRole("img", { name: "Film 1 poster" })).toBeTruthy();
   expect(calls.filter((c) => c.url === "/api/staff/reservations")).toHaveLength(
     0,
   );
@@ -123,6 +128,7 @@ test("route stages isolate map/contact/review, require explicit confirm and pres
     exact: true,
   });
   expect(screen.getByText(/Unpaid — no payment/)).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Film 1 poster" })).toBeTruthy();
   expect(calls.filter((c) => c.url === "/api/staff/reservations")).toHaveLength(
     1,
   );

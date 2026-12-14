@@ -137,13 +137,23 @@ test("visible trailer starts muted; explicit pause and unmute controls use the p
   await screen.findByRole("button", { name: "Pause trailer" });
   expect(players[0].mute).toHaveBeenCalled();
   expect(players[0].playerVars.controls).toBe(0);
+  expect(
+    screen.getByRole("button", { name: "Pause trailer" }).querySelector("svg"),
+  ).toBeNull();
+  expect(players[0].iframe.getAttribute("tabindex")).toBe("-1");
+  expect(
+    screen.getByRole("button", { name: "Unmute trailer" }).querySelector("svg"),
+  ).toBeTruthy();
   expect(players[0].playVideo).toHaveBeenCalledTimes(1);
   expect(document.activeElement.tagName).toBe("BODY");
   await user.click(screen.getByRole("button", { name: "Unmute trailer" }));
   expect(players[0].unMute).toHaveBeenCalledTimes(1);
   await user.click(screen.getByRole("button", { name: "Pause trailer" }));
   await screen.findByRole("button", { name: "Play trailer" });
-  expect(screen.getByText("Trailer paused.")).toBeTruthy();
+  expect(screen.getByText("Trailer paused.").className).toBe("playback-status");
+  expect(screen.getByRole("button", { name: "Play trailer" }).textContent).toBe(
+    "",
+  );
   expect(players[0].pauseVideo).toHaveBeenCalled();
 });
 test("offscreen and hidden playback pauses; an explicit user pause survives tab return", async () => {
@@ -251,9 +261,9 @@ test("player readiness times out to a poster when the provider never becomes rea
   try {
     render(<TrailerPlayer film={film} />);
     await act(async () => {});
-    expect(screen.getByRole("button", { name: "Loading…" }).disabled).toBe(
-      true,
-    );
+    expect(
+      screen.getByRole("button", { name: "Loading trailer" }).disabled,
+    ).toBe(true);
     await act(async () => vi.advanceTimersByTimeAsync(12000));
     expect(
       screen.getByRole("button", { name: "Try trailer again" }),

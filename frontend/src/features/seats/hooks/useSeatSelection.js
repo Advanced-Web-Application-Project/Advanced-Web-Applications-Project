@@ -185,8 +185,11 @@ export function useSeatSelection({
         });
         if (controller.signal.aborted || version.current !== current) return;
         dispatch({ type: "checked", revision, result });
-        if (result.valid)
-          onValidatedSelection?.({ ...request, asOf: result.as_of });
+        if (result.valid) {
+          const selection = { ...request, asOf: result.as_of };
+          onValidatedSelection?.(selection);
+          return selection;
+        }
       } catch {
         if (!controller.signal.aborted && version.current === current)
           dispatch({ type: "checkFailed", revision });

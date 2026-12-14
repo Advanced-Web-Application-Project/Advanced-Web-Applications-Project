@@ -474,6 +474,7 @@ test(
       const detail = detailResponse.body.data;
       assert.equal(detail.places.length, capacity + 10);
       assert.equal(detail.screening.id, show.id);
+      assert.equal(detail.screening.film_artwork_url, staff.film_artwork_url);
       assert.deepEqual(detail.availability.seated, staff.availability.seated);
       const byLabel = (label) =>
         detail.places.find((place) => place.display_label === label)

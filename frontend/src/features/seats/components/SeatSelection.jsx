@@ -8,6 +8,7 @@ function ScreeningPlaces({
   screening,
   onValidatedSelection,
   renderSummary,
+  onContinue,
 }) {
   const id = useId();
   const state = useSeatSelection({
@@ -32,22 +33,24 @@ function ScreeningPlaces({
             Seats for this screening
           </h3>
         </div>
-        <button
-          type="button"
-          className="retry-button"
-          onClick={state.refresh}
-          disabled={
-            state.loadState === "loading" || state.loadState === "refreshing"
-          }
-        >
-          Refresh seats
-        </button>
+        {state.loadState === "error" && (
+          <button
+            type="button"
+            className="retry-button"
+            onClick={state.refresh}
+            disabled={
+              state.loadState === "loading" || state.loadState === "refreshing"
+            }
+          >
+            Try again
+          </button>
+        )}
       </div>
       <p className="seat-instructions">
-        Choose all your places, then check the complete selection. Use Tab to
-        move through places, arrow keys to move across rows, and Space or Enter
-        to select. Unavailable places are labelled and marked with a cross. On
-        narrow screens, scroll the map sideways.
+        Choose your places, then continue to checkout. Use Tab to move through
+        places, arrow keys to move across rows, and Space or Enter to select.
+        Unavailable places are labelled and marked with a cross. On narrow
+        screens, scroll the map sideways.
       </p>
       <ul className="seat-legend" aria-label="Place states">
         <li>
@@ -75,7 +78,8 @@ function ScreeningPlaces({
       </p>
       {state.loadState === "error" && (
         <p role="alert">
-          Seat availability could not be loaded. Use Refresh seats to retry.
+          Seat availability could not be loaded. Try again to load current
+          places.
         </p>
       )}
       {state.layout &&
@@ -113,10 +117,17 @@ function ScreeningPlaces({
         <button
           type="button"
           className="check-selection-button"
-          onClick={state.check}
+          onClick={async () => {
+            const validated = await state.check();
+            if (validated) onContinue?.({ selected, result: validated });
+          }}
           disabled={!ready || !state.selected.length || checking}
         >
-          {checking ? "Checking selection…" : "Check selection"}
+          {checking
+            ? "Checking availability…"
+            : onContinue
+              ? "Continue to checkout"
+              : "Check selection"}
         </button>
       </div>
       {checked && !result.valid && (
@@ -127,15 +138,15 @@ function ScreeningPlaces({
               <li key={`${error.code}-${index}`}>{error.message}</li>
             ))}
           </ul>
-          <p>Refresh seats if availability has changed.</p>
+          <p>Choose different places, then continue again.</p>
         </div>
       )}
       {state.validation.status === "error" && (
         <p role="alert">
-          Your selection could not be checked. Try Check selection again.
+          Your selection could not be checked. Please try again.
         </p>
       )}
-      {checked && result.valid && (
+      {!onContinue && checked && result.valid && (
         <p className="selection-valid">
           <Icon name="check" /> Selection checked. These places are not
           reserved.
@@ -152,8 +163,7 @@ function ScreeningPlaces({
           },
         })}
       <p className="selection-note">
-        Availability refreshes every 30 seconds and when you return to this
-        window. Seat choices and checks do not create a booking or hold.
+        Your places are held when you confirm checkout.
       </p>
     </section>
   );
