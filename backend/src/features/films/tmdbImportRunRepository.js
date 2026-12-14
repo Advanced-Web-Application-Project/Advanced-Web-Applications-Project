@@ -3,7 +3,11 @@ import { assertConnectedLocalTarget } from "../../../scripts/database/connection
 import { createFilmImportRepository } from "./filmImportRepository.js";
 import { ImportRunInputError } from "./tmdbImportManifest.js";
 
-const LOCK = [5392719, 1691];
+import {
+  withTmdbCoordinator,
+  identifyTmdbCoordinator,
+  readTmdbCoordinator,
+} from "./tmdbCoordinator.js";
 const normalizedTitle = (sql) =>
   `lower(regexp_replace(${sql}, '[^[:alnum:]]', '', 'g'))`;
 
@@ -74,18 +78,14 @@ export function createTmdbImportRunRepository(pool, { database }) {
         // A single snapshot keeps counts and run state consistent during an active batch.
         await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
         const result = await summary(client, id);
-        const active = (
-          await client.query(
-            `SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory'
-          AND classid=$1::oid AND objid=$2::oid AND objsubid=2 AND granted
-          AND database=(SELECT oid FROM pg_database WHERE datname=current_database())) AS active`,
-            LOCK,
-          )
-        ).rows[0].active;
+        const owner = await readTmdbCoordinator(client);
         await client.query("COMMIT");
-        if (result.status === "running" && !active)
+        if (
+          result.status === "running" &&
+          (!owner.active || (owner.runId && owner.runId !== id))
+        )
           result.status = "interrupted";
-        return { ...result, coordinatorActive: active };
+        return { ...result, coordinatorActive: owner.active };
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
         throw error;
@@ -94,24 +94,7 @@ export function createTmdbImportRunRepository(pool, { database }) {
       }
     },
     async withCoordinator(run) {
-      const client = await connect();
-      let locked = false,
-        broken = false;
-      const onError = () => {
-        broken = true;
-      };
-      client.on("error", onError);
-      try {
-        locked = (
-          await client.query(
-            "SELECT pg_try_advisory_lock($1::int,$2::int) AS locked",
-            LOCK,
-          )
-        ).rows[0].locked;
-        if (!locked)
-          throw new ImportRunInputError(
-            "Another local TMDB import is running. Read its status or retry later.",
-          );
+      return withTmdbCoordinator(pool, database, async (client) => {
         await client.query(
           "UPDATE public.tmdb_import_runs SET status='interrupted',updated_at=clock_timestamp() WHERE status='running'",
         );
@@ -149,7 +132,11 @@ export function createTmdbImportRunRepository(pool, { database }) {
               throw error;
             }
           },
-          getRun: (id) => getRun(client, id),
+          getRun: async (id) => {
+            const result = await getRun(client, id);
+            await identifyTmdbCoordinator(client, "import", id);
+            return result;
+          },
           summary: (id) => summary(client, id),
           async nextBatch(id, size) {
             return (
@@ -248,16 +235,7 @@ export function createTmdbImportRunRepository(pool, { database }) {
           },
         };
         return await run(session);
-      } finally {
-        if (locked)
-          await client
-            .query("SELECT pg_advisory_unlock($1::int,$2::int)", LOCK)
-            .catch(() => {
-              broken = true;
-            });
-        client.removeListener("error", onError);
-        client.release(broken);
-      }
+      });
     },
   };
 }

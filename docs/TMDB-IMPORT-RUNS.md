@@ -7,7 +7,7 @@ no staff page, public import endpoint, nightly task or hosted importer.
 
 ## Prepare and start
 
-Use Node.js 22, an explicitly intended isolated local database, migration `0029`
+Use Node.js 22, an explicitly intended isolated local database, the current migration chain through `0030`
 and the existing [database setup](../database/README.md). Configuration uses
 `RIO_DATABASE_MODE=isolated-development`, a loopback `DATABASE_URL` with a
 `rio_dev`/`rio_test` name (optional lowercase suffix), the private backend
@@ -34,8 +34,9 @@ again before each batch.
 The initial worldwide target remains past 30 Helsinki dates including today plus
 the next 30 dates. Large discovery windows can exceed provider/page/candidate/time
 budgets. This runner does not combine partial scans or silently import their first
-results. Whole-window discovery orchestration remains separate work; a complete
-small-window preview is a valid input for this milestone.
+results. [Checkpointed discovery](TMDB-DISCOVERY-RUNS.md) now performs daily enumeration
+and global verification. It exports a version 2 preview only when every day and
+candidate is complete and fresh; version 1 small-window previews remain supported.
 
 ## Batches, status and resume
 

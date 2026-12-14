@@ -124,7 +124,7 @@ test(
       "0028 upgrade is additive and a second migration run is a no-op",
       async () => {
         await pool.query(
-          "DROP TABLE tmdb_import_items,tmdb_import_runs; DELETE FROM rio_schema_migrations WHERE name='0029_tmdb_import_runs.sql'",
+          "DROP TABLE tmdb_discovery_candidates,tmdb_discovery_days,tmdb_discovery_runs,tmdb_import_items,tmdb_import_runs; DELETE FROM rio_schema_migrations WHERE name IN ('0029_tmdb_import_runs.sql','0030_tmdb_discovery_runs.sql')",
         );
         await pool.query(
           "INSERT INTO films(title,description,metadata_api_id) VALUES ('Before upgrade','Preserved','local:upgrade')",
@@ -135,7 +135,7 @@ test(
         ).rows;
         assert.deepEqual(
           (await migrateDatabase({ databaseUrl: url.href, mode })).applied,
-          ["0029_tmdb_import_runs.sql"],
+          ["0029_tmdb_import_runs.sql", "0030_tmdb_discovery_runs.sql"],
         );
         assert.deepEqual(await films(), before);
         assert.deepEqual(
@@ -148,7 +148,7 @@ test(
         );
         assert.deepEqual(
           await migrateDatabase({ databaseUrl: url.href, mode }),
-          { applied: [], previouslyApplied: 28 },
+          { applied: [], previouslyApplied: 29 },
         );
         assert.deepEqual(await films(), before);
       },

@@ -234,11 +234,12 @@ test(
           "0027_programme_lifecycle.sql",
           "0028_movie_showcase.sql",
           "0029_tmdb_import_runs.sql",
+          "0030_tmdb_discovery_runs.sql",
         ]);
         await preserved();
         assert.deepEqual(await migrateDatabase(target), {
           applied: [],
-          previouslyApplied: 29,
+          previouslyApplied: 30,
         });
         assert.equal(
           (

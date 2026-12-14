@@ -1,5 +1,15 @@
 # RIO — Repository Architecture
 
+## Checkpointed TMDB discovery — 14 December 2026
+
+[Discovery runs](TMDB-DISCOVERY-RUNS.md) add guarded local orchestration in the
+films feature. Migration 0030 stores daily traversal and global candidate outcomes,
+separate from catalogue/import records. Discovery and import share a small
+connection/advisory coordinator with run-aware status. The service enumerates days
+before checking global unique candidates; version 2 preview validation reuses the
+existing importer’s outcome rules. The original provider-only preview is unchanged.
+
+
 ## Resumable local TMDB imports — 14 December 2026
 
 [Local import runs](TMDB-IMPORT-RUNS.md) add manifest validation, a guarded CLI, a
@@ -8,7 +18,8 @@ coordination service and a run repository alongside the film importer. Migration
 the existing film repository with locked review and same-transaction checkpoint
 hooks; it does not duplicate film upsert rules. The session coordinator and batch
 transactions share one connection. Provider discovery remains read-only. Staff
-controls, whole-window orchestration and nightly scheduling remain separate.
+controls and nightly scheduling remain separate; checkpointed discovery is described
+above.
 
 ## Read-only TMDB release discovery — 13 December 2026
 
