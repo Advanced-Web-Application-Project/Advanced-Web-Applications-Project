@@ -1,5 +1,14 @@
 # RIO — Repository Architecture
 
+## Staff catalogue import review — 14 December 2026
+
+[Import review](STAFF-FILM-IMPORT-REVIEW.md) adds administrator-only GET routes,
+input/permission service and SELECT-only runtime repository in `features/films/`.
+It reads existing0029/0030 metadata with bounded snapshot projections, independent
+of the guarded local CLI writer repositories. Staff `features/filmImports/` composes
+history/detail pages through Films, retaining session and scheduling return rules.
+No provider access, job runner, scheduler or HTTP writer is added.
+
 ## Checkpointed TMDB discovery — 14 December 2026
 
 [Discovery runs](TMDB-DISCOVERY-RUNS.md) add guarded local orchestration in the

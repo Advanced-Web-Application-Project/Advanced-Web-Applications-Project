@@ -79,6 +79,56 @@ export function safeReturnPath(value) {
     }
     return url.pathname + url.search;
   }
+  const review =
+    /^\/films\/imports(?:\/(discovery|import)\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}))?$/.exec(
+      url.pathname,
+    );
+  if (review) {
+    const seen = new Set();
+    const kind = review[1] ?? url.searchParams.get("kind") ?? "discovery";
+    if (!["discovery", "import"].includes(kind)) return "/screenings";
+    for (const [key, item] of url.searchParams) {
+      if (seen.has(key)) return "/screenings";
+      seen.add(key);
+      if (
+        key === "kind"
+          ? review[1] || !["discovery", "import"].includes(item)
+          : key === "cursor"
+            ? !/^[A-Za-z0-9_-]{1,256}$/.test(item)
+            : key === "after"
+              ? !review[1] ||
+                !/^[1-9]\d{0,15}$/.test(item) ||
+                !Number.isSafeInteger(Number(item))
+              : key === "status"
+                ? !review[1] ||
+                  !(
+                    kind === "discovery"
+                      ? ["pending", "included", "excluded"]
+                      : [
+                          "pending",
+                          "failed",
+                          "inserted",
+                          "updated",
+                          "skipped",
+                          "needs-review",
+                        ]
+                  ).includes(item)
+                : key === "q"
+                  ? item.length > 200 ||
+                    [...item].some(
+                      (char) =>
+                        char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
+                    )
+                  : key === "view"
+                    ? item !== "archive"
+                    : key === "returnTo"
+                      ? item.length > 512 || !screeningPath(item)
+                      : true
+      )
+        return "/screenings";
+    }
+    return url.pathname + url.search;
+  }
   const match = /^\/films\/(\d+)\/edit$/.exec(url.pathname);
   if (
     url.pathname !== "/films" &&

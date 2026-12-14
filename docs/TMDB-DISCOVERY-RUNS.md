@@ -3,7 +3,8 @@
 This local CLI saves discovery progress across the selected release window. It
 enumerates each day, deduplicates TMDB identities across days, then verifies each
 unique candidate against the entire frozen window. It writes discovery metadata
-only. Film import, poster storage, staff controls and nightly scheduling remain
+only. [Staff review](STAFF-FILM-IMPORT-REVIEW.md) can inspect these saved records.
+Film import, poster storage, staff execution controls and nightly scheduling remain
 separate.
 
 ## Setup and commands

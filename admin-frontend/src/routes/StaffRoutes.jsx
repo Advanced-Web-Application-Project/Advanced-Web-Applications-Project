@@ -1,3 +1,4 @@
+import FilmImportsPage from "../pages/FilmImportsPage.jsx";
 import DashboardPage from "../pages/DashboardPage.jsx";
 import ShowcasePage from "../pages/ShowcasePage.jsx";
 import StaffReservationPage from "../pages/StaffReservationPage.jsx";
@@ -201,6 +202,11 @@ export default function StaffRoutes() {
               />
               <Route path="prices" element={<PricesPage />} />
               <Route path="films" element={<FilmsPage />} />
+              <Route path="films/imports" element={<FilmImportsPage />} />
+              <Route
+                path="films/imports/:kind/:runId"
+                element={<FilmImportsPage />}
+              />
               <Route path="showcase" element={<ShowcasePage />} />
               <Route path="films/new" element={<FilmEditorPage />} />
               <Route path="films/:filmId/edit" element={<FilmEditorPage />} />

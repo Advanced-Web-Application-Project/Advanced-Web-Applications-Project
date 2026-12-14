@@ -8,6 +8,8 @@ reuses the established [film administration](FILM-ADMINISTRATION.md) and
 | Route | Responsibility |
 | --- | --- |
 | `/films` | Searchable retained catalogue, quiet automatic updates, New film and Edit links. |
+| `/films/imports` | Administrator-only saved discovery/import history. |
+| `/films/imports/:kind/:runId` | Paginated read-only coverage and outcome review. |
 | `/films/new` | Dedicated metadata creation form. |
 | `/films/:filmId/edit` | Dedicated metadata editor and explicit poster upload. |
 
@@ -16,6 +18,10 @@ reuses the established [film administration](FILM-ADMINISTRATION.md) and
 revision checks, runtime/scheduling safeguards and media processing remain
 unchanged. Cashier and invalid-ID routes do not load an editor; a missing record
 has read-error/retry behavior and never becomes a creation form.
+
+See [film import review](STAFF-FILM-IMPORT-REVIEW.md) for run states, permissions and
+acceptance. This adds visibility only; CLI execution and identity resolution remain
+separate. Existing catalogue/editor drafts and poster selection are unchanged.
 
 ## Drafts, sessions and poster selection
 

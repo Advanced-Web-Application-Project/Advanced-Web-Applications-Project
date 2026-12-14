@@ -185,6 +185,12 @@ The maintained packages are pinned with a lockfile: `express-session` 1.19.0 and
 [PostgreSQL store](https://github.com/voxpelli/node-connect-pg-simple) and
 [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 
+## Catalogue import review
+
+[Saved scan/import history](STAFF-FILM-IMPORT-REVIEW.md) uses current staff-session
+middleware and administrator `films:write` permission for its GET endpoints.
+Cashiers are denied; no execution endpoints or additional permissions are added.
+
 ## Booking reads and shared actor contract
 
 The staff UI now uses [screening-scoped booking list/detail reads](STAFF-BOOKINGS.md).
