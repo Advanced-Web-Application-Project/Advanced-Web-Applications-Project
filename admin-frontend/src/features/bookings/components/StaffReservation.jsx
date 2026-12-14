@@ -382,16 +382,18 @@ export default function StaffReservation({
         </div>
       )}
       {current.result && step === "confirmation" && (
-        <button
-          onClick={() => {
-            if (reservation.close()) {
-              if (onComplete) onComplete();
-              else onRefresh();
-            }
-          }}
-        >
-          View screening bookings
-        </button>
+        <div className="reservation-actions">
+          <button
+            onClick={() => {
+              if (reservation.close()) {
+                if (onComplete) onComplete();
+                else onRefresh();
+              }
+            }}
+          >
+            View screening bookings
+          </button>
+        </div>
       )}
     </section>
   );

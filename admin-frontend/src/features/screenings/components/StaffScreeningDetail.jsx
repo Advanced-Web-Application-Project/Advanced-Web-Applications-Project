@@ -1,3 +1,4 @@
+import FilmPoster from "../../../shared/components/FilmPoster.jsx";
 import { useSession } from "../../session/hooks/useSession.js";
 import {
   reservationPath,
@@ -60,34 +61,33 @@ export default function StaffScreeningDetail({ view = "seats" }) {
             className="panel screening-detail-summary"
             aria-label="Screening information"
           >
-            <h2>{data.screening.film_title}</h2>
-            <p>
-              <time dateTime={data.screening.screening_time}>
-                {formatScreeningTime(data.screening.screening_time)}
-              </time>{" "}
-              ·{" "}
-              {data.screening.screen_name ??
-                `${data.screening.city_name} · Screen ${data.screening.screen_id}`}
-            </p>
-            <p>
-              Seated: {data.availability.seated.available ?? "Unknown"} /{" "}
-              {data.availability.seated.total} available · Wheelchair:{" "}
-              {data.availability.wheelchair.available ?? "Unknown"} /{" "}
-              {data.availability.wheelchair.total} available
-            </p>
-            <p role="status" className="hint">
-              Updated {formatScreeningTime(data.availability.as_of)} · Helsinki
-              time
-            </p>
-          </section>
-          {session.user.role === "administrator" && (
-            <ProgrammeLifecycle
-              key={screeningId}
-              entity="screening"
-              id={Number(screeningId)}
-              onChanged={refresh}
+            <FilmPoster
+              title={data.screening.film_title}
+              artworkUrl={data.screening.film_artwork_url}
+              className="screening-detail-poster"
             />
-          )}
+            <div className="screening-detail-copy">
+              <h2>{data.screening.film_title}</h2>
+              <p>
+                <time dateTime={data.screening.screening_time}>
+                  {formatScreeningTime(data.screening.screening_time)}
+                </time>{" "}
+                ·{" "}
+                {data.screening.screen_name ??
+                  `${data.screening.city_name} · Screen ${data.screening.screen_id}`}
+              </p>
+              <p>
+                Seated: {data.availability.seated.available ?? "Unknown"} /{" "}
+                {data.availability.seated.total} available · Wheelchair:{" "}
+                {data.availability.wheelchair.available ?? "Unknown"} /{" "}
+                {data.availability.wheelchair.total} available
+              </p>
+              <p role="status" className="hint">
+                Updated {formatScreeningTime(data.availability.as_of)} ·
+                Helsinki time
+              </p>
+            </div>
+          </section>
           {["removed", "cancelled"].includes(data.screening.status) && (
             <p className="notice">
               This screening was {data.screening.status}. Its record is
@@ -114,21 +114,32 @@ export default function StaffScreeningDetail({ view = "seats" }) {
               Bookings
             </Link>
           </nav>
-          {view === "seats" &&
-            !["removed", "cancelled"].includes(data.screening.status) &&
-            !pending &&
-            Date.parse(data.screening.screening_time) >
-              Date.parse(data.availability.as_of) &&
-            session.user.role === "administrator" && (
-              <Link
-                className="button-link"
-                to={safeReturnPath(
-                  `/screenings/${screeningId}/edit${location.search}`,
-                )}
-              >
-                Edit screening
-              </Link>
-            )}
+          {session.user.role === "administrator" && (
+            <ProgrammeLifecycle
+              key={screeningId}
+              entity="screening"
+              id={Number(screeningId)}
+              onChanged={refresh}
+              compact
+              leadingAction={
+                view === "seats" &&
+                !["removed", "cancelled"].includes(data.screening.status) &&
+                !pending &&
+                Date.parse(data.screening.screening_time) >
+                  Date.parse(data.availability.as_of) &&
+                session.user.role === "administrator" && (
+                  <Link
+                    className="button-link"
+                    to={safeReturnPath(
+                      `/screenings/${screeningId}/edit${location.search}`,
+                    )}
+                  >
+                    Edit screening
+                  </Link>
+                )
+              }
+            />
+          )}
           {view === "bookings" ? (
             <StaffBookings
               key={screeningId}

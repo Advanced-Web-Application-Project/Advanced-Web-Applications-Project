@@ -129,6 +129,7 @@ export function createStaffScreeningsService(repository, cinemas, seats) {
           city_name: snapshot.city_name,
           film_id: snapshot.film_id,
           film_title: snapshot.film_title,
+          film_artwork_url: snapshot.film_artwork_url ?? null,
           ...timing,
           status: screeningPhase(
             { ...timing, lifecycle_status: snapshot.lifecycle_status },

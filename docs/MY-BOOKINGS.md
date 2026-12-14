@@ -100,6 +100,14 @@ session, and only the server-confirmed payment state labels a receipt paid. A
 redirect itself never establishes payment. Guest and owner full-return workflows
 were checked locally with a simulated Stripe provider; live Stripe is separate.
 
+The migration/expiry integration test follows this list policy at all six tested
+winter/summer/DST instants. It separately verifies direct owned receipts project
+expired at the exact five-minute boundary and cannot renew, pay or release the
+hold; late settlement enters the existing refund path. The earlier list lookup
+assumed the hidden row remained visible and has been corrected to assert absence.
+The full local backend suite passes 432 tests with zero failures/skips; see
+[UI review follow-up evidence](../database/verification/ui-review-followup.json).
+
 ## UI, receipts and compatibility
 
 /bookings is the new header destination. /reservations remains a compatible route

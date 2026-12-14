@@ -1,3 +1,4 @@
+import FilmPoster from "../shared/components/FilmPoster.jsx";
 import { useCallback, useEffect, useRef } from "react";
 import {
   Link,
@@ -105,9 +106,11 @@ function ReservationWorkspace({ screeningId, step, search }) {
     <>
       <p className="eyebrow">Staff reservation</p>
       <h1 id="page-title">{title}</h1>
-      <Link className="button-link secondary" to={seats}>
-        Back to Seats
-      </Link>
+      <div className="list-toolbar">
+        <Link className="button-link secondary" to={seats}>
+          Back to Seats
+        </Link>
+      </div>
       {loading ? (
         <p role="status">Loading screening…</p>
       ) : error ? (
@@ -121,12 +124,22 @@ function ReservationWorkspace({ screeningId, step, search }) {
         </div>
       ) : (
         <>
-          <section className="panel" aria-label="Reservation screening">
-            <h2>{data.screening.film_title}</h2>
-            <p>
-              {data.screening.city_name} · Screen {data.screening.screen_id} ·{" "}
-              {formatScreeningTime(data.screening.screening_time)}
-            </p>
+          <section
+            className="panel screening-detail-summary reservation-screening"
+            aria-label="Reservation screening"
+          >
+            <FilmPoster
+              title={data.screening.film_title}
+              artworkUrl={data.screening.film_artwork_url}
+              className="screening-detail-poster"
+            />
+            <div className="screening-detail-copy">
+              <h2>{data.screening.film_title}</h2>
+              <p>
+                {data.screening.city_name} · Screen {data.screening.screen_id} ·{" "}
+                {formatScreeningTime(data.screening.screening_time)}
+              </p>
+            </div>
           </section>
           {draft?.attempt && !draft.result && !current ? (
             <div role="alert">
@@ -141,12 +154,14 @@ function ReservationWorkspace({ screeningId, step, search }) {
                 This tab doesn’t have a reservation draft. Check screening
                 bookings for any previous submission before starting another.
               </p>
-              <Link className="button-link" to={bookings}>
-                View screening bookings
-              </Link>
-              <Link className="button-link secondary" to={origin}>
-                Choose places
-              </Link>
+              <div className="form-actions">
+                <Link className="button-link" to={bookings}>
+                  View screening bookings
+                </Link>
+                <Link className="button-link secondary" to={origin}>
+                  Choose places
+                </Link>
+              </div>
             </div>
           ) : (
             <>

@@ -12,6 +12,10 @@ requires email, an existing city and a matching initial password of 15–128
 characters. Share the password securely. There is no email invitation or forced
 first-login replacement. Email, role and city cannot be reassigned here.
 
+The search field and its Search accounts/Clear search actions use the standard
+form-action gap. Desktop and narrow-screen layout checks are recorded in
+[UI review follow-up evidence](../database/verification/ui-review-followup.json).
+
 An account detail shows its access state and recorded timestamps in Helsinki
 time; legacy unknown timestamps say “Not recorded”. Password replacement ends
 previous sessions. Disable requires confirmation, blocks sign-in and preserves

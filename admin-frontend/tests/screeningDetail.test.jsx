@@ -275,3 +275,27 @@ test("direct Bookings route retains the same protected screening summary and lis
       .getAttribute("href"),
   ).toBe("/screenings?cityId=7&screenId=11&dateFrom=2030-01-15");
 });
+
+test("screening details retain their poster and group edit/removal while confirmation stays explicit", async () => {
+  const data = occupancyData();
+  data.screening.film_artwork_url = `/api/media/posters/${"a".repeat(64)}.jpg`;
+  const { calls } = await install(() => response(data));
+  const poster = await screen.findByRole("img", { name: "Film 1 poster" });
+  expect(poster.getAttribute("src")).toBe(data.screening.film_artwork_url);
+  const actions = await screen.findByRole("region", {
+    name: "Screening management",
+  });
+  expect(
+    within(actions).getByRole("link", { name: "Edit screening" }),
+  ).toBeTruthy();
+  await userEvent.click(
+    await within(actions).findByRole("button", {
+      name: "Remove screening",
+      exact: true,
+    }),
+  );
+  expect(screen.getByRole("button", { name: "Confirm removal" })).toBeTruthy();
+  expect(calls.some((call) => call.options.method === "POST")).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "Keep screening" }));
+  expect(screen.queryByRole("button", { name: "Confirm removal" })).toBeNull();
+});

@@ -24,7 +24,13 @@ function validate(data) {
     throw Error("Invalid programme response");
   return data;
 }
-export default function ProgrammeLifecycle({ entity, id, onChanged }) {
+export default function ProgrammeLifecycle({
+  entity,
+  id,
+  onChanged,
+  leadingAction,
+  compact = false,
+}) {
   const { model } = useSession();
   const path = `/staff/${entity === "film" ? "films" : "screenings"}/${id}`;
   const [form, setForm] = useState(null),
@@ -124,10 +130,16 @@ export default function ProgrammeLifecycle({ entity, id, onChanged }) {
   }
   return (
     <section
-      className="programme-action panel"
+      className={
+        compact
+          ? "programme-action programme-action-compact"
+          : "programme-action panel"
+      }
       aria-label={entity === "film" ? "Film archive" : "Screening management"}
     >
-      <h2>{entity === "film" ? "Catalogue status" : "Manage screening"}</h2>
+      {!compact && (
+        <h2>{entity === "film" ? "Catalogue status" : "Manage screening"}</h2>
+      )}
       {read.loading && !data && (
         <p role="status">Checking available actions…</p>
       )}
@@ -143,6 +155,23 @@ export default function ProgrammeLifecycle({ entity, id, onChanged }) {
         <p role="status" className="notice">
           {notice}
         </p>
+      )}
+      {(leadingAction || (!form && data?.action && !reviewRequired)) && (
+        <div className="form-actions">
+          {leadingAction}
+          {!form && data?.action && !reviewRequired && (
+            <button
+              className="secondary"
+              onClick={() => {
+                setForm({ action: data.action, version: data.version });
+                setError("");
+                setNotice("");
+              }}
+            >
+              {labels[data.action]}
+            </button>
+          )}
+        </div>
       )}
       {data && (
         <>
@@ -192,20 +221,11 @@ export default function ProgrammeLifecycle({ entity, id, onChanged }) {
               )}
             </div>
           )}
-          {!form && data.action && !reviewRequired && (
-            <button
-              className="secondary"
-              onClick={() => {
-                setForm({ action: data.action, version: data.version });
-                setError("");
-                setNotice("");
-              }}
-            >
-              {labels[data.action]}
-            </button>
-          )}
           {form && (
-            <form className="price-form" onSubmit={submit}>
+            <form
+              className={compact ? "price-form panel" : "price-form"}
+              onSubmit={submit}
+            >
               <h3>{labels[form.action]}?</h3>
               <p>
                 <strong>{data.title}</strong>
