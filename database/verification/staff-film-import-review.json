@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-14",
+  "milestone": "Administrator read-only film import review",
+  "baseCommit": "835bee21937e0cc41364459bbfb8a110d4d5c9e3",
+  "automated": {
+    "backendPostgresql": {
+      "command": "npm run test:postgres",
+      "passed": 412,
+      "failed": 0,
+      "skipped": 0,
+      "database": "generated disposable PostgreSQL 18 databases"
+    },
+    "backendFinalFocused": {
+      "command": "node --test tests/filmImportReview.test.js",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "note": "Rerun after final unavailable-record safety correction."
+    },
+    "staffUnit": {
+      "command": "npm run test:unit",
+      "passed": 64,
+      "failed": 0,
+      "skipped": 0
+    },
+    "staffComponents": {
+      "command": "node node_modules/vitest/vitest.mjs run --maxWorkers=1",
+      "passed": 174,
+      "failed": 0,
+      "skipped": 0
+    },
+    "staffFinalFocused": {
+      "passed": 14,
+      "failed": 0,
+      "note": "Includes polling effect synchronization and forbidden-data clearing."
+    },
+    "staffStatic": [
+      "npm run lint",
+      "npm run format:check",
+      "npm run build"
+    ],
+    "releaseContracts": {
+      "kubernetesTests": 5,
+      "releaseTests": 30,
+      "failed": 0
+    },
+    "localRunnerLimitation": "Checkout worker startup timed out before tests; a temporary source/configuration/assets copy with matching SHA-256 hashes and identical lockfile dependencies passed. Parallel component runs hit timing failures; a single-worker run passed. Repository test settings and dependencies were not changed."
+  },
+  "realLocalBrowser": {
+    "passed": 14,
+    "failed": 0,
+    "runtime": "Production staff build, real Express sessions/GET routes, generated disposable PostgreSQL metadata",
+    "checks": [
+      "Administrator sign-in and catalogue entry",
+      "History pagination with scheduling/search context",
+      "Incomplete scan coverage and candidate counts corroborated by SQL/API",
+      "Result pages/filter and browser Back/Forward",
+      "Hard reload and reauthentication return",
+      "Finished and expired scans",
+      "Saved import outcomes and current film link",
+      "Quiet polling over atomic SQL checkpoint updates preserving focus/scroll",
+      "Controlled blur/focus revalidation retaining position",
+      "Missing-schema failure and recovery with retained rows",
+      "Stopped job and absence of routine Refresh",
+      "Keyboard and 390px/desktop layout",
+      "Cashier UI/API denial",
+      "Missing record and empty history"
+    ],
+    "controlledInputs": [
+      "Synthetic discovery/import records",
+      "Browser clock for 30-second polling",
+      "Dispatched window blur/focus signals",
+      "Schema rename to induce a read failure"
+    ],
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 1000
+      },
+      {
+        "width": 390,
+        "height": 844
+      }
+    ],
+    "consoleErrors": 0
+  },
+  "scope": {
+    "schemaMigrationAdded": false,
+    "catalogueOrMediaWriterAdded": false,
+    "providerRequestsAdded": false,
+    "staffJobExecutionAdded": false
+  },
+  "notVerified": [
+    "New actual TMDB full-window traversal",
+    "External-provider playback/payment",
+    "Deployed application or hosted database adoption"
+  ],
+  "remaining": [
+    "Staff scan/import execution controls",
+    "Manual identity review resolution",
+    "Any approved partial-import policy",
+    "Nightly scheduling",
+    "Historical positive full-window TMDB acceptance gap"
+  ]
+}

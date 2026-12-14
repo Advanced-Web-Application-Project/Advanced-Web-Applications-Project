@@ -3,7 +3,8 @@
 This explicitly invoked local runner imports a **complete saved worldwide
 theatrical preview** in small atomic batches. It reuses the existing
 [film importer](TMDB-IMPORT.md), provider IDs and managed poster storage. It adds
-no staff page, public import endpoint, nightly task or hosted importer.
+no import execution endpoint, nightly task or hosted importer. Administrators can
+inspect saved outcomes in the separate [read-only review workspace](STAFF-FILM-IMPORT-REVIEW.md).
 
 ## Prepare and start
 
