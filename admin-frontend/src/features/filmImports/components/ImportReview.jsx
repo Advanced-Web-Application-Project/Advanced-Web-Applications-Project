@@ -1,3 +1,4 @@
+import ScanControls from "./ScanControls.jsx";
 import { Link, useLocation, useNavigate } from "react-router";
 import FilmPoster from "../../../shared/components/FilmPoster.jsx";
 import { filmPath } from "../../films/services/filmNavigation.js";
@@ -169,6 +170,14 @@ export default function ImportReview({ context, kind, runId }) {
             </Link>
           ))}
         </nav>
+      )}
+      {kind === "discovery" && (
+        <ScanControls
+          key={runId ?? "history"}
+          runId={runId}
+          context={context}
+          onAccepted={retry}
+        />
       )}
       {loading && <p role="status">Loading film import history…</p>}
       {error && (

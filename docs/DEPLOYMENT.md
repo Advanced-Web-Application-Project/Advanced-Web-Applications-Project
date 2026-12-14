@@ -62,7 +62,7 @@ commit and successful output digest, not only the tag or build timestamp.
    The known customer URL is https://frontend-route-awap-rio.2.rahtiapp.fi; this
    observation does not establish a staff URL or the correct database endpoint.
 2. Compare the intended source SHA with the deployed API/schema. The complete
-   current product runtime needs the ordered migration chain through 0030. Do not
+   current product runtime needs the ordered migration chain through 0031. Do not
    stop at 0012/0017/0023 references in historical feature evidence. Migration 0025,
    when present, is optional loopback-only rehearsal data, not a hosted programme.
    Preserve immutable checksums and the documented alternate film-history
@@ -77,12 +77,15 @@ commit and successful output digest, not only the tag or build timestamp.
    loopback-only and explicitly invoked; this does not add a hosted importer/job.
    Schema 0030 adds local daily/global discovery checkpoints; see
    [discovery runs](TMDB-DISCOVERY-RUNS.md). It adds no hosted import job.
+   Schema0031 adds local staff scan request/audit receipts. Scan execution stays
+   default-off and loopback-only; do not enable RIO_ENABLE_STAFF_DISCOVERY on Rahti.
+   See [local scan boundaries](STAFF-RELEASE-SCANS.md).
    Source merge applies none of these migrations. The protected automatic-release
    schema/runtime baseline requires a separate reviewed update; do not bypass its current gate.
-   Release preparation and verification explicitly require revision 0030; follow
+   Release preparation and verification explicitly require revision 0031; follow
    [the existing-baseline upgrade procedure](AUTOMATIC-RELEASE.md#upgrade-an-existing-release-baseline-for-the-showcase)
    after independently verifying the actual schema/runtime. Generating a policy
-   with `schemaRevision=0030` does not apply a migration or prove those checks.
+   with `schemaRevision=0031` does not apply a migration or prove those checks.
    Number 0025 stays absent from the canonical product chain. A ledger containing
    optional local 0025 needs reviewed reconciliation, never an edited baseline.
 3. Shared migration/account bootstrap are explicit release gates: the supplied

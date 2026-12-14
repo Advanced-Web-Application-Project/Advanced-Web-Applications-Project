@@ -96,7 +96,7 @@ test(
       "0029 to0030 is additive and preserves existing catalogue and import progress on rerun",
       async () => {
         await pool.query(
-          "DROP TABLE tmdb_discovery_candidates,tmdb_discovery_days,tmdb_discovery_runs;DELETE FROM rio_schema_migrations WHERE name='0030_tmdb_discovery_runs.sql'",
+          "DROP TABLE staff_discovery_commands,tmdb_discovery_candidates,tmdb_discovery_days,tmdb_discovery_runs;DELETE FROM rio_schema_migrations WHERE name IN ('0030_tmdb_discovery_runs.sql','0031_staff_discovery_commands.sql')",
         );
         await pool.query(
           "INSERT INTO films(title,metadata_api_id) VALUES('Before discovery upgrade','local:upgrade')",
@@ -125,12 +125,12 @@ test(
         const before = await snapshot();
         assert.deepEqual(
           (await migrateDatabase({ databaseUrl: url.href, mode })).applied,
-          ["0030_tmdb_discovery_runs.sql"],
+          ["0030_tmdb_discovery_runs.sql", "0031_staff_discovery_commands.sql"],
         );
         assert.deepEqual(await snapshot(), before);
         assert.deepEqual(
           await migrateDatabase({ databaseUrl: url.href, mode }),
-          { applied: [], previouslyApplied: 29 },
+          { applied: [], previouslyApplied: 30 },
         );
         assert.deepEqual(await snapshot(), before);
       },

@@ -200,8 +200,9 @@ on refresh/focus/every 30 seconds. A successful check does not reserve places.
 ## TMDB metadata import
 
 Administrators can review saved scans and import results through
-[Films → Film imports](docs/STAFF-FILM-IMPORT-REVIEW.md). The workspace is read-only;
-job execution and nightly scheduling remain separate.
+[Films → Film imports](docs/STAFF-FILM-IMPORT-REVIEW.md). History reads are read-only;
+[Explicit local scan controls](docs/STAFF-RELEASE-SCANS.md) add administrator
+start/resume when enabled; film import execution and nightly scheduling remain separate.
 
 [Checkpointed local discovery](docs/TMDB-DISCOVERY-RUNS.md) saves daily scans and
 unique-candidate verification across the 60-date window. It requires isolated local

@@ -1,11 +1,13 @@
 # Staff film import review
 
 Administrators can open **Films → Film imports** to inspect saved release scans
-and catalogue imports. This is a read-only workspace. Starting/resuming scans or
-imports, resolving possible duplicate identities and nightly execution remain
-separate work. Existing local CLI commands and their target/completeness guards
-are unchanged; opening this page never calls TMDB, imports films or downloads
-posters.
+and catalogue imports. Its history/detail endpoints are read-only.
+[Explicit local scan controls](STAFF-RELEASE-SCANS.md) compose start/resume into
+Release scans when enabled. Film import execution, resolving possible duplicate
+identities and nightly work remain separate. Existing local CLI commands and their
+target/completeness guards
+are unchanged; opening history never calls TMDB, imports films or downloads
+posters. Only explicit scan confirmation can start provider reads.
 
 ## Staff workflow
 
@@ -71,7 +73,8 @@ schema returns503 `IMPORT_REVIEW_UNAVAILABLE` and a useful unavailable view;
 there is no automatic migration or adoption. Database names/OIDs, input digests,
 lock/application-name details, raw provider/database errors and credentials are
 excluded from DTOs. Unknown stored reasons map to a generic safe review code.
-There are no HTTP execution, export or mutation endpoints in this feature.
+These history endpoints have no execution/export mutations; the separate
+[scan command API](STAFF-RELEASE-SCANS.md) owns explicit local start/resume.
 
 ## Acceptance
 

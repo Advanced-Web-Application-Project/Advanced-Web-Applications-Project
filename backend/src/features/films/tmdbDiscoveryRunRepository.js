@@ -12,7 +12,10 @@ import {
   windowDates,
 } from "./tmdbDiscoveryRunContract.js";
 
-export function createTmdbDiscoveryRunRepository(pool, { database }) {
+export function createTmdbDiscoveryRunRepository(
+  pool,
+  { database, ownedClient = null, authorize = async () => {} },
+) {
   async function getRun(client, id) {
     const row = (
       await client.query(
@@ -102,11 +105,12 @@ export function createTmdbDiscoveryRunRepository(pool, { database }) {
       coordinatorActive: owner.active,
     };
   }
-  async function transaction(client, run) {
+  async function transaction(client, run, checkActor = true) {
     try {
       await client.query("BEGIN");
       await client.query("SET LOCAL lock_timeout='5s'");
       await client.query("SET LOCAL statement_timeout='30s'");
+      if (checkActor) await authorize(client);
       const result = await run();
       await client.query("COMMIT");
       return result;
@@ -165,14 +169,18 @@ export function createTmdbDiscoveryRunRepository(pool, { database }) {
       }
     },
     async withCoordinator(run) {
-      return withTmdbCoordinator(pool, database, async (client) => {
-        await client.query(
-          "UPDATE public.tmdb_discovery_runs SET status='interrupted' WHERE status='running'",
-        );
+      const coordinated = ownedClient
+        ? (callback) => callback(ownedClient)
+        : (callback) => withTmdbCoordinator(pool, database, callback);
+      return coordinated(async (client) => {
+        if (!ownedClient)
+          await client.query(
+            "UPDATE public.tmdb_discovery_runs SET status='interrupted' WHERE status='running'",
+          );
         return run({
-          async create(window) {
+          async create(window, withinTransaction = false) {
             const id = randomUUID();
-            await transaction(client, async () => {
+            const create = async () => {
               await client.query(
                 `INSERT INTO public.tmdb_discovery_runs(id,target_database,target_oid,window_from,window_through)
                 VALUES($1,current_database(),(SELECT oid FROM pg_database WHERE datname=current_database()),$2,$3)`,
@@ -182,7 +190,9 @@ export function createTmdbDiscoveryRunRepository(pool, { database }) {
                 "INSERT INTO public.tmdb_discovery_days(run_id,release_date) SELECT $1,d FROM unnest($2::date[]) AS d",
                 [id, windowDates(window)],
               );
-            });
+            };
+            if (withinTransaction) await create();
+            else await transaction(client, create);
             return id;
           },
           getRun: async (id) => {
@@ -192,23 +202,29 @@ export function createTmdbDiscoveryRunRepository(pool, { database }) {
           },
           status: (id, now) => status(client, id, now),
           async mark(id, state, code = null, date = null) {
-            return transaction(client, async () => {
-              if (date)
+            return transaction(
+              client,
+              async () => {
+                if (date)
+                  await client.query(
+                    "UPDATE public.tmdb_discovery_days SET status='failed',error_code=$3 WHERE run_id=$1 AND release_date=$2 AND status<>'complete'",
+                    [id, date, code],
+                  );
                 await client.query(
-                  "UPDATE public.tmdb_discovery_days SET status='failed',error_code=$3 WHERE run_id=$1 AND release_date=$2 AND status<>'complete'",
-                  [id, date, code],
-                );
-              await client.query(
-                `UPDATE public.tmdb_discovery_runs SET status=$2,error_code=$3,updated_at=clock_timestamp(),
+                  `UPDATE public.tmdb_discovery_runs SET status=$2,error_code=$3,updated_at=clock_timestamp(),
                 completed_at=CASE WHEN $2='complete' THEN COALESCE(completed_at,clock_timestamp()) ELSE completed_at END WHERE id=$1`,
-                [id, state, code],
-              );
-            });
+                  [id, state, code],
+                );
+              },
+              Boolean(date),
+            );
           },
           async recordAttempt(id) {
-            await client.query(
-              "UPDATE public.tmdb_discovery_runs SET request_attempts=request_attempts+1 WHERE id=$1",
-              [id],
+            await transaction(client, () =>
+              client.query(
+                "UPDATE public.tmdb_discovery_runs SET request_attempts=request_attempts+1 WHERE id=$1",
+                [id],
+              ),
             );
           },
           async nextDay(id, excluded = []) {

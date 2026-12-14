@@ -1,3 +1,4 @@
+import { registerStaffDiscoveryRoutes } from "./src/features/films/staffDiscoveryRoutes.js";
 import { registerFilmImportReviewRoutes } from "./src/features/films/filmImportReviewRoutes.js";
 import { registerBookingRoutes } from "./src/features/bookings/bookingsRoutes.js";
 import { registerShowcaseRoutes } from "./src/features/showcase/showcaseRoutes.js";
@@ -12,10 +13,11 @@ import { registerProgrammeLifecycleRoutes } from "./src/features/programme/progr
 export default function registerApiRoutes(
   app,
   pool,
-  { staffAuth, customerAuth, mediaDirectory, showcase },
+  { staffAuth, customerAuth, mediaDirectory, showcase, discovery },
 ) {
   registerCinemaRoutes(app, pool);
   registerFilmImportReviewRoutes(app, pool, staffAuth);
+  registerStaffDiscoveryRoutes(app, pool, staffAuth, discovery);
   registerShowcaseRoutes(app, pool, staffAuth, showcase);
   registerStaffAccountRoutes(app, pool, staffAuth);
   registerProgrammeLifecycleRoutes(app, pool, staffAuth);

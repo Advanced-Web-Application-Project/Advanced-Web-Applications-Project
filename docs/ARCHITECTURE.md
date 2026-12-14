@@ -1,5 +1,16 @@
 # RIO — Repository Architecture
 
+## Staff-controlled local discovery — 14 December 2026
+
+[Release scan controls](STAFF-RELEASE-SCANS.md) live within backend films and
+staff filmImports. Explicit default-off local configuration binds a loopback
+listener. The command service owns quick atomic admission, request receipts and
+one asynchronous invocation on the existing coordinated discovery connection.
+The repository owned-session adapter reuses CLI creation/checkpoint logic, with
+actor validation inside publication transactions. Additive0031 stores command
+audit; no catalogue writer, general queue or scheduler is introduced. Server
+shutdown aborts/awaits this feature before closing its database pool.
+
 ## Staff catalogue import review — 14 December 2026
 
 [Import review](STAFF-FILM-IMPORT-REVIEW.md) adds administrator-only GET routes,

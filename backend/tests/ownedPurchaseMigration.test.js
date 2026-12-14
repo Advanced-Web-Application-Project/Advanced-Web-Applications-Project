@@ -133,11 +133,12 @@ test(
       "0028_movie_showcase.sql",
       "0029_tmdb_import_runs.sql",
       "0030_tmdb_discovery_runs.sql",
+              "0031_staff_discovery_commands.sql",
     ]);
     assert.deepEqual(await snapshot(true), before);
     assert.deepEqual(await migrateDatabase(target), {
       applied: [],
-      previouslyApplied: 29,
+      previouslyApplied: 30,
     });
     assert.deepEqual(await snapshot(true), before);
     assert.equal(

@@ -1,3 +1,4 @@
+import { readStaffDiscoveryEnvironment } from "./staffDiscoveryConfig.js";
 import { isAbsolute } from "node:path";
 import { readStripeEnvironment } from "./stripeConfig.js";
 import { readCustomerMailEnvironment } from "./customerMailConfig.js";
@@ -59,6 +60,7 @@ export function readEnvironment(environment = process.env) {
       "MEDIA_STORAGE_DIR must be an absolute path outside source/build directories",
     );
   return {
+    discovery: readStaffDiscoveryEnvironment(environment),
     showcase: {
       accessToken: environment.TMDB_API_READ_ACCESS_TOKEN?.trim() || null,
     },

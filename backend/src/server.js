@@ -8,6 +8,14 @@ export async function startServer({
 }) {
   let server, app;
   try {
+    if (config.discovery) {
+      if (
+        !config.discovery.localOnly ||
+        (host && !["127.0.0.1", "::1"].includes(host))
+      )
+        throw Error("Staff discovery requires a loopback listener");
+      host ??= "127.0.0.1";
+    }
     await pool.query("SELECT 1");
     app = createApp({
       pool,
@@ -17,6 +25,7 @@ export async function startServer({
       payments: config.payments,
       mediaDirectory: config.mediaDirectory,
       showcase: config.showcase,
+      discovery: config.discovery,
     });
     server = await new Promise((resolve, reject) => {
       const listener = app.listen(config.port, host);
@@ -38,6 +47,7 @@ export async function startServer({
       const forceClose = setTimeout(() => server.closeAllConnections(), 10000);
       forceClose.unref();
       try {
+        await app.locals.closeDiscovery?.();
         await new Promise((resolve, reject) => {
           server.close((error) => (error ? reject(error) : resolve()));
         });
