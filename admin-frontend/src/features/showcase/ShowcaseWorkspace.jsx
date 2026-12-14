@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useSession } from "../session/hooks/useSession.js";
 import { useStaffRead } from "../session/hooks/useStaffRead.js";
@@ -58,8 +58,56 @@ function ShowcaseEditor({ initial }) {
     [uncertain, setUncertain] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
-  const working = useRef(false);
+  const working = useRef(false),
+    form = useRef(null),
+    focusAfterChange = useRef(null);
+  useLayoutEffect(() => {
+    const saved = focusAfterChange.current;
+    if (!saved) return;
+    focusAfterChange.current = null;
+    const target =
+      form.current.querySelector(saved.selector) ??
+      form.current.querySelector("[data-selection-status]");
+    target?.focus({ preventScroll: true });
+    const restore = () => {
+      const scrolling = document.scrollingElement ?? document.documentElement;
+      scrolling.scrollLeft = saved.left;
+      scrolling.scrollTop = saved.top;
+    };
+    restore();
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === target) restore();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selection.filmIds]);
+  function choose(id, selected) {
+    setNotice("");
+    const remaining = selection.filmIds.filter((value) => value !== id);
+    const next =
+      remaining[Math.min(selection.filmIds.indexOf(id), remaining.length - 1)];
+    const scrolling = document.scrollingElement ?? document.documentElement;
+    focusAfterChange.current = {
+      selector: selected
+        ? next
+          ? `[data-remove="${next}"]`
+          : "[data-selection-status]"
+        : `[data-remove="${id}"]`,
+      top: scrolling.scrollTop,
+      left: scrolling.scrollLeft,
+    };
+    setSelection((old) => ({
+      ...old,
+      filmIds: selected
+        ? old.filmIds.filter((value) => value !== id)
+        : [...old.filmIds, id],
+    }));
+  }
   const ids = selection.filmIds;
+  const available = selection.films.filter(
+    (f) =>
+      !ids.includes(f.id) &&
+      f.title.toLowerCase().includes(query.toLowerCase()),
+  );
   const valid =
     ids.length === 5 &&
     ids.every((id) => selection.films.some((f) => f.id === id));
@@ -112,32 +160,69 @@ function ShowcaseEditor({ initial }) {
     }
   }
   return (
-    <form className="showcase-editor" onSubmit={save}>
-      <h2>Your five films</h2>
-      <p role="status">{ids.length} of 5 selected</p>
-      <ol className="showcase-selection">
-        {ids.map((id) => (
-          <li key={id}>
-            {selection.films.find((f) => f.id === id)?.title ??
-              "Unavailable film — choose a replacement"}
-            {!selection.films.some((f) => f.id === id) && (
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy || uncertain}
-                onClick={() =>
-                  setSelection((old) => ({
-                    ...old,
-                    filmIds: old.filmIds.filter((value) => value !== id),
-                  }))
-                }
-              >
-                Remove unavailable film
-              </button>
-            )}
-          </li>
-        ))}
-      </ol>
+    <form ref={form} className="showcase-editor" onSubmit={save}>
+      <section
+        className="showcase-selected panel"
+        aria-label="Selected homepage films"
+      >
+        <h2>Your five films</h2>
+        <p role="status" tabIndex={-1} data-selection-status>
+          {ids.length} of 5 selected
+        </p>
+        <ol className="showcase-selection">
+          {ids.map((id, index) => {
+            const film = selection.films.find((f) => f.id === id);
+            return (
+              <li key={id} className="showcase-selected-card">
+                <div className="showcase-selected-artwork">
+                  <FilmPoster
+                    title={film?.title ?? "Unavailable film"}
+                    artworkUrl={film?.artworkUrl}
+                  />
+                  <span
+                    className="showcase-slot"
+                    aria-label={`Showcase position ${index + 1}`}
+                  >
+                    {index + 1}
+                  </span>
+                </div>
+                <span className="showcase-selected-title">
+                  {film?.title ?? "Unavailable film — choose a replacement"}
+                </span>
+                <button
+                  type="button"
+                  className="secondary"
+                  data-remove={id}
+                  aria-label={
+                    film ? `Remove ${film.title}` : "Remove unavailable film"
+                  }
+                  disabled={busy || uncertain}
+                  onClick={() => choose(id, true)}
+                >
+                  Remove
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {error && <p role="alert">{error}</p>}
+        {notice && <p role="status">{notice}</p>}
+        <div className="form-actions">
+          <button className="primary" disabled={!valid || busy || uncertain}>
+            {busy ? "Saving…" : "Save five films"}
+          </button>
+          {uncertain && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={review}
+            >
+              Review current selection
+            </button>
+          )}
+        </div>
+      </section>
       <p>
         Films appear on the homepage in the order you select them, even before
         their showtimes are scheduled. Catalogue filters do not hide them.
@@ -151,62 +236,32 @@ function ShowcaseEditor({ initial }) {
         onChange={(e) => setQuery(e.target.value)}
       />
       <fieldset disabled={busy || uncertain}>
-        <legend>Choose five homepage films</legend>
+        <legend>Available films</legend>
         <ul className="showcase-choices">
-          {selection.films
-            .filter((f) => f.title.toLowerCase().includes(query.toLowerCase()))
-            .map((f) => {
-              const selected = ids.includes(f.id);
-              return (
-                <li key={f.id}>
-                  <label
-                    className={
-                      selected ? "showcase-choice selected" : "showcase-choice"
-                    }
-                  >
-                    <div aria-hidden="true">
-                      <FilmPoster title={f.title} artworkUrl={f.artworkUrl} />
-                    </div>
-                    <span>
-                      <input
-                        type="checkbox"
-                        checked={selected}
-                        disabled={!selected && ids.length === 5}
-                        onChange={() => {
-                          setNotice("");
-                          setSelection((old) => ({
-                            ...old,
-                            filmIds: selected
-                              ? old.filmIds.filter((id) => id !== f.id)
-                              : [...old.filmIds, f.id],
-                          }));
-                        }}
-                      />
-                      {f.title}
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
+          {available.map((f) => {
+            return (
+              <li key={f.id}>
+                <label className="showcase-choice">
+                  <div aria-hidden="true">
+                    <FilmPoster title={f.title} artworkUrl={f.artworkUrl} />
+                  </div>
+                  <span>
+                    <input
+                      type="checkbox"
+                      data-choice={f.id}
+                      checked={false}
+                      disabled={ids.length === 5}
+                      onChange={() => choose(f.id, false)}
+                    />
+                    {f.title}
+                  </span>
+                </label>
+              </li>
+            );
+          })}
         </ul>
+        {!available.length && <p>No available films match your search.</p>}
       </fieldset>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      <div className="form-actions">
-        <button className="primary" disabled={!valid || busy || uncertain}>
-          {busy ? "Saving…" : "Save five films"}
-        </button>
-        {uncertain && (
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={review}
-          >
-            Review current selection
-          </button>
-        )}
-      </div>
     </form>
   );
 }

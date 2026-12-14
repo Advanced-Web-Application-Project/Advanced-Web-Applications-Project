@@ -126,6 +126,13 @@ export function createBookingsRepository(pool) {
                 `WITH selected AS MATERIALIZED (
               SELECT * FROM bookings WHERE user_id=$1
                 AND (customer_quote_snapshot IS NOT NULL OR purchase_quote_snapshot IS NOT NULL)
+                AND ($3::integer IS NOT NULL OR purchase_quote_snapshot IS NULL
+                  OR status NOT IN ('hold','expired')
+                  OR (status='hold' AND purchase_expires_at>$4::timestamptz)
+                  OR EXISTS (SELECT 1 FROM screenings retained WHERE retained.id=bookings.screening_id
+                    AND retained.lifecycle_status='cancelled')
+                  OR EXISTS (SELECT 1 FROM booking_payments history WHERE history.booking_id=bookings.id
+                    AND history.state IN ('paid','refund_pending','refunded','refund_failed')))
                 AND ($2::integer IS NULL OR id<$2) AND ($3::integer IS NULL OR id=$3)
               ORDER BY id DESC LIMIT 21
             ) SELECT b.*,(SELECT lifecycle_status FROM screenings WHERE id=b.screening_id) AS screening_status,p.id AS payment_id,p.state AS payment_state,p.provider_closed,p.provider_state
@@ -133,7 +140,7 @@ export function createBookingsRepository(pool) {
                 SELECT id,state,provider_closed,provider_state FROM booking_payments
                 WHERE booking_id=b.id AND kind='customer' ORDER BY created_at DESC,id DESC LIMIT 1
               ) p ON true ORDER BY b.id DESC`,
-                [owner, before, id],
+                [owner, before, id, asOf],
               )
             ).rows;
             return { rows, asOf };

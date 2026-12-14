@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import { useCustomerSession } from "../hooks/useCustomerSession.js";
 import { accountPath } from "../../bookings/services/bookingNavigation.js";
 export default function AccountNavigation() {
-  const { status, session, model } = useCustomerSession(),
+  const { status, model } = useCustomerSession(),
     location = useLocation();
   const [error, setError] = useState("");
   const returnTo = location.pathname.startsWith("/account/")
@@ -30,11 +30,6 @@ export default function AccountNavigation() {
           >
             {status === "signingOut" ? "Signing out…" : "Sign out"}
           </button>
-          {status === "authenticated" && (
-            <span className="account-status">
-              Signed in as {session.user.email}
-            </span>
-          )}
         </>
       ) : (
         <Link className="account-button" to={accountPath("sign-in", returnTo)}>

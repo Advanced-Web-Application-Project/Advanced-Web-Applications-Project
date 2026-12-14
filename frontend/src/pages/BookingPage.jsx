@@ -5,7 +5,6 @@ import CheckoutOptions, {
   CustomerReservationsSlot,
 } from "../features/bookings/components/CheckoutOptions.jsx";
 import PaymentReceipt from "../features/payments/components/PaymentReceipt.jsx";
-import SelectionSummary from "../features/seats/components/SelectionSummary.jsx";
 import SeatSelection from "../features/seats/components/SeatSelection.jsx";
 import ScreeningSelection from "../features/screenings/components/ScreeningSelection.jsx";
 
@@ -123,22 +122,16 @@ export default function BookingPage({
             <SeatSelection
               screen={context.screen}
               screening={context.screening}
-              renderSummary={(selection) => (
-                <SelectionSummary
-                  {...context}
-                  {...selection}
-                  onCheckout={() =>
-                    (onCheckout ?? setCheckout)({
-                      city: context.city,
-                      film: context.film,
-                      screen: context.screen,
-                      screening: context.screening,
-                      showtime: context.showtime,
-                      selected: selection.selected,
-                    })
-                  }
-                />
-              )}
+              onContinue={({ selected }) =>
+                (onCheckout ?? setCheckout)({
+                  city: context.city,
+                  film: context.film,
+                  screen: context.screen,
+                  screening: context.screening,
+                  showtime: context.showtime,
+                  selected,
+                })
+              }
             />
           )}
         />

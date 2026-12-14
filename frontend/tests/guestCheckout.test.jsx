@@ -133,8 +133,7 @@ function install({ quote, create, release, capacity = 100 } = {}) {
   vi.stubGlobal("fetch", fetch);
   return { ctx, calls, fetch, holds, priced };
 }
-const start = () =>
-  screen.getByRole("button", { name: "Start five-minute checkout" });
+const start = () => screen.getByRole("button", { name: "Check out" });
 const email = () => screen.getByLabelText("Email address");
 const seatCategory = () =>
   screen.getByLabelText(/^Ticket for Seat 2 \(row 1\)/);
@@ -381,8 +380,6 @@ test("browsing → validated seats → checkout survives focus refresh and retur
   await user.click(
     await screen.findByRole("button", { name: /^Row 1, seat 2,/ }),
   );
-  await user.click(screen.getByRole("button", { name: "Check selection" }));
-  await screen.findByRole("region", { name: "Your selection summary" });
   await user.click(
     screen.getByRole("button", { name: "Continue to checkout" }),
   );

@@ -7,6 +7,20 @@ This extends the existing guest/account payment receipts; it does not allocate
 places again, reprice tickets, simulate payment, or add an admission scanner.
 Door-opening/advertising wording remains unresolved (O-12) and is omitted.
 
+## Confirmation email details — 14 December 2026
+
+The email now includes the stored film title, city, capacity-identifiable screen,
+showtime in Helsinki local time, seat/wheelchair labels, adult/child categories,
+booking reference and paid total. It explicitly says it is a booking confirmation,
+not an admission ticket. Facts and amounts come from the retained paid payment
+snapshot, never current catalogue prices or browser-supplied email content.
+Existing private guest-link expiry and account sign-in requirements remain.
+
+[Checkout polish acceptance](../database/verification/checkout-ui-polish.json)
+includes a real local SMTP capture/retry test and a separate built-app captured
+transport workflow. No external inbox delivery or new live Stripe checkout is
+claimed by this checkpoint.
+
 ## Payment, delivery and ownership
 
 A verified payment transition to paid queues one confirmation in the same SQL

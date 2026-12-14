@@ -328,14 +328,14 @@ export default function CustomerReservation({
                   ? "Retry same reservation"
                   : "Confirm unpaid reservation"}
             </button>
-            {!attempt && (
+            {!attempt && currentQuote?.error && (
               <button
                 type="button"
                 className="retry-button"
                 disabled={busy}
                 onClick={() => setRetry((n) => n + 1)}
               >
-                Refresh quote
+                Try again
               </button>
             )}
           </div>

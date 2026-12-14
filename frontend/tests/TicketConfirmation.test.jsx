@@ -76,7 +76,7 @@ test("missing or expired proof offers recovery without inventing a paid ticket",
   render(<PrivateTicket link={{ id }} onBack={() => {}} />);
   await screen.findByRole("alert");
   expect(screen.queryByRole("button", { name: "Print / Save PDF" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await screen.findByRole("heading", { name: "Payment confirmed" });
 });
 test("unmount discards a late private receipt response", async () => {

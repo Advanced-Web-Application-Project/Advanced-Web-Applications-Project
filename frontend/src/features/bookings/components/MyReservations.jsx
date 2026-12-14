@@ -12,6 +12,7 @@ import {
   reservationMoney,
   reservationTime,
   reservationStatus,
+  isAbandonedCheckout,
 } from "../services/reservationPresentation.js";
 export function MyReservationsLink() {
   const { status } = useCustomerSession();
@@ -115,6 +116,9 @@ function ReservationList({ session, model, available, validated }) {
         <p role="status">Checking your customer session…</p>
       </section>
     );
+  const visible = list.items.filter(
+    (item) => !isAbandonedCheckout(item, clock - item.receivedAt),
+  );
   return (
     <section
       id="my-reservations"
@@ -153,15 +157,18 @@ function ReservationList({ session, model, available, validated }) {
               onPaid={list.refresh}
             />
           )}
-          <div className="seat-selection-actions">
-            <button
-              type="button"
-              className="retry-button"
-              onClick={closeReceipt}
-            >
-              Back to bookings
-            </button>
-          </div>
+          {(!details?.receipt?.payment ||
+            details.receipt.screeningStatus === "cancelled") && (
+            <div className="seat-selection-actions">
+              <button
+                type="button"
+                className="retry-button"
+                onClick={closeReceipt}
+              >
+                Back to bookings
+              </button>
+            </div>
+          )}
         </section>
       )}
       {list.busy && !list.items.length && (
@@ -175,14 +182,17 @@ function ReservationList({ session, model, available, validated }) {
           </button>
         </div>
       )}
-      {!list.busy && !list.error && list.items.length === 0 && (
-        <p>
-          No bookings yet. Choose a screening to purchase tickets or make an
-          eligible pay-later reservation. <Link to="/">Browse films</Link>
-        </p>
-      )}
+      {!list.busy &&
+        !list.error &&
+        visible.length === 0 &&
+        list.nextBefore === null && (
+          <p>
+            No bookings yet. Choose a screening to purchase tickets or make an
+            eligible pay-later reservation. <Link to="/">Browse films</Link>
+          </p>
+        )}
       <ul className="reservation-list">
-        {list.items.map((item) => {
+        {visible.map((item) => {
           const status = reservationStatus(item, clock - item.receivedAt);
           return (
             <li key={item.bookingId}>
@@ -228,15 +238,17 @@ function ReservationList({ session, model, available, validated }) {
                               : "Reserved — unpaid"}
                     </dd>
                   </div>
-                  <div>
-                    <dt>Payment deadline</dt>
-                    <dd>
-                      <time dateTime={item.expiresAt}>
-                        {reservationTime(item.expiresAt)}
-                      </time>{" "}
-                      (Helsinki)
-                    </dd>
-                  </div>
+                  {!["paid", "cancelled"].includes(status) && (
+                    <div>
+                      <dt>Payment deadline</dt>
+                      <dd>
+                        <time dateTime={item.expiresAt}>
+                          {reservationTime(item.expiresAt)}
+                        </time>{" "}
+                        (Helsinki)
+                      </dd>
+                    </div>
+                  )}
                 </dl>
                 {item.payment && (
                   <p>Payment: {item.payment.state.replaceAll("_", " ")}</p>
@@ -273,15 +285,15 @@ function ReservationList({ session, model, available, validated }) {
           </button>
         </div>
       )}
-      {list.items.length > 0 && (
+      {visible.length > 0 && (
         <p
           ref={pageNotice}
           tabIndex={-1}
           className="selection-note"
           role="status"
         >
-          Showing {list.items.length}{" "}
-          {list.items.length === 1 ? "booking" : "bookings"}.
+          Showing {visible.length}{" "}
+          {visible.length === 1 ? "booking" : "bookings"}.
         </p>
       )}
       <details className="reservation-reference">

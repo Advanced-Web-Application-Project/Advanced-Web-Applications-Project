@@ -1,5 +1,25 @@
 # Customer and staff page flow
 
+## Checkout and confirmation polish — 14 December 2026
+
+The seat action **Continue to checkout** performs the existing server validation
+and immediately opens the category/contact review. The development-only selection
+summary is no longer an intermediate page. Invalid and stale results cannot advance
+or allocate places. **Check out** creates the same explicit five-minute hold;
+pricing, deadline, owner and idempotency rules are unchanged. Page headings now
+have space before the checkout workspace.
+
+Healthy seats, reservation quotes and receipt pages no longer show routine manual
+refresh/check buttons. Failed reads retain explicit retry, while existing automatic
+availability/payment updates continue. Paid receipts omit obsolete payment deadlines
+and duplicate return actions. The signed-in identity has its own row inside the
+header, below navigation and above the divider; long addresses cannot widen buttons.
+
+See [checkout polish evidence](../database/verification/checkout-ui-polish.json)
+for real local browser workflows and the distinction between simulated Stripe,
+local SMTP/captured email and external provider delivery. Earlier dated checkpoints
+below describe the previous flow.
+
 ## Homepage movie showcase — 13 December 2026
 
 Administrators select five films through the dedicated [showcase](MOVIE-SHOWCASE.md)

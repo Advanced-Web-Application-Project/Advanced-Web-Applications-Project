@@ -1,3 +1,4 @@
+import FilmPoster from "../../../shared/components/FilmPoster.jsx";
 import { Link } from "react-router";
 import { useSession } from "../../session/hooks/useSession.js";
 import { useStaffRead } from "../../session/hooks/useStaffRead.js";
@@ -134,7 +135,12 @@ function Programme({ data, refreshing, administrator }) {
         <ul className="dashboard-programme" aria-label="Upcoming screenings">
           {summary.upcoming.slice(0, 6).map((row) => (
             <li className="panel dashboard-screening" key={row.id}>
-              <div>
+              <FilmPoster
+                title={row.film_title}
+                artworkUrl={row.film_artwork_url}
+                className="dashboard-poster"
+              />
+              <div className="dashboard-screening-copy">
                 <h3>{row.film_title}</h3>
                 <time dateTime={row.screening_time}>
                   {formatScreeningTime(row.screening_time)}

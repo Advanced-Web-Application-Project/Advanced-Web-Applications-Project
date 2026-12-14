@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-14",
+  "base": "a39d75a8d67abd302749d616392d8e153653648e",
+  "scope": "Direct validated checkout, confirmation email details, abandoned purchase history, receipt controls, payment return navigation and signed-in header placement",
+  "automated": {
+    "customerUnit": 33,
+    "customerComponents": 177,
+    "focusedBackend": 19,
+    "failures": 0,
+    "skipped": 0,
+    "customerLint": "passed",
+    "customerFormatCheck": "passed",
+    "customerBuild": "passed",
+    "staff": "Unchanged since preceding showcase checkpoint; not rerun in this checkout milestone"
+  },
+  "commands": {
+    "customer": [
+      "npm run test:unit",
+      "npm run test:components",
+      "npm run lint",
+      "npm run format:check",
+      "npm run build"
+    ],
+    "backend": [
+      "TEST_DATABASE_URL=<isolated-loopback-source> node --test tests/payments.test.js tests/customerPurchases.test.js tests/bookingConfirmationText.test.js"
+    ]
+  },
+  "method": {
+    "customer": "Hash-matched disposable source copy with fresh locked dependencies; 254 source/config/fixture file bytes compared after final edits",
+    "backend": "Actual Express/PostgreSQL in generated databases; simulated Stripe SDK; local SMTP capture and restart/retry",
+    "browser": "Playwright Chromium, production React, real API/session/CSRF/SQL, provider and hosted checkout page simulated, signed test webhook verified by actual handler",
+    "mail": "Local SMTP and in-memory capture only; no external mail sent"
+  },
+  "browserChecks": [
+    {
+      "name": "seat validation continues directly into real checkout without a separate summary",
+      "passed": true
+    },
+    {
+      "name": "guest payment success return opens the real private paid receipt (Stripe simulated)",
+      "passed": true
+    },
+    {
+      "name": "captured confirmation includes stored film, place, time and a non-ticket notice",
+      "passed": true
+    },
+    {
+      "name": "long account identity is above the divider and outside navigation at desktop and mobile widths",
+      "passed": true
+    },
+    {
+      "name": "owned checkout success returns to the owner-authenticated paid receipt (Stripe simulated)",
+      "passed": true
+    }
+  ],
+  "pageErrors": [],
+  "historyPolicy": "Hide abandoned expired purchase holds before pagination; keep reservations, paid/refund outcomes and owned direct receipt access",
+  "boundaries": [
+    "No migration, retained/shared database, dependency, runtime configuration or deployment changes",
+    "No new live Stripe checkout, real charge or external inbox-delivery claim",
+    "No Safari or recording",
+    "Prior dashboard/showcase changes remain pending alongside this work"
+  ],
+  "sourceSha256": {
+    "admin-frontend/src/features/dashboard/components/StaffDashboard.jsx": "02a83fbbb192e4829f48dc81f43236385f21ac131b7e7079ef3134af93b53ea4",
+    "admin-frontend/src/features/showcase/ShowcaseWorkspace.jsx": "239471fb9483688ae7b1e3b872cc76b1093cd19d6532f52bfb19190f455af3af",
+    "admin-frontend/src/styles/global.css": "17c0bdc5aaa4e59ae33b3776ee125839a91a3430857186784781cbbca92b6fe6",
+    "admin-frontend/tests/dashboardUi.test.jsx": "88f39ae8a5bdf5a07f3e2a51a163498297c3e7cb969b39ef98e99afd76fed02a",
+    "admin-frontend/tests/showcase.test.jsx": "e78fbfcf2b199e7682ff4e929e924db64e176440bb5050d40a849fe57ac2f87c",
+    "backend/src/features/bookings/bookingsRepository.js": "0fec6bf3800ec044f4e37c68875a0bc27e6da4e3fc5e53702c986a40759768f5",
+    "backend/src/features/tickets/bookingConfirmationText.js": "b1e4c7dbd8072b9870ea62cbe97cf513606e17903316df38d477881fde28d410",
+    "backend/src/features/tickets/ticketConfirmations.js": "c2750f56f382a953b5c1efde0c7a851538ffb8e7ac8969513c5d709de99ab9dc",
+    "backend/tests/bookingConfirmationText.test.js": "eb297ab6bd7be84880a89c3d169d00001c8e003658a892ed5cba8e44d099c8a9",
+    "backend/tests/customerPurchases.test.js": "7220f8f5d8315de865e47049996aaa9029e77100993a9cb43788ec9cd2fac63b",
+    "backend/tests/payments.test.js": "287de38a5541e1c9351d41a76699344ad39691744d02e7ebde9c37070dcec67e",
+    "frontend/src/features/account/components/AccountNavigation.jsx": "f0cf766561d77a72e8d375c9257688aee63703e59ec6f60afb9e9406ab4b2cd3",
+    "frontend/src/features/bookings/components/BookingReceipt.jsx": "ff2de1bad0483745557c3ce9d9738c38c06de5c17a8c7c1083472ae065a9fabd",
+    "frontend/src/features/bookings/components/CustomerReservation.jsx": "948e0714a38d3fc75e9e82c20ac7b36fa10d7b84f0c5d6866ec579153c19d433",
+    "frontend/src/features/bookings/components/GuestCheckout.jsx": "2ea6f6ba5c4d01dd5955118bbd835b7477cca34ef79e847e96efdc0265e56abf",
+    "frontend/src/features/bookings/components/MyReservations.jsx": "a587ba06594f3ae153de57209d597c63bbb0e96fbc93cbc7db731548765bef02",
+    "frontend/src/features/bookings/services/reservationPresentation.js": "e3b5cf172fb77e2f00d10af1d80cedb6b918817a06ff8a65cc385dc25d4cb131",
+    "frontend/src/features/payments/components/PaymentReceipt.jsx": "5faf41df20e2db3d0a37d0b03272818a5cea88f68c4cc866873cd825365afa34",
+    "frontend/src/features/seats/components/SeatSelection.jsx": "12fa0dc9e9b846a07a6547ec5e654387fc83624b38fc3978d26c3714c28262c1",
+    "frontend/src/features/seats/hooks/useSeatSelection.js": "3f4ad47115b4177da58cf3d9520abc38c2cddb5fe11aeeafa52c66990617dacb",
+    "frontend/src/features/showcase/PlaybackControls.jsx": "dda7219d5c7d330f76ef9a51bd29d205f2170f25ba09f04cefe5261962cab44c",
+    "frontend/src/features/showcase/TrailerPlayer.jsx": "52ad0fa6f02bc220d073873bf52cf8d07e1f4343d35e190a354cc248eb68c8be",
+    "frontend/src/features/tickets/components/PrivateTicket.jsx": "a74c4c2d218e89640d31699093f926f508315d1830970e1390929a608a1d4b96",
+    "frontend/src/layouts/CustomerLayout.jsx": "ea95c75a7ae0b87c5ff4ee803b77727e223c59e6f704a77a61d996ca8632197b",
+    "frontend/src/pages/BookingPage.jsx": "7a01cae422d3a1fcf52de1b7a4a77c4893ac9f8fe052a370d88b923ca3474e1c",
+    "frontend/src/styles/global.css": "b2a21dc8c59a8845c96140eaaa71c4509b8a5940b034a976f03eba65eee69c72",
+    "frontend/tests/CustomerPayments.test.jsx": "6f6ffcab7af1a2800e7a8240fc85dc8abb269949454b8d9d4373fac3c2fd4b4a",
+    "frontend/tests/PaymentReceipt.test.jsx": "6d266e4c8d327aaae5d2c207237730a0e5039953b27c926708e8a76d2bd7848b",
+    "frontend/tests/TicketConfirmation.test.jsx": "c61094f2ee6c571411bdd5111df38523c0ab3e043bf538cb767b35105fb8e004",
+    "frontend/tests/catalogue.test.jsx": "2bc3f750adaf22358e10972db1d09e1e6e9d58929b50ba5553b0e55026c79406",
+    "frontend/tests/guestCheckout.test.jsx": "ed46ddb6bcf8172860b4657980ab82574e898f9b523e72186cc852c1f0cffe6a",
+    "frontend/tests/myReservations.test.jsx": "6954d8894afbb2a4ff85378cc751d9922f0f1b0414254f9c019b41b1228f1cbf",
+    "frontend/tests/ownedPurchaseCheckout.test.jsx": "ba575f01c0a1a1a347114e7274af96b033ccc506db5179f18fd502460ac51ad6",
+    "frontend/tests/seatSelection.test.jsx": "11ae0c7e0cef9b20cb75619e5209488ad307b53967d0a48d73a1ed6d615ba13c",
+    "frontend/tests/selectionSummary.test.jsx": "6af0419db602b1599bfbb44c5f8bd4fe2d17fe7a38de7e3ed7ee9f35909b8b1d",
+    "frontend/tests/showcase.test.jsx": "27c4d5c8a24ff86a2223028998b559e07e9bba6922eff1fca2493f7c945ee125"
+  }
+}

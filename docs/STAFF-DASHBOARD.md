@@ -24,7 +24,8 @@ see both cities. The dashboard fetches no booking contacts or payment records.
   Helsinki day. This replaces the screen-count card. Administrators see both
   cities; cashiers see only their own city.
 - Up next: first six upcoming listings, in time/ID order, with the backend's
-  separate seated/wheelchair availability. Protected CEO allocations remain part
+  retained poster (or the existing missing/failed-image placeholder) and separate
+  seated/wheelchair availability. Protected CEO allocations remain part
   of that authoritative availability; the UI invents no occupancy predicate.
 
 Revenue is attributed to the screening day, regardless of purchase date. It
@@ -80,6 +81,13 @@ reservation review/confirmation phase retain useful focus guidance; restoring
 the same review phase does not refocus its heading.
 
 ## Acceptance evidence
+
+The 14 December poster addition reuses the existing `film_artwork_url` projection
+and staff FilmPoster component. No new request, API or schema is introduced.
+[Dashboard/showcase UI polish evidence](../database/verification/showcase-ui-polish.json)
+records the real local decoded-poster check and automated missing/failed-artwork
+coverage, alongside the full current staff suite and responsive showcase workflow.
+The earlier revenue/session evidence below remains historical for those features.
 
 Current revenue-card evidence is in
 [dashboard revenue verification](../database/verification/staff-dashboard-revenue.json).

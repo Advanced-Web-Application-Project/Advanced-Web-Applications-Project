@@ -74,13 +74,15 @@ export default function PrivateTicket({ link, onBack }) {
             Print / Save PDF
           </button>
         )}
-        <button
-          type="button"
-          className="retry-button"
-          onClick={() => setRevision((n) => n + 1)}
-        >
-          Check again
-        </button>
+        {error && (
+          <button
+            type="button"
+            className="retry-button"
+            onClick={() => setRevision((n) => n + 1)}
+          >
+            Try again
+          </button>
+        )}
         <button type="button" className="retry-button" onClick={onBack}>
           Return to screenings
         </button>

@@ -475,3 +475,65 @@ test("mixed bookings show purchase holds and reopen refund status with reads onl
   expect(calls.every((c) => c.options.method === "GET")).toBe(true);
   expect(screen.queryByRole("button", { name: "Continue payment" })).toBeNull();
 });
+
+test("abandoned checkout cards disappear while paid/refund and pay-later history remain", async () => {
+  setup({
+    list: () =>
+      response(
+        page([
+          receipt(50, { kind: "purchase", status: "expired" }),
+          receipt(49, {
+            kind: "purchase",
+            status: "paid",
+            paymentStatus: "paid",
+          }),
+          receipt(48, {
+            kind: "purchase",
+            status: "expired",
+            payment: {
+              id: "72b766db-cbc1-4bc4-94ae-304d3c497ecb",
+              state: "refunded",
+            },
+          }),
+          receipt(47, { status: "expired" }),
+        ]),
+      ),
+  });
+  await screen.findByText("Movie 49");
+  expect(screen.queryByText("Movie 50")).toBeNull();
+  expect(screen.getByText("Movie 48")).toBeTruthy();
+  expect(screen.getByText("Movie 47")).toBeTruthy();
+  expect(screen.getByText(/Showing 3 bookings/)).toBeTruthy();
+});
+
+test("cancelled receipts with payment history keep one working back action", async () => {
+  setup({
+    list: () =>
+      response(
+        page([
+          receipt(60, { screeningStatus: "cancelled", status: "expired" }),
+        ]),
+      ),
+    getReceipt: () =>
+      response(
+        receipt(60, {
+          screeningStatus: "cancelled",
+          status: "expired",
+          payment: {
+            id: "72b766db-cbc1-4bc4-94ae-304d3c497ecb",
+            state: "expired",
+          },
+        }),
+      ),
+  });
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: "Open receipt for booking 60" }),
+  );
+  const back = await screen.findByRole("button", {
+    name: "Back to bookings",
+    exact: true,
+  });
+  await user.click(back);
+  expect(screen.queryByRole("heading", { name: "Booking receipt" })).toBeNull();
+});

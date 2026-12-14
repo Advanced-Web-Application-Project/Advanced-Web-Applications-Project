@@ -943,6 +943,47 @@ test(
       },
     );
     await t.test(
+      "abandoned purchases are hidden before pagination while direct owned receipts and financial history remain",
+      async () => {
+        const hidden = [];
+        for (let index = 0; index < 22; index++) {
+          const sc = await scenario(),
+            allocated = await allocate(await reviewed(sc));
+          assert.equal(allocated.status, 201);
+          const bookingId = allocated.body.data.bookingId;
+          assert.equal((await release(bookingId)).status, 200);
+          hidden.push(bookingId);
+        }
+        const result = (await req("/customer/bookings", { session: owner }))
+          .body.data;
+        assert.equal(
+          result.bookings.length,
+          20,
+          "filter must precede the page limit",
+        );
+        assert.ok(
+          result.bookings.every((item) => !hidden.includes(item.bookingId)),
+        );
+        assert.equal(
+          (await req(`/customer/bookings/${hidden[0]}`, { session: owner }))
+            .status,
+          200,
+          "hiding history does not delete the owned receipt",
+        );
+        const financial = (
+          await c.query(
+            "SELECT DISTINCT booking_id FROM booking_payments WHERE kind='customer' AND state IN ('paid','refund_pending','refunded','refund_failed')",
+          )
+        ).rows.map((row) => row.booking_id);
+        for (const bookingId of financial) {
+          const detail = await req(`/customer/bookings/${bookingId}`, {
+            session: owner,
+          });
+          if (detail.status === 200) assert.ok(detail.body.data.payment);
+        }
+      },
+    );
+    await t.test(
       "revoked actor cannot allocate, read, release or start payment",
       async () => {
         const s = await scenario(),

@@ -3,7 +3,13 @@
 Administrators choose five existing films in **Films → Homepage showcase** (or
 `/showcase`). Selection order is display order. Search, select five and save;
 there are no trailer URLs or provider settings in the staff workflow. A sixth
-selection is disabled. Archived/unavailable selections can be removed and replaced.
+selection is disabled. The top **Your five films** section contains numbered poster
+cards with titles and per-film Remove controls, plus Save and save-recovery feedback.
+Selected films leave the available poster grid; removing one returns it to that grid.
+Removal keeps focus on a neighbouring selected card, or the selected count when
+empty, and restores the current viewport without jumping to available films.
+Keyboard focus never follows the removed film down to the available grid. Archived/unavailable selections
+can be removed and replaced.
 Cashiers cannot read or change the configuration.
 
 On the customer homepage, the showcase displays the selected active films in
@@ -68,16 +74,27 @@ The homepage uses a full-width cinema spotlight with a dark, decorative collage
 of the five retained posters, a large central trailer and side navigation arrows.
 Film title, synopsis and the showtime action sit below the player; a numbered
 film rail shows the active choice. Narrow screens put the arrows below the player
-and scroll only the film rail. The catalogue keeps its normal content width.
-Decorative artwork is hidden from assistive technology; film changes have a short
-polite announcement without moving focus. There is no automatic slide rotation.
+and scroll only the film rail. The rail hides its native scrollbar while retaining
+wheel/touch scrolling and keyboard access. The catalogue keeps its normal content width.
+The poster wall uses width-based geometry, so longer captions and playback states
+do not reposition its posters. Decorative artwork is hidden from assistive
+technology; film changes have a short polite announcement without moving focus. There is no automatic slide rotation.
 
 One native YouTube iframe plays the active film. It starts muted when more than
-half visible; Pause/Play and Unmute/Mute controls sit outside the player. The native
-toolbar is disabled using YouTube's supported `controls=0` parameter. YouTube can
-still display its title, channel/avatar and branding in some states; the embed is
-not cropped or covered to hide those. Manual film buttons replace the player;
-there is no timed carousel. Players are destroyed on film change or navigation.
+half visible. The full video area is RIO's keyboard-accessible play/pause button;
+a gold triangle appears when paused and no playback icon appears while playing.
+The gold mute control sits inside the upper-right corner, appears on hover or
+keyboard focus, and remains visible on touch devices without hover. It operates
+independently of the playback button. Routine playback text is visually hidden
+but remains available to assistive technology.
+
+The native toolbar is disabled using YouTube's supported `controls=0` parameter.
+Pointer events and tab focus go to the RIO controls instead of the iframe. This
+prevents pointer hover from triggering native controls; it does not guarantee a
+brand-free player. YouTube can still show title/channel, branding and paused-video
+overlays. The iframe is not cropped, its content is not edited, and no videos
+are downloaded or rehosted. Manual film buttons replace the player; there is no
+timed carousel. Players are destroyed on film change or navigation.
 
 Playback pauses offscreen or in a hidden tab. A deliberate pause, including a
 native YouTube pause, survives tab return. Reduced motion waits for explicit Play;
@@ -86,11 +103,11 @@ only when the viewer has not deliberately paused it.
 
 | State | RIO behavior |
 | --- | --- |
-| Loading | Compact disabled Loading/Unmute controls, busy player and loading status; showtimes remain available. |
+| Loading | Disabled playback/mute controls, busy player and accessible loading status; showtimes remain available. |
 | Ready | Explicit Play prompt when playback has not started yet; readiness is distinct from a deliberate pause. |
-| Playing | Muted initially; external pause/unmute controls remain keyboard accessible. |
-| Buffering | Clear buffering status with usable pause/mute controls; a visible stream stalled for 12 seconds uses bounded alternate/fallback recovery. |
-| Paused | Play action and paused status; a deliberate pause survives tab return. |
+| Playing | Muted initially; full-area pause has no visible icon; upper-right mute remains keyboard accessible. |
+| Buffering | Accessible buffering status with usable pause/mute controls; a visible stream stalled for 12 seconds uses bounded alternate/fallback recovery. |
+| Paused | Gold play triangle and accessible paused status; a deliberate pause survives tab return. |
 | Finished | Destroy the completed iframe and return to the poster with Replay; no automatic replay or film advance. Replay starts a fresh muted player. |
 | Autoplay blocked | Offer explicit Play without repeatedly trying automatically. |
 | Reduced motion | Wait for explicit Play; explicit Replay also works. |
@@ -112,9 +129,9 @@ The official SDK and iframe contact YouTube directly; movie discovery stays on
 the server. No booking/contact/account proof is passed to the embed. Embedding
 uses the page origin and the browser's normal cross-origin referrer policy;
 provider privacy, availability and applicable deployment policy require review.
-Do not suppress the required origin referrer, crop the iframe, cover its controls,
-or bypass provider restrictions. The player remains at least 200×200 pixels on
-narrow screens. Existing TMDB movie-data credits remain in both sites.
+The required origin referrer is retained. The custom pointer-control surface does
+not remove provider overlays; hosted adoption needs separate provider-policy
+review. The player remains at least 200×200 pixels on narrow screens. Existing TMDB movie-data credits remain in both sites.
 
 ## HTTP contracts
 
@@ -174,6 +191,31 @@ rehearsal. Existing rows, sequence values and migration history were preserved;
 a repeated run applied nothing. The local public showcase read returns HTTP 200
 with an empty selection, ready for administrator configuration. This records local
 adoption only; shared schema, deployment and hosted playback remain separate.
+
+## Poster and scrolling follow-up — 14 December 2026
+
+[UI review follow-up evidence](../database/verification/ui-review-followup.json)
+supersedes the selected-title-list presentation and removal-focus description in
+the earlier polish checkpoint. Real desktop/mobile browser checks cover managed
+selected posters, viewport preservation through the final removal, and hidden
+film-strip scrollbars with wheel/keyboard navigation. Provider playback behavior
+is unchanged; this follow-up does not repeat external YouTube playback checks.
+
+## UI polish acceptance — 14 December 2026
+
+[The UI polish report](../database/verification/showcase-ui-polish.json) records
+456 passing frontend tests (customer 33 unit/174 component; staff 64 unit/185
+component), both apps' lint/format/build checks, ten local Playwright checks and a
+separate actual YouTube muted-progress/pause/unmute check. Browser workflows used
+production builds, real Express/auth/PostgreSQL and managed synthetic artwork in
+a disposable database. Primary player events and TMDB references were controlled;
+that test path is distinct from the actual YouTube context. No new real TMDB
+lookup, hosted acceptance or payment-provider result is claimed by this report.
+
+The checkout's installed tooling stalled, so component/lint/build checks ran in
+a temporary copy verified against 254 source/config/fixture file hashes, with fresh
+offline installation from the unchanged lockfiles. Unit checks ran in the checkout.
+No dependency or build configuration change was required.
 
 ## Verification
 

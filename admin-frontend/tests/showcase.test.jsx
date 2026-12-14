@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Activity } from "react";
 import { MemoryRouter } from "react-router";
@@ -132,4 +132,55 @@ test("cashier cannot read or edit showcase configuration", () => {
   const { request } = setup({ role: "cashier" });
   expect(screen.getByRole("heading", { name: "Access denied" })).toBeTruthy();
   expect(request).not.toHaveBeenCalled();
+});
+
+test("selected poster cards leave available films and removal keeps focus in the selected section", async () => {
+  const { user } = setup();
+  const choice = await screen.findByRole("checkbox", {
+    name: "Film 1",
+    exact: true,
+  });
+  await user.click(choice);
+  expect(
+    screen.queryByRole("checkbox", { name: "Film 1", exact: true }),
+  ).toBeNull();
+  const selected = screen.getByRole("region", {
+    name: "Selected homepage films",
+  });
+  expect(within(selected).getByText("Film 1", { exact: true })).toBeTruthy();
+  const remove = within(selected).getByRole("button", {
+    name: "Remove Film 1",
+  });
+  expect(document.activeElement).toBe(remove);
+  expect(
+    within(selected).getByRole("img", { name: "Film 1 poster" }),
+  ).toBeTruthy();
+  expect(
+    selected.contains(screen.getByRole("button", { name: "Save five films" })),
+  ).toBe(true);
+  await user.keyboard("{Enter}");
+  const restored = screen.getByRole("checkbox", {
+    name: "Film 1",
+    exact: true,
+  });
+  expect(restored).toBeTruthy();
+  expect(document.activeElement).toBe(within(selected).getByRole("status"));
+  expect(within(selected).queryByText("Film 1", { exact: true })).toBeNull();
+});
+
+test("removing a poster keeps the next selected remove button focused without visiting available films", async () => {
+  const { user } = setup({
+    initial: { version: 1, filmIds: [1, 2, 3, 4, 5], films },
+  });
+  const remove = await screen.findByRole("button", { name: "Remove Film 3" });
+  await user.click(remove);
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Remove Film 4" }),
+  );
+  expect(
+    screen.getByRole("checkbox", { name: "Film 3", exact: true }),
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save five films" }).disabled).toBe(
+    true,
+  );
 });

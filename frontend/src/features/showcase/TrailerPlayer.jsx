@@ -1,3 +1,4 @@
+import PlaybackControls from "./PlaybackControls.jsx";
 import { useEffect, useRef, useState } from "react";
 import FilmPoster from "../../shared/components/FilmPoster.jsx";
 import { loadYouTube } from "./youtubePlayer.js";
@@ -129,6 +130,7 @@ export default function TrailerPlayer({ film }) {
                 "autoplay; encrypted-media; picture-in-picture; fullscreen",
               );
               frame?.setAttribute("title", title + " trailer");
+              frame?.setAttribute("tabindex", "-1");
               setPhase("ready");
               if (playAfterReady.current) {
                 playAfterReady.current = false;
@@ -251,79 +253,35 @@ export default function TrailerPlayer({ film }) {
           className="showcase-fallback"
         />
       )}
-      <div className="showcase-playback">
-        {!fallback && (
-          <>
-            <button
-              type="button"
-              className="retry-button"
-              disabled={phase === "loading"}
-              onClick={togglePlay}
-            >
-              {phase === "loading"
-                ? "Loading…"
-                : paused
-                  ? "Play trailer"
-                  : "Pause trailer"}
-            </button>
-            <button
-              type="button"
-              className="retry-button"
-              disabled={phase === "loading"}
-              onClick={toggleMute}
-            >
-              {muted ? "Unmute trailer" : "Mute trailer"}
-            </button>
-          </>
-        )}
-        {phase === "ended" && (
-          <button
-            type="button"
-            className="retry-button"
-            onClick={() => {
-              playAfterReady.current = true;
-              setPaused(true);
-              setMuted(true);
-              setPhase("loading");
-              setAttempt((v) => v + 1);
-            }}
-          >
-            Replay trailer
-          </button>
-        )}
-        {phase === "unavailable" && count > 0 && (
-          <button
-            type="button"
-            className="retry-button"
-            onClick={() => {
-              setIndex(0);
-              setPaused(true);
-              setMuted(true);
-              setPhase("loading");
-              setAttempt((v) => v + 1);
-            }}
-          >
-            Try trailer again
-          </button>
-        )}
-        <p role="status">
-          {phase === "ended"
-            ? "Trailer finished. Replay it or choose a showtime."
-            : fallback
-              ? "Trailer unavailable. Film details and showtimes are still available."
-              : phase === "loading"
-                ? "Loading trailer…"
-                : phase === "buffering"
-                  ? "Buffering trailer…"
-                  : phase === "blocked" || phase === "ready"
-                    ? "Press Play to watch the trailer."
-                    : phase === "paused"
-                      ? "Trailer paused."
-                      : muted
-                        ? "Trailer sound is muted."
-                        : "Trailer sound is on."}
-        </p>
-      </div>
+      <PlaybackControls
+        phase={!count ? "unavailable" : phase}
+        paused={paused}
+        muted={muted}
+        togglePlay={togglePlay}
+        toggleMute={toggleMute}
+        replay={
+          phase === "ended"
+            ? () => {
+                playAfterReady.current = true;
+                setPaused(true);
+                setMuted(true);
+                setPhase("loading");
+                setAttempt((v) => v + 1);
+              }
+            : null
+        }
+        retry={
+          phase === "unavailable" && count
+            ? () => {
+                setIndex(0);
+                setPaused(true);
+                setMuted(true);
+                setPhase("loading");
+                setAttempt((v) => v + 1);
+              }
+            : null
+        }
+      />
     </div>
   );
 }

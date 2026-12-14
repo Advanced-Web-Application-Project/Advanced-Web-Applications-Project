@@ -409,6 +409,22 @@ test(
             body,
           )?.[1];
         assert.ok(link);
+        const stored = (
+          await c.query(
+            "SELECT snapshot,amount_cents FROM booking_payments WHERE id=$1",
+            [id],
+          )
+        ).rows[0];
+        assert.ok(body.includes(stored.snapshot.film_title));
+        assert.ok(body.includes(stored.snapshot.city_name));
+        assert.match(body, /Helsinki time/);
+        assert.match(body, /not an admission ticket/);
+        for (const ticket of stored.snapshot.tickets)
+          assert.ok(
+            body.includes(
+              `${ticket.wheelchair ? "Wheelchair" : "Seat"} ${ticket.label ?? ticket.seatId}`,
+            ),
+          );
         assert.ok(
           !JSON.stringify(queued[0]).includes(link.split(".")[1]),
           "Bearer proof is not stored in plaintext",

@@ -1,12 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import HomePage from "../src/pages/BookingPage.jsx";
 import ScreeningAvailability from "../src/features/screenings/components/ScreeningAvailability.jsx";
@@ -104,7 +97,8 @@ async function browse(user, city = "1", screenId = "11", showId = "111") {
   await screen.findByRole("button", { name: /Row 1, seat 2,/ });
 }
 const seat = () => screen.getByRole("button", { name: /Row 1, seat 2,/ });
-const check = () => screen.getByRole("button", { name: "Check selection" });
+const check = () =>
+  screen.getByRole("button", { name: "Continue to checkout" });
 const review = () =>
   screen.queryByRole("region", { name: "Your selection summary" });
 afterEach(() => {
@@ -117,94 +111,57 @@ for (const [city, id, capacity] of [
   ["1", 11, 100],
   ["2", 22, 200],
 ])
-  test(`real feature composition reaches exact ${capacity}-seat review and returns to choices`, async () => {
+  test(`validated ${capacity}-seat selection goes straight to checkout with exact place and context IDs`, async () => {
     const user = userEvent.setup(),
-      fetch = install();
-    render(<HomePage />);
+      fetch = install(),
+      checkout = vi.fn();
+    render(<HomePage onCheckout={checkout} />);
     await browse(user, city, String(id), String(id * 10 + 1));
-    await screen.findAllByText(
-      `${capacity - 1}/${capacity} seated · 10/10 wheelchair`,
-    );
     await user.click(seat());
     await user.click(
       screen.getByRole("button", { name: /Wheelchair space W3,/ }),
     );
     await user.click(check());
-    await screen.findByRole("region", { name: "Your selection summary" });
-    const summary = review();
-    expect(summary.dataset.screeningId).toBe(String(id * 10 + 1));
-    expect(summary.dataset.cityId).toBe(city);
-    expect(summary.dataset.screenId).toBe(String(id));
-    expect(summary.dataset.filmId).toBe("31");
-    const labels = [...summary.querySelectorAll("[data-seat-id]")];
-    const rows = seatData(capacity, id);
-    expect(labels.map((x) => Number(x.dataset.seatId))).toEqual([
-      rows.find((p) => p.display_label === "2").id,
-      rows.find((p) => p.display_label === "W3").id,
-    ]);
-    expect(labels.map((x) => x.textContent)).toEqual([
-      "Seat 2 (row 1)",
-      "Wheelchair W3",
-    ]);
-    expect(summary.textContent).not.toContain("Helsinki time");
-    expect(summary.textContent).toContain("not reserved");
-    expect(document.activeElement.textContent).toBe("Your selection summary");
-    await user.click(
-      within(summary).getByRole("button", { name: "Back to seats" }),
-    );
-    expect(review()).toBe(null);
-    expect(seat().getAttribute("aria-pressed")).toBe("true");
-    expect(document.activeElement.textContent).toBe("Seats for this screening");
-    await user.click(check());
-    await screen.findByRole("region", { name: "Your selection summary" });
-    await user.click(screen.getByRole("button", { name: "Change screening" }));
-    expect(review()).toBe(null);
-    expect(screen.getByLabelText("4. Showtime").value).toBe("");
-    expect(document.activeElement).toBe(screen.getByLabelText("1. City"));
-    await user.selectOptions(
-      screen.getByLabelText("4. Showtime"),
-      String(id * 10 + 2),
-    );
-    await screen.findByRole("button", { name: /Row 1, seat 2,/ });
-    expect(seat().getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => expect(checkout).toHaveBeenCalledOnce());
+    const context = checkout.mock.calls[0][0];
+    expect([
+      context.city.id,
+      context.screen.id,
+      context.film.id,
+      context.screening.id,
+    ]).toEqual([Number(city), id, 31, id * 10 + 1]);
+    expect(context.selected.map((p) => p.display_label)).toEqual(["2", "W3"]);
+    expect(review()).toBeNull();
     expect(
-      fetch.mock.calls.every(([path]) => !String(path).includes("/bookings")),
-    ).toBe(true);
+      fetch.mock.calls.some(([path]) => String(path).includes("/bookings")),
+    ).toBe(false);
   });
 
-test("validated summary disappears on edits, focus refresh and city changes; failed validation never reviews", async () => {
-  const user = userEvent.setup();
-  let valid = true;
+test("failed validation stays at seats; retry succeeds without an intermediate summary", async () => {
+  const user = userEvent.setup(),
+    checkout = vi.fn();
+  let valid = false;
   install({
     validate: (body) =>
       valid
         ? response(selectionResponse(body))
         : Promise.reject(Error("offline")),
   });
-  render(<HomePage />);
+  render(<HomePage onCheckout={checkout} />);
   await browse(user);
   await user.click(seat());
   await user.click(check());
-  await screen.findByRole("region", { name: "Your selection summary" });
-  await act(async () => window.dispatchEvent(new Event("focus")));
-  expect(review()).toBe(null);
-  await waitFor(() => expect(check().disabled).toBe(false));
-  await user.click(check());
-  await screen.findByRole("region", { name: "Your selection summary" });
-  await user.click(seat());
-  expect(review()).toBe(null);
-  await user.click(seat());
-  valid = false;
-  await user.click(check());
   await screen.findByText(/Your selection could not be checked/);
-  expect(review()).toBe(null);
-  await user.selectOptions(screen.getByLabelText("1. City"), "2");
-  expect(review()).toBe(null);
-  expect(screen.queryByRole("button", { name: /Row 1, seat 2,/ })).toBe(null);
+  expect(checkout).not.toHaveBeenCalled();
+  expect(review()).toBeNull();
+  valid = true;
+  await user.click(check());
+  await waitFor(() => expect(checkout).toHaveBeenCalledOnce());
 });
 
-test("late validation cannot restore a summary after showtime changes", async () => {
-  const old = deferred();
+test("late validation cannot open checkout after a showtime change", async () => {
+  const old = deferred(),
+    checkout = vi.fn();
   let body;
   install({
     validate: (request) => {
@@ -213,14 +170,15 @@ test("late validation cannot restore a summary after showtime changes", async ()
     },
   });
   const user = userEvent.setup();
-  render(<HomePage />);
+  render(<HomePage onCheckout={checkout} />);
   await browse(user);
   await user.click(seat());
   await user.click(check());
   await user.selectOptions(screen.getByLabelText("4. Showtime"), "112");
   await screen.findByRole("button", { name: /Row 1, seat 2,/ });
   await act(async () => old.resolve(response(selectionResponse(body))));
-  expect(review()).toBe(null);
+  expect(checkout).not.toHaveBeenCalled();
+  expect(review()).toBeNull();
 });
 
 test("counts distinguish loading, malformed, incomplete, retry and stale screening replies", async () => {

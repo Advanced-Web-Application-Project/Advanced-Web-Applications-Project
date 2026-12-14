@@ -42,11 +42,13 @@ export default function BookingReceipt({ receipt, onBack, onPaid }) {
       <p>
         Total: <strong>{money(receipt.totalCents)}</strong>
       </p>
-      <p>
-        Payment deadline:{" "}
-        <time dateTime={receipt.expiresAt}>{time(receipt.expiresAt)}</time>{" "}
-        (Helsinki).
-      </p>
+      {!["paid", "cancelled"].includes(status) && (
+        <p>
+          Payment deadline:{" "}
+          <time dateTime={receipt.expiresAt}>{time(receipt.expiresAt)}</time>{" "}
+          (Helsinki).
+        </p>
+      )}
       <p>Contact: {receipt.contactEmail}</p>
       {cancelled && (
         <p role="status">
@@ -83,9 +85,11 @@ export default function BookingReceipt({ receipt, onBack, onPaid }) {
           )}
         </>
       )}
-      <p>
-        <Link to="/bookings">Reopen from My bookings</Link>
-      </p>
+      {!onBack && (
+        <p>
+          <Link to="/bookings">My bookings</Link>
+        </p>
+      )}
     </div>
   );
 }
