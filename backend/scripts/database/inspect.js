@@ -29,6 +29,7 @@ export const APPLICATION_TABLES = [
   "tickets",
   "ticket_confirmations",
   "tmdb_discovery_runs",
+  "staff_discovery_commands",
   "tmdb_discovery_days",
   "tmdb_discovery_candidates",
   "tmdb_import_runs",

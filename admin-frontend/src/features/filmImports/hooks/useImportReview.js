@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useSession } from "../../session/hooks/useSession.js";
 import { normalizeImportReview } from "../services/importReview.js";
 
@@ -56,10 +56,11 @@ export function useImportReview(path) {
     }, 30000);
     return () => clearInterval(timer);
   }, [active]);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
   return {
     data: current?.data,
     error: current?.error,
     loading: !current,
-    retry: () => setAttempt((value) => value + 1),
+    retry,
   };
 }

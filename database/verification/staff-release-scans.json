@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-14",
+  "milestone": "Administrator-controlled local release scans",
+  "baseCommit": "cbafa35d45d3a8f37ff6b8c85e94e8c05e79b920",
+  "automated": {
+    "backendPostgresql": {
+      "command": "npm run test:postgres",
+      "passed": 427,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 146577.13575
+    },
+    "finalScanFocused": {
+      "command": "node --test tests/staffDiscovery.test.js",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "note": "Includes final added budget, midnight and listener checks."
+    },
+    "staffUnit": {
+      "passed": 64,
+      "failed": 0
+    },
+    "staffComponents": {
+      "passed": 183,
+      "failed": 0,
+      "command": "vitest run --maxWorkers=1"
+    },
+    "staffStatic": [
+      "lint",
+      "format:check",
+      "production build"
+    ],
+    "releaseContracts": {
+      "kubernetes": 5,
+      "release": 30,
+      "failed": 0
+    },
+    "localTestEnvironment": "Exact temporary source/configuration/assets copy with matching hashes, same lockfile dependencies installed offline and one component worker. No test settings or dependencies changed."
+  },
+  "realLocalBrowser": {
+    "passed": 11,
+    "failed": 0,
+    "runtime": "Production staff build, real Express sessions/HTTP and generated disposable PostgreSQL",
+    "checks": [
+      "Explicit date confirmation/cancel",
+      "One accepted scan and SQL checkpoints",
+      "Explicit resume with frozen dates and audit",
+      "Lost acknowledgement reconciled by GET without duplicate POST",
+      "Navigation/reload during accepted work",
+      "Busy state and quiet scroll/focus across controlled tab checks",
+      "Provider count mismatch and incomplete coverage",
+      "Stale resume refusal, keyboard and390px layout",
+      "Cashier UI/API denial",
+      "Missing-schema controls without adoption",
+      "Unchanged film catalogue and zero browser provider requests"
+    ],
+    "controlledInputs": [
+      "Provider responses",
+      "One-date per-invocation bound",
+      "Browser clock and dispatched blur/focus signals"
+    ],
+    "pageErrors": 0,
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 1000
+      },
+      {
+        "width": 390,
+        "height": 844
+      }
+    ]
+  },
+  "processAndDatabaseFaults": [
+    "Actual child process SIGKILL after a committed day and resume in another process",
+    "Real concurrent process/API coordinator contention",
+    "Database coordinator connection termination during a pending provider response",
+    "Shutdown/restart without automatic replay",
+    "Revocation between request and publication",
+    "Atomic admission rollback",
+    "Request/time budgets",
+    "Midnight idempotent reconciliation"
+  ],
+  "actualProvider": {
+    "date": "2026-12-14",
+    "provider": "Actual official TMDB API",
+    "scope": "One-day invocation, maximum four HTTP attempts and twenty seconds, against a generated disposable database; not full60-date acceptance",
+    "httpAccepted": 202,
+    "command": {
+      "state": "interrupted",
+      "outcome": "REQUEST_BUDGET"
+    },
+    "progress": {
+      "status": "interrupted",
+      "request_attempts": 4,
+      "completed_days": 0,
+      "failed_days": 0,
+      "candidates": 0
+    },
+    "catalogueWrites": false,
+    "postersDownloaded": false
+  },
+  "migration": {
+    "file": "0031_staff_discovery_commands.sql",
+    "metadataOnly": true,
+    "target": "Generated disposable databases only",
+    "retainedOrSharedAdoption": false
+  },
+  "scope": {
+    "defaultEnabled": false,
+    "localLoopbackOnly": true,
+    "catalogueImportAdded": false,
+    "posterDownloadsAdded": false,
+    "nightlyJobAdded": false
+  },
+  "notVerified": [
+    "Full60-date actual-provider completeness",
+    "Hosted execution or deployment",
+    "Retained/shared migration or feature activation"
+  ],
+  "remaining": [
+    "Catalogue import confirmation/execution",
+    "Manual identity review resolution",
+    "Any approved partial-import policy",
+    "Nightly scheduling",
+    "Historical positive full-window TMDB acceptance gap"
+  ]
+}

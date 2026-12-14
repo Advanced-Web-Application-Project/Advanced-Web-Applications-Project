@@ -4,8 +4,9 @@ This local CLI saves discovery progress across the selected release window. It
 enumerates each day, deduplicates TMDB identities across days, then verifies each
 unique candidate against the entire frozen window. It writes discovery metadata
 only. [Staff review](STAFF-FILM-IMPORT-REVIEW.md) can inspect these saved records.
-Film import, poster storage, staff execution controls and nightly scheduling remain
-separate.
+[Staff-controlled local scan invocations](STAFF-RELEASE-SCANS.md) can explicitly
+start/resume this engine when enabled. Film import, poster storage and nightly
+scheduling remain separate.
 
 ## Setup and commands
 
@@ -149,7 +150,7 @@ therefore remains incomplete for that observed catalogue state.
 The query uses [TMDB discovery](https://developer.themoviedb.org/reference/discover-movie)
 and [per-movie release records](https://developer.themoviedb.org/reference/movie-release-dates).
 No shared database, deployment, provider account setting or nightly job is changed
-by source merge. Source release preparation explicitly requires schema `0030`;
+by source merge. Source release preparation explicitly requires schema `0031`;
 adoption on another target and release-baseline approval remain separate work.
 
 ### Separate actual integration checkpoint — 14 December 2026

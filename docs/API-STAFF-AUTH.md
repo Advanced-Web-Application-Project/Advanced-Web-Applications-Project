@@ -189,7 +189,9 @@ The maintained packages are pinned with a lockfile: `express-session` 1.19.0 and
 
 [Saved scan/import history](STAFF-FILM-IMPORT-REVIEW.md) uses current staff-session
 middleware and administrator `films:write` permission for its GET endpoints.
-Cashiers are denied; no execution endpoints or additional permissions are added.
+Cashiers are denied. [Local release scan commands](STAFF-RELEASE-SCANS.md) reuse
+the same administrator permission plus CSRF, live actor checks and explicit local
+configuration. Read-only history remains available independently.
 
 ## Booking reads and shared actor contract
 

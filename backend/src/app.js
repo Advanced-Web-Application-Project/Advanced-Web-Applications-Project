@@ -18,6 +18,7 @@ export function createApp({
   payments = null,
   mediaDirectory = null,
   showcase = null,
+  discovery = null,
 }) {
   const app = express();
   const boundary = (config) =>
@@ -75,6 +76,7 @@ export function createApp({
       paymentService?.close(),
       confirmations.close(),
       app.locals.closeShowcase?.(),
+      app.locals.closeDiscovery?.(),
     ]);
   };
   registerApiRoutes(app, pool, {
@@ -82,6 +84,7 @@ export function createApp({
     customerAuth,
     mediaDirectory,
     showcase,
+    discovery,
   });
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);

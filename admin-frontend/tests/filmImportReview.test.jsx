@@ -74,6 +74,15 @@ function install({
 } = {}) {
   const snapshot = { status: "authenticated", session: identity(role) };
   const request = vi.fn(async (url, options) => {
+    if (url.startsWith("/staff/film-discovery"))
+      return {
+        available: false,
+        busy: false,
+        canResume: false,
+        window: { from: "2026-11-15", through: "2027-01-13" },
+        maxSeconds: 120,
+        maxRequests: 600,
+      };
     const custom = override(url, options);
     if (custom !== undefined) return custom;
     if (url.includes("/discovery/")) return detail();
@@ -326,7 +335,11 @@ test("quiet active polling keeps loaded results and focus on a failed reread", a
   await screen.findByText("Showing the last loaded results.");
   expect(screen.getByText("Review film 1")).toBeTruthy();
   expect(document.activeElement).toBe(select);
-  expect(request).toHaveBeenCalledTimes(2);
+  expect(
+    request.mock.calls.filter(
+      ([url]) => !url.startsWith("/staff/film-discovery"),
+    ),
+  ).toHaveLength(2);
 });
 test("malformed and wrong-record responses do not render protected results", async () => {
   expect(() =>
