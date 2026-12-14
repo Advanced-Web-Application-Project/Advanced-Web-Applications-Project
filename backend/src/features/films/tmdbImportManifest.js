@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
+import { validatePartitionedPreview } from "./tmdbDiscoveryRunContract.js";
 import { discoveryWindow } from "./tmdbReleaseDiscovery.js";
 
 export class ImportRunInputError extends Error {}
 export const MAX_PREVIEW_BYTES = 16 * 1024 * 1024;
 const invalid = () =>
   new ImportRunInputError(
-    "A complete, consistent version 1 worldwide theatrical preview is required; run films:discover again.",
+    "A complete, consistent worldwide theatrical preview (version 1 or 2) is required; generate a fresh complete preview.",
   );
 const count = (value) =>
   Number.isSafeInteger(value) && value >= 0 && value <= 10000;
@@ -18,55 +19,63 @@ const validTitle = (value) =>
   [...value].length <= 255 &&
   !value.includes("\0");
 
-export function validateImportPreview(value) {
-  if (
-    !value ||
-    value.version !== 1 ||
-    value.mode !== "preview" ||
-    value.scope !== "worldwide-theatrical" ||
-    value.language !== "en-US" ||
-    value.complete !== true ||
-    value.status !== "complete" ||
-    !Array.isArray(value.issues) ||
-    value.issues.length ||
-    value.unverifiedCount !== 0 ||
-    value.duplicateCount !== 0 ||
-    ![
-      value.candidatesSeen,
-      value.checkedCount,
-      value.providerTotalResults,
-    ].every(count) ||
-    value.candidatesSeen !== value.checkedCount ||
-    value.checkedCount !== value.providerTotalResults ||
-    !Number.isInteger(value.providerTotalPages) ||
-    value.providerTotalPages < 0 ||
-    value.providerTotalPages > 500 ||
-    value.pagesFetched !== Math.max(1, value.providerTotalPages) ||
-    (value.providerTotalResults === 0
-      ? value.providerTotalPages > 1
-      : value.providerTotalPages !==
-        Math.ceil(value.providerTotalResults / 20)) ||
-    !Number.isSafeInteger(value.requests) ||
-    value.requests < value.pagesFetched ||
-    !Array.isArray(value.films) ||
-    !Array.isArray(value.excluded) ||
-    value.films.length + value.excluded.length !== value.checkedCount ||
-    value.window?.timeZone !== "Europe/Helsinki" ||
-    value.window?.inclusive !== true ||
-    typeof value.generatedAt !== "string" ||
-    !Number.isFinite(Date.parse(value.generatedAt))
-  )
-    throw invalid();
+export function validateImportPreview(value, { now = new Date() } = {}) {
   let window;
-  try {
+  if (value?.version === 2) {
+    try {
+      window = validatePartitionedPreview(value, { now });
+    } catch {
+      throw invalid();
+    }
+  } else {
     if (
-      typeof value.window.from !== "string" ||
-      typeof value.window.through !== "string"
+      !value ||
+      value.version !== 1 ||
+      value.mode !== "preview" ||
+      value.scope !== "worldwide-theatrical" ||
+      value.language !== "en-US" ||
+      value.complete !== true ||
+      value.status !== "complete" ||
+      !Array.isArray(value.issues) ||
+      value.issues.length ||
+      value.unverifiedCount !== 0 ||
+      value.duplicateCount !== 0 ||
+      ![
+        value.candidatesSeen,
+        value.checkedCount,
+        value.providerTotalResults,
+      ].every(count) ||
+      value.candidatesSeen !== value.checkedCount ||
+      value.checkedCount !== value.providerTotalResults ||
+      !Number.isInteger(value.providerTotalPages) ||
+      value.providerTotalPages < 0 ||
+      value.providerTotalPages > 500 ||
+      value.pagesFetched !== Math.max(1, value.providerTotalPages) ||
+      (value.providerTotalResults === 0
+        ? value.providerTotalPages > 1
+        : value.providerTotalPages !==
+          Math.ceil(value.providerTotalResults / 20)) ||
+      !Number.isSafeInteger(value.requests) ||
+      value.requests < value.pagesFetched ||
+      !Array.isArray(value.films) ||
+      !Array.isArray(value.excluded) ||
+      value.films.length + value.excluded.length !== value.checkedCount ||
+      value.window?.timeZone !== "Europe/Helsinki" ||
+      value.window?.inclusive !== true ||
+      typeof value.generatedAt !== "string" ||
+      !Number.isFinite(Date.parse(value.generatedAt))
     )
       throw invalid();
-    window = discoveryWindow(value.window);
-  } catch {
-    throw invalid();
+    try {
+      if (
+        typeof value.window.from !== "string" ||
+        typeof value.window.through !== "string"
+      )
+        throw invalid();
+      window = discoveryWindow(value.window);
+    } catch {
+      throw invalid();
+    }
   }
   const seen = new Set();
   const films = value.films.map((film) => {

@@ -25,7 +25,7 @@ CHECKS = {"Frontend (frontend)", "Frontend (admin-frontend)", "Backend (PostgreS
 ORIGINS = {"frontend": "https://frontend-route-awap-rio.2.rahtiapp.fi", "admin-frontend": "https://admin-frontend-route-awap-rio.2.rahtiapp.fi"}
 # Explicit source requirement, not proof of the live ledger. New migrations need
 # a separately reviewed change here; never infer approval from a file or baseline.
-REQUIRED_SCHEMA_REVISION = "0029"
+REQUIRED_SCHEMA_REVISION = "0030"
 SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 # Operator approval is required when the schema/runtime/release machinery changes.

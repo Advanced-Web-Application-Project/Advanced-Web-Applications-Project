@@ -1,9 +1,10 @@
 # Development database schema
 
-## Current import checkpoint schema — 14 December 2026
+## Current discovery checkpoint schema — 14 December 2026
 
-The current product chain has **28 files through 0029**, skipping optional local
-rehearsal 0025. `0029_tmdb_import_runs.sql` adds durable local run/item checkpoints;
+The current product chain has **29 files through 0030**, skipping optional local
+rehearsal 0025. `0030_tmdb_discovery_runs.sql` adds daily/global discovery metadata
+without catalogue writes. `0029_tmdb_import_runs.sql` adds durable local run/item checkpoints;
 it creates no films or jobs. `0028_movie_showcase.sql` adds the versioned singleton,
 five selected film slots, actor/version event history and leased trailer-reference cache. It
 does not rewrite retained films, bookings, tickets or earlier migration files.
@@ -48,7 +49,7 @@ records are not seeded or migrated by that suite. See [commands and evidence](..
 [Administrator cashier management](../docs/STAFF-ACCOUNTS.md) adds the actor/target
 audit table in `0026_staff_account_audit.sql`. Runtime browser operations use an
 authorized transaction repository; the CLI below remains guarded for local use.
-The canonical chain has 28 files through 0029, deliberately skipping optional
+The canonical chain has 29 files through 0030, deliberately skipping optional
 local rehearsal number 0025. A ledger containing optional 0025 needs a separate
 reviewed reconciliation; do not edit or fabricate ledger history.
 
@@ -413,7 +414,7 @@ See [guest checkout verification](../docs/GUEST-CHECKOUT.md).
 ## Price administration upgrade
 
 Historical feature minimums are pricing 0012, accounts 0016 and reservations 0017.
-The full current runtime requires the ordered chain through 0029. Optional 0025 is
+The full current runtime requires the ordered chain through 0030. Optional 0025 is
 loopback-only rehearsal data, not a shared programme. Use the [current Rahti
 runbook](../docs/DEPLOYMENT.md) for release gates; the local runner is not a
 production migration command. Read [the migration/adoption procedure](../docs/PRICE-ADMINISTRATION.md) before upgrading: the complete guarded runner preserves pre-0011 IDs and ticket references inside one transaction. An already-committed 0011 cannot reconstruct deleted references without a reliable backup. No shared/CSC adoption is implied by local tests.
@@ -552,3 +553,10 @@ users, screenings or scheduled jobs. The [local import runner](../docs/TMDB-IMPO
 keeps its existing isolated database guard; it never migrates automatically.
 Adopt this ordered migration only on an explicitly intended target. Shared schema
 and release-baseline adoption remain separate operator work.
+
+
+## Local discovery checkpoints
+
+`0030_tmdb_discovery_runs.sql` adds three metadata-only tables for resumable daily
+scans and unique candidate verification. It creates no films, users or jobs and
+preserves existing import/catalogue records. See [discovery runs](../docs/TMDB-DISCOVERY-RUNS.md).

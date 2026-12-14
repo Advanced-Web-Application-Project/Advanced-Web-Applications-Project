@@ -134,4 +134,6 @@ References: [TMDB discovery](https://developer.themoviedb.org/reference/discover
 
 The [local resumable import runner](TMDB-IMPORT-RUNS.md) accepts complete preview
 JSON and keeps durable batch checkpoints. Partial scans remain invalid input;
-whole-window orchestration, staff controls and nightly scheduling remain separate.
+the [checkpointed discovery runner](TMDB-DISCOVERY-RUNS.md) now saves daily
+traversal and global verification before exporting a complete version 2 preview.
+Staff controls and nightly scheduling remain separate.

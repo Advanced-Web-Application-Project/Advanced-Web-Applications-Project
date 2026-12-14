@@ -199,9 +199,15 @@ on refresh/focus/every 30 seconds. A successful check does not reserve places.
 
 ## TMDB metadata import
 
+[Checkpointed local discovery](docs/TMDB-DISCOVERY-RUNS.md) saves daily scans and
+unique-candidate verification across the 60-date window. It requires isolated local
+PostgreSQL/schema 0030 and exports only complete, fresh version 2 previews for the
+existing importer. Provider inconsistency is explicit and blocks export.
+
+
 The [resumable local runner](docs/TMDB-IMPORT-RUNS.md) imports complete release
 previews in small atomic batches, with status and explicit resume. It requires
-isolated local PostgreSQL, schema 0029 and managed poster storage; no nightly or
+isolated local PostgreSQL, the current schema chain through 0030 and managed poster storage; no nightly or
 hosted import job is enabled.
 
 
